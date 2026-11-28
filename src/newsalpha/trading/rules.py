@@ -1,6 +1,7 @@
 """Trade decision (plan, Trading layer -> Trade rule).
 
     side  = sign(forecast), restricted by the variant and the no-short rules
+            (price floor, Rule 201 short-sale circuit breaker)
     edge  = side * forecast - estimated cost
     trade = edge > kappa * sigma_hat
 
@@ -23,7 +24,11 @@ def decide(preds: pd.DataFrame, cfg: TradingConfig) -> pd.DataFrame:
     side = pd.Series(np.sign(df["pred"]), index=df.index)
     if cfg.variant in ("long_only", "long_only_hedged"):
         side = side.clip(lower=0)
+    elif cfg.variant == "short_only_hedged":
+        side = side.clip(upper=0)
     side = side.where(~((side < 0) & (df["price"] < cfg.no_short_below_price)), 0)
+    if cfg.rule201 and "ssr" in df:  # short-sale circuit breaker: cannot sell the bid
+        side = side.where(~((side < 0) & (df["ssr"] > 0)), 0)
     df["side"] = side
     df["notional"] = size_positions(df, cfg, edge=None)
     df["cost_est"] = total_cost(df, side, df["notional"], cfg)

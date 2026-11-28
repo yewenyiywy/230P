@@ -41,6 +41,15 @@ target = log mid(exit)/mid(entry) − same for the hedge ETF
 Daily statistics (volatility, ADV, momentum, spreads) are rolling windows
 shifted by one session, so they only use completed prior sessions.
 
+**Extended hours** (`align.extended_hours: true`). News in the pre-market
+(04:00 to the open) or after-hours (close to close + 4 h) keeps its own tau, so
+`entry = tau + d` is an extended-hours trade; news with no session trading
+(night, weekend) moves to the next 04:00. t0 is still the first regular session
+whose close follows tau, and `open_t0` exits on the NBBO at 09:31 ET of t0.
+`max_entry_spread_bps` and `max_quote_age_min` drop rows with no live market at
+entry, and `trading.cap_ext_dvol_frac` caps size at a fraction of the dollar
+volume traded between the news and entry.
+
 ## The reaction gap
 
 `features/gap.py`: for each delay d, a ridge regression of the realised
@@ -54,7 +63,11 @@ information beyond short-term reversal (ablation A3).
 `edge = side × pred − cost_est`, trade if `edge > κ·σ̂`. Costs: entry
 half-spread (observed), exit half-spread (20-day median), square-root impact,
 borrow for shorts, ETF hedge round trip. Fills: long buys the ask and sells the
-bid, short the reverse. Variants: long-short hedged, long-only hedged, long-only.
+bid, short the reverse. Variants: long-short hedged, short-only hedged, long-only
+hedged, long-only (`eval.select_variants` lets validation choose among them). SEC
+Rule 201: once a price since the news (or the entry bid) is 10% below the prior
+session's close, a short may not sell at the bid, so the panel flags those rows
+(`ssr`, trading metadata, not a feature) and `trading.rule201` skips the short.
 
 ## Evaluation protocol
 

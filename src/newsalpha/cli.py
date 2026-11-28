@@ -7,7 +7,7 @@ import json
 import logging
 
 from newsalpha.config import load_config
-from newsalpha.pipeline import run, run_extraction
+from newsalpha.pipeline import run, run_ablation, run_extraction
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -16,6 +16,17 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("run", help="run the full pipeline for one config")
     r.add_argument("--config", required=True)
     r.add_argument("--out", default=None, help="runs directory (default <data.root>/runs)")
+    r.add_argument("--rebuild-panel", action="store_true", help="ignore the cached panel")
+    a = sub.add_parser("ablate", help="benchmark ladder: model.blocks on identical folds")
+    a.add_argument("--config", required=True)
+    a.add_argument("--out", default=None)
+    a.add_argument("--rebuild-panel", action="store_true")
+    pe = sub.add_parser("prep-events", help="wrds_earnings: build interim/earnings_events")
+    pe.add_argument("--config", required=True)
+    pe.add_argument("--refresh", action="store_true", help="re-pull cached WRDS/EDGAR tables")
+    pt = sub.add_parser("pull-taq", help="wrds_earnings: pull TAQ windows (resumable)")
+    pt.add_argument("--config", required=True)
+    pt.add_argument("--workers", type=int, default=4)
     e = sub.add_parser(
         "extract", help="stages 1-4 only: load, clean, align, extract (warms the cache)"
     )
@@ -24,7 +35,7 @@ def main(argv: list[str] | None = None) -> None:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     if args.cmd == "run":
-        report = run(load_config(args.config), args.out)
+        report = run(load_config(args.config), args.out, rebuild_panel=args.rebuild_panel)
         print(
             json.dumps(
                 {k: report[k] for k in ("selected", "headline_test", "run_dir")},
@@ -32,6 +43,27 @@ def main(argv: list[str] | None = None) -> None:
                 default=str,
             )
         )
+    elif args.cmd == "ablate":
+        res = run_ablation(load_config(args.config), args.out, rebuild_panel=args.rebuild_panel)
+        print(f"ladder written to {res['run_dir']}/ablation.md")
+    elif args.cmd == "prep-events":
+        from newsalpha.data.prep.earnings import build_earnings_events
+
+        cfg = load_config(args.config)
+        ev = build_earnings_events(
+            cfg.data.root, cfg.data.events_start, cfg.data.events_end, refresh=args.refresh
+        )
+        print(f"{len(ev)} earnings events -> {cfg.data.root}/interim/earnings_events.parquet")
+    elif args.cmd == "pull-taq":
+        import pandas as pd
+
+        from newsalpha.data.prep import taq
+
+        cfg = load_config(args.config)
+        ev = pd.read_parquet(f"{cfg.data.root}/interim/earnings_events.parquet")
+        ev = ev[ev["session"] != "non_trading_day"]
+        req = taq.build_requests(ev, cfg.data.benchmark)
+        print(taq.pull(req, f"{cfg.data.root}/raw/taq", workers=args.workers))
     elif args.cmd == "extract":
         _, _, events, extractions = run_extraction(load_config(args.config))
         print(f"{len(events)} events, {len(extractions)} articles extracted")

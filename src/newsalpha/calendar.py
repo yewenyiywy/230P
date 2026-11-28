@@ -52,8 +52,26 @@ def sessions_in_range(start: str | pd.Timestamp, end: str | pd.Timestamp) -> pd.
     return _cal().sessions_in_range(pd.Timestamp(start), pd.Timestamp(end))
 
 
-def event_time(created_at: pd.Timestamp) -> EventTime:
-    """Map an article timestamp (UTC) to its event minute tau."""
+PRE_MARKET_OPEN = pd.Timedelta(hours=4)  # 04:00 ET
+AFTER_HOURS_LENGTH = pd.Timedelta(hours=4)  # close + 4 h: 20:00 ET, 17:00 ET on early closes
+
+
+def premarket_open(session: pd.Timestamp) -> pd.Timestamp:
+    """04:00 ET on the session date, in UTC."""
+    day = pd.Timestamp(session).tz_localize(None).normalize()
+    return (day + PRE_MARKET_OPEN).tz_localize("America/New_York").tz_convert("UTC")
+
+
+def event_time(created_at: pd.Timestamp, extended_hours: bool = False) -> EventTime:
+    """Map an article timestamp (UTC) to its event minute tau.
+
+    Regular rule: outside a regular session, tau moves to the next open.
+    With `extended_hours`, news in the pre-market (04:00 to the open) or after-hours
+    (close to close + 4 h) session keeps its own tau, so a trade can follow it in
+    extended trading; news when no session at all is trading (night, weekend) moves to
+    the next pre-market open. `session` is always t0: the first regular session whose
+    close comes after tau.
+    """
     if created_at.tzinfo is None:
         raise ValueError("created_at must be timezone-aware UTC")
     created_at = created_at.tz_convert("UTC")
@@ -66,11 +84,25 @@ def event_time(created_at: pd.Timestamp) -> EventTime:
         if tau < close:
             return EventTime(tau=tau, session=session, overnight=False)
     session = cal.minute_to_future_session(tau)
-    return EventTime(tau=cal.session_open(session), session=session, overnight=True)
+    if not extended_hours:
+        return EventTime(tau=cal.session_open(session), session=session, overnight=True)
+    prev = cal.previous_session(session)
+    prev_close = cal.session_close(prev)
+    in_after_hours = prev_close <= tau < prev_close + AFTER_HOURS_LENGTH
+    in_pre_market = premarket_open(session) <= tau < cal.session_open(session)
+    if in_after_hours or in_pre_market:
+        return EventTime(tau=tau, session=session, overnight=True)
+    return EventTime(tau=premarket_open(session), session=session, overnight=True)
 
 
 def horizon_exit(session: pd.Timestamp, horizon: str) -> pd.Timestamp:
-    """Exit timestamp (UTC) for a holding horizon measured from session t0."""
+    """Exit timestamp (UTC) for a holding horizon measured from session t0.
+
+    `open_t0` exits on the NBBO at the end of t0's first regular minute (09:31 ET),
+    so the opening auction and pre-open quotes are never used as an exit price.
+    """
+    if horizon == "open_t0":
+        return session_open(session) + pd.Timedelta(minutes=1)
     offsets = {"close_t0": 0, "t1": 1, "t3": 3, "t5": 5}
     if horizon not in offsets:
         raise ValueError(f"unknown horizon {horizon}")

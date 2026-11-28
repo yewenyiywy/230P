@@ -15,4 +15,8 @@ def get_source(cfg: DataConfig) -> MarketData:
         from newsalpha.data.sources.alpaca import AlpacaSource
 
         return AlpacaSource.from_env(cfg)
+    if cfg.source == "wrds_earnings":
+        from newsalpha.data.sources.wrds_earnings import WrdsEarningsSource
+
+        return WrdsEarningsSource(cfg)
     raise ValueError(f"unknown data source {cfg.source}")

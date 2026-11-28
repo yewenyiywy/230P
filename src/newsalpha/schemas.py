@@ -86,7 +86,7 @@ PANEL_ID_COLS = [
     "exit_ts",
 ]
 PANEL_LABEL_COLS = ["target", "entry_bid", "entry_ask", "exit_bid", "exit_ask", "bench_ret"]
-PANEL_META_COLS = ["event_type", "adv_usd", "sigma_daily", "price", "avg_exit_spread_bps"]
+PANEL_META_COLS = ["event_type", "adv_usd", "sigma_daily", "price", "avg_exit_spread_bps", "ssr"]
 
 
 def feature_columns(panel: pd.DataFrame) -> list[str]:

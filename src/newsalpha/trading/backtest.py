@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from newsalpha.calendar import sessions_in_range
-from newsalpha.config import TradingConfig
+from newsalpha.config import TradingConfig, is_hedged
 from newsalpha.trading.costs import borrow, hedge_cost, impact
 from newsalpha.trading.rules import decide
 
@@ -24,7 +24,7 @@ def realise(trades: pd.DataFrame, cfg: TradingConfig) -> pd.DataFrame:
     long_ret = t["exit_bid"] / t["entry_ask"] - 1
     short_ret = (t["entry_bid"] - t["exit_ask"]) / t["entry_bid"]
     t["gross_ret"] = np.where(t["side"] > 0, long_ret, short_ret)
-    hedged = cfg.variant in ("long_short_hedged", "long_only_hedged")
+    hedged = is_hedged(cfg.variant)
     t["hedge_ret"] = -t["side"] * (np.exp(t["bench_ret"]) - 1) if hedged else 0.0
     t["impact_cost"] = impact(t, t["notional"], cfg)
     t["other_cost"] = borrow(t, t["side"], cfg) + hedge_cost(t, cfg)

@@ -19,7 +19,7 @@ from newsalpha.config import RunConfig
 from newsalpha.evaluation.metrics import rank_ic, strategy_metrics
 from newsalpha.trading.backtest import backtest
 
-VARIANTS = ("long_short_hedged", "long_only_hedged", "long_only")
+VARIANTS = ("long_short_hedged", "short_only_hedged", "long_only_hedged", "long_only")
 
 
 def _bt(preds: pd.DataFrame, cfg: RunConfig, d: int, h: str, **overrides):
@@ -33,19 +33,20 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
     combos = [(d, h) for d in (tradable or cfg.align.delays_min) for h in cfg.align.horizons]
     n_trials = max(cfg.eval.n_trials_logged, len(combos) * len(VARIANTS))
 
-    # 1. selection on validation
+    # 1. selection on validation, over (delay, horizon) and the searched variants
     scores = []
-    for d, h in combos:
-        trades, daily = _bt(val, cfg, d, h)
-        m = (
-            strategy_metrics(trades, daily, n_trials)
-            if len(daily)
-            else {"net_sharpe": float("nan")}
-        )
-        scores.append({"delay_min": d, "horizon": h, **m})
+    for v in cfg.eval.select_variants or [cfg.trading.variant]:
+        for d, h in combos:
+            trades, daily = _bt(val, cfg, d, h, variant=v)
+            m = (
+                strategy_metrics(trades, daily, n_trials)
+                if len(daily)
+                else {"net_sharpe": float("nan")}
+            )
+            scores.append({"variant": v, "delay_min": d, "horizon": h, **m})
     sel = pd.DataFrame(scores)
     best = sel.sort_values("net_sharpe", ascending=False, na_position="last").iloc[0]
-    d_star, h_star = int(best["delay_min"]), str(best["horizon"])
+    d_star, h_star, v_star = int(best["delay_min"]), str(best["horizon"]), str(best["variant"])
 
     warnings = []
     if test.empty:
@@ -60,14 +61,14 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
 
     # 2. headline, all variants
     headline = {}
-    for v in VARIANTS:
-        trades, daily = _bt(test, cfg, d_star, h_star, variant=v)
-        headline[v] = strategy_metrics(trades, daily, n_trials)
+    for name in VARIANTS:
+        trades, daily = _bt(test, cfg, d_star, h_star, variant=name)
+        headline[name] = strategy_metrics(trades, daily, n_trials)
 
     # 3. decay curve, capacity, diagnostics
     decay = []
     for d in cfg.align.delays_min:
-        trades, daily = _bt(test, cfg, d, h_star)
+        trades, daily = _bt(test, cfg, d, h_star, variant=v_star)
         sub = test[(test["delay_min"] == d) & (test["horizon"] == h_star)]
         decay.append(
             {"delay_min": d, **strategy_metrics(trades, daily, n_trials), "ic": rank_ic(sub)}
@@ -75,7 +76,7 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
     capacity = []
     for mult in (1, 10, 100):
         capital = cfg.trading.capital * mult
-        trades, daily = _bt(test, cfg, d_star, h_star, capital=capital)
+        trades, daily = _bt(test, cfg, d_star, h_star, variant=v_star, capital=capital)
         m = strategy_metrics(trades, daily, n_trials)
         capacity.append(
             {
@@ -85,7 +86,7 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
                 "net_sharpe": m["net_sharpe"],
             }
         )
-    main_trades, _ = _bt(test, cfg, d_star, h_star)
+    main_trades, _ = _bt(test, cfg, d_star, h_star, variant=v_star)
     by_type = (
         main_trades.groupby("event_type")["net_ret"]
         .agg(["count", "mean"])
@@ -102,7 +103,12 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
         "warnings": warnings,
         "n_trials": n_trials,
         "min_tradable_delay_min": cfg.eval.min_tradable_delay_min,
-        "selected": {"delay_min": d_star, "horizon": h_star, "chosen_on": "validation"},
+        "selected": {
+            "delay_min": d_star,
+            "horizon": h_star,
+            "variant": v_star,
+            "chosen_on": "validation",
+        },
         "headline_test": headline,
         "decay_test": decay,
         "capacity_test": capacity,
@@ -127,7 +133,8 @@ def write_report(report: dict, out_dir: Path) -> None:
     s = report["selected"]
     lines += [
         f"Selected on validation among delays >= {report['min_tradable_delay_min']} min: "
-        f"entry delay {s['delay_min']} min, horizon {s['horizon']}. "
+        f"entry delay {s['delay_min']} min, horizon {s['horizon']}, "
+        f"variant {s.get('variant', '-')} (decay and capacity use it). "
         f"Trials counted for the deflated Sharpe: {report['n_trials']}.",
         "",
         "## Headline (test, after costs)",

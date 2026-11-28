@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from newsalpha.config import TradingConfig
+from newsalpha.config import TradingConfig, is_hedged
 
 
 def entry_half_spread(df: pd.DataFrame) -> pd.Series:
@@ -37,7 +37,7 @@ def borrow(df: pd.DataFrame, side: pd.Series, cfg: TradingConfig) -> pd.Series:
 
 
 def hedge_cost(df: pd.DataFrame, cfg: TradingConfig) -> pd.Series:
-    hedged = cfg.variant in ("long_short_hedged", "long_only_hedged")
+    hedged = is_hedged(cfg.variant)
     return pd.Series(2 * cfg.etf_half_spread_bps / 1e4 if hedged else 0.0, index=df.index)
 
 

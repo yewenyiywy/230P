@@ -17,9 +17,9 @@ from newsalpha.calendar import event_time
 from newsalpha.schemas import ARTICLES, EVENTS, validate
 
 
-def build_events(articles: pd.DataFrame) -> pd.DataFrame:
+def build_events(articles: pd.DataFrame, extended_hours: bool = False) -> pd.DataFrame:
     validate(articles, ARTICLES, "articles")
-    times = [event_time(t) for t in articles["created_at"]]
+    times = [event_time(t, extended_hours=extended_hours) for t in articles["created_at"]]
     events = pd.DataFrame(
         {
             "event_id": articles["article_id"].astype(str) + ":" + articles["symbol"].astype(str),

@@ -15,7 +15,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
-Horizon = Literal["close_t0", "t1", "t3", "t5"]
+Horizon = Literal["open_t0", "close_t0", "t1", "t3", "t5"]
 
 
 def _default_horizons() -> list[Horizon]:
@@ -23,7 +23,7 @@ def _default_horizons() -> list[Horizon]:
 
 
 class DataConfig(BaseModel):
-    source: Literal["synthetic", "alpaca"] = "synthetic"
+    source: Literal["synthetic", "alpaca", "wrds_earnings"] = "synthetic"
     root: str = "data"  # local mirror of the Google Drive 230P folder
     symbols: list[str] = Field(default_factory=list)  # empty = all symbols the source returns
     start: str = "2016-01-01"
@@ -33,6 +33,9 @@ class DataConfig(BaseModel):
         default_factory=dict
     )  # symbol -> hedge ETF; default benchmark
     min_price: float = 5.0
+    # wrds_earnings only: sample of announcements built by `newsalpha prep-events`
+    events_start: str = "2018-01-01"
+    events_end: str = "2026-11-18"
     # synthetic-only knobs
     synthetic_symbols: int = 20
     synthetic_sessions: int = 60
@@ -46,10 +49,17 @@ class AlignConfig(BaseModel):
     dedupe_hours: float = 24.0
     dedupe_similarity: float = 0.9
     max_revision_minutes: float = 60.0
+    # Trade in pre-market (04:00-09:30 ET) and after-hours (close to close + 4 h) right after
+    # the news, instead of waiting for the next open. Needs quotes in those sessions.
+    extended_hours: bool = False
+    # Tradability at entry (None = off): skip rows whose entry spread is wider than this,
+    # or whose last quote is older than `max_quote_age_min` (no live market to trade in).
+    max_entry_spread_bps: float | None = None
+    max_quote_age_min: float | None = None
 
 
 class ExtractionConfig(BaseModel):
-    method: Literal["rules", "dictionary", "llm"] = "rules"
+    method: Literal["none", "rules", "dictionary", "llm"] = "rules"
     model: str = ""  # e.g. a vLLM-served model name
     base_url: str = "http://localhost:8000/v1"  # OpenAI-compatible endpoint
     prompt_version: str = "event_v1"
@@ -57,14 +67,32 @@ class ExtractionConfig(BaseModel):
     model_cutoff: str | None = None  # LLM knowledge cutoff, ISO date; required for real runs
 
 
+class FeatureBlock(BaseModel):
+    """One rung of the benchmark ladder: its features and the inputs of its reaction gap."""
+
+    features: list[str]
+    gap_features: list[str] = Field(default_factory=list)  # empty = no gap feature
+
+
 class ModelConfig(BaseModel):
     kind: Literal["ridge", "lgbm"] = "lgbm"
     params: dict = Field(default_factory=dict)
     features: list[str] | None = None  # None = all feature columns
+    # Inputs of the reaction-gap model; None = the text features (original behaviour), [] = off.
+    gap_features: list[str] | None = None
+    # Benchmark ladder for `newsalpha ablate`: name -> block, run in order on identical folds.
+    blocks: dict[str, FeatureBlock] = Field(default_factory=dict)
+
+
+Variant = Literal["long_short_hedged", "long_only_hedged", "short_only_hedged", "long_only"]
+
+
+def is_hedged(variant: str) -> bool:
+    return variant.endswith("_hedged")
 
 
 class TradingConfig(BaseModel):
-    variant: Literal["long_short_hedged", "long_only_hedged", "long_only"] = "long_short_hedged"
+    variant: Variant = "long_short_hedged"
     kappa: float = 0.5  # trade only if edge > kappa * forecast sigma
     impact_k: float = 1.0
     borrow_bps_per_year: float = 100.0
@@ -74,6 +102,13 @@ class TradingConfig(BaseModel):
     cap_capital_frac: float = 0.05
     risk_scale: float = 0.002  # notional = capital * risk_scale * edge / sigma_daily^2, then capped
     capital: float = 1_000_000.0
+    # Extended-hours liquidity cap: notional <= this fraction of the dollar volume traded
+    # between the news and entry (rows with `dvol_since_tau`; None = no extra cap).
+    cap_ext_dvol_frac: float | None = None
+    # SEC Rule 201: after a 10% drop from the prior close a short sale may not execute at or
+    # below the national best bid, so a backtest short that sells the bid is not possible.
+    # True = skip shorts on panel rows flagged `ssr` (no-op without the column).
+    rule201: bool = True
 
 
 class EvalConfig(BaseModel):
@@ -84,6 +119,12 @@ class EvalConfig(BaseModel):
     min_train_events: int = 200
     min_tradable_delay_min: int = 5  # selection ignores delays faster than our measured latency
     n_trials_logged: int = 1  # updated from the experiment log; feeds the deflated Sharpe
+    first_test: str | None = None  # first walk-forward test month (default: train_start)
+    # Pre-registered strategy reported for every ladder block (besides validation selection).
+    primary_delay_min: int | None = None
+    primary_horizon: str | None = None
+    # Trading variants searched on validation next to (delay, horizon); None = trading.variant.
+    select_variants: list[Variant] | None = None
 
 
 class RunConfig(BaseModel):
