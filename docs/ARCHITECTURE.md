@@ -119,6 +119,18 @@ daily volatility. Long: trade if `pred - cost + err_lo > 0`; short: if
 4. Decay curve over every delay, capacity at 1×/10×/100× capital, and
    profit by event type.
 
+## Checks that come before modelling a text score
+
+| Question | Module | Output |
+|---|---|---|
+| Does the return start after the input was complete? | `evaluation/clocks.py` | `clock_card.md`: target reassignment S to A, allowance grid, slope of each return piece on each score |
+| Does another model read the same field? | `evaluation/reliability.py` | per-field rank correlation, common-variance share, opposite-direction cases |
+
+Rule: a text score enters the benchmark ladder only with its `b_A` reported, and an
+LLM-extracted field only after it has been scored by two methods. For calls the text clock
+is `call_end_utc` (start + recording length) plus the allowance; the transcripts have no
+per-sentence times, so an earlier "prepared remarks only" clock is not available.
+
 ## Extension points
 
 | To add | Implement | Register in |

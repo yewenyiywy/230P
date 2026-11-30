@@ -51,6 +51,18 @@ def main(argv: list[str] | None = None) -> None:
     dd.add_argument("--config", required=True)
     de = sub.add_parser("distill-eval", help="T6: student (extraction) vs teacher on the val split")
     de.add_argument("--config", required=True)
+    cc = sub.add_parser(
+        "clock-card",
+        help="earnings calls: returns from three clocks and where a score's association sits",
+    )
+    cc.add_argument("--root", required=True, help="data root holding raw/calls.parquet etc.")
+    cc.add_argument("--out", default=None)
+    cc.add_argument("--allowance", type=float, default=15, help="minutes after the call ends")
+    rl = sub.add_parser(
+        "reliability", help="do two or more extraction methods agree field by field?"
+    )
+    rl.add_argument("--extractions", nargs="+", required=True, metavar="NAME=PARQUET")
+    rl.add_argument("--out", default=None, help="directory for reliability.csv and opposite.csv")
     args = p.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -101,6 +113,24 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"{len(events)} events, {len(extractions)} articles extracted, signals {list(signals.columns)}"
         )
+    elif args.cmd == "clock-card":
+        from newsalpha.evaluation.clocks import run_clock_card
+
+        print(f"clock card written to {run_clock_card(args.root, args.out, args.allowance)}")
+    elif args.cmd == "reliability":
+        from pathlib import Path
+
+        import pandas as pd
+
+        from newsalpha.evaluation.reliability import opposite_cases, reliability_table
+
+        ext = {n: pd.read_parquet(f) for n, f in (a.split("=", 1) for a in args.extractions)}
+        table = reliability_table(ext)
+        print(table.to_string(index=False))
+        if args.out:
+            Path(args.out).mkdir(parents=True, exist_ok=True)
+            table.to_csv(Path(args.out) / "reliability.csv", index=False)
+            opposite_cases(ext).to_csv(Path(args.out) / "opposite.csv", index=False)
     elif args.cmd == "distill-data":
         print(json.dumps(distill_data(load_config(args.config)), indent=2))
     elif args.cmd == "distill-eval":
