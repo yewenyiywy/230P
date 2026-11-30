@@ -237,6 +237,37 @@ quote; choosing by the test columns would be selection on the test set.
   EDGAR has no text features (`text_ready = 0`). `release` assumes a newswire feed.
 - **Reading the result**: in `ablation.md`, B2_text versus B1 is the value of reading.
 
+## Study 3 groundwork: earnings calls, clocks first
+
+The team's call tables (17,472 calls, 2018-2026, with FinBERT tone already computed) sit
+under `<data.root>` exactly as on Drive; `data/sources/calls.py` documents the files. Before
+any call score is modelled, two checks run. Neither needs a GPU, an API key or quotes.
+
+```bash
+newsalpha clock-card --root data                 # -> data/runs/clock_card/clock_card.md
+newsalpha reliability --extractions gpt=a.parquet claude=b.parquet --out data/runs/reliability
+```
+
+**Clock card** (`evaluation/clocks.py`). A score read from a whole call cannot exist before
+the call ends, so each call gets three returns to the same end price: from the previous
+close (L), from the first bar after the call starts (S) and from the first bar after it
+ends plus an allowance (A, default 15 minutes). The card reports how many calls change
+sign or quintile between S and A, how that moves with the allowance (0 to 120 minutes), and
+for each score (FinBERT tone of prepared remarks, answers and questions; SUE) the slope on
+each piece of the return. Only the slope on the part after the call, `b_A`, is something a
+reader of the whole call could act on; it comes with a firm-resampled interval. Prices are
+trade bars, so this is an association, not a backtest: no costs, no fills.
+
+**Reliability** (`evaluation/reliability.py`). A field that changes with the model that
+produced it is partly a property of the model. Give the command the EXTRACTIONS tables of
+two or more methods on the same articles; it prints, per field, the pairwise rank
+correlation, the share of variance the methods have in common, exact agreement for
+categorical fields and the share of articles where methods point in opposite directions
+(written to `opposite.csv`: the set to read by hand).
+
+Not done yet: calls are not wired into stages 5-7. The Drive data has minute trades but no
+quotes, so trading costs for calls need a decision (TAQ pull, or a spread model) first.
+
 ## Calibrated trade filter (optional)
 
 `trading.min_prob_profit: 0.55` replaces `kappa`: a trade is taken only if its edge survives

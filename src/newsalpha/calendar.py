@@ -27,6 +27,10 @@ class EventTime:
     overnight: bool
 
 
+def is_session(day: pd.Timestamp) -> bool:
+    return bool(_cal().is_session(pd.Timestamp(day).tz_localize(None).normalize()))
+
+
 def session_open(session: pd.Timestamp) -> pd.Timestamp:
     return _cal().session_open(session)
 
