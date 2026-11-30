@@ -53,7 +53,10 @@ def teacher_records(
                 "created_at": row.created_at.isoformat(),
                 "messages": [
                     {"role": "system", "content": sys},
-                    {"role": "user", "content": format_user_message(item)},
+                    {
+                        "role": "user",
+                        "content": format_user_message(item, prompt_cfg.max_body_chars),
+                    },
                     {"role": "assistant", "content": ans.model_dump_json(exclude_none=False)},
                 ],
             }

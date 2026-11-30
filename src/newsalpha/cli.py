@@ -7,7 +7,14 @@ import json
 import logging
 
 from newsalpha.config import load_config
-from newsalpha.pipeline import distill_data, distill_eval, run, run_ablation, run_extraction
+from newsalpha.pipeline import (
+    distill_data,
+    distill_eval,
+    run,
+    run_ablation,
+    run_comparison,
+    run_extraction,
+)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -21,9 +28,18 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--config", required=True)
     a.add_argument("--out", default=None)
     a.add_argument("--rebuild-panel", action="store_true")
+    cp = sub.add_parser(
+        "compare", help="run several ladders and compare them; winner by validation"
+    )
+    cp.add_argument("--configs", nargs="+", required=True)
+    cp.add_argument("--out", default=None)
+    cp.add_argument("--rebuild-panel", action="store_true")
     pe = sub.add_parser("prep-events", help="wrds_earnings: build interim/earnings_events")
     pe.add_argument("--config", required=True)
     pe.add_argument("--refresh", action="store_true", help="re-pull cached WRDS/EDGAR tables")
+    pp = sub.add_parser("pull-press", help="wrds_earnings: 8-K press-release text from EDGAR")
+    pp.add_argument("--config", required=True)
+    pp.add_argument("--limit", type=int, default=None, help="pull only the first N events")
     pt = sub.add_parser("pull-taq", help="wrds_earnings: pull TAQ windows (resumable)")
     pt.add_argument("--config", required=True)
     pt.add_argument("--workers", type=int, default=4)
@@ -50,6 +66,11 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "ablate":
         res = run_ablation(load_config(args.config), args.out, rebuild_panel=args.rebuild_panel)
         print(f"ladder written to {res['run_dir']}/ablation.md")
+    elif args.cmd == "compare":
+        cmp_res = run_comparison(
+            [load_config(c) for c in args.configs], args.out, rebuild_panel=args.rebuild_panel
+        )
+        print(f"comparison written to {cmp_res['run_dir']}/comparison.md")
     elif args.cmd == "prep-events":
         from newsalpha.data.prep.earnings import build_earnings_events
 
@@ -58,6 +79,13 @@ def main(argv: list[str] | None = None) -> None:
             cfg.data.root, cfg.data.events_start, cfg.data.events_end, refresh=args.refresh
         )
         print(f"{len(ev)} earnings events -> {cfg.data.root}/interim/earnings_events.parquet")
+    elif args.cmd == "pull-press":
+        from newsalpha.data.prep.press_release import fetch_press_releases
+
+        cfg = load_config(args.config)
+        pr = fetch_press_releases(cfg.data.root, limit=args.limit)
+        n_text = int((pr["text"].str.len() > 0).sum())
+        print(f"{len(pr)} events checked, {n_text} with press-release text")
     elif args.cmd == "pull-taq":
         import pandas as pd
 

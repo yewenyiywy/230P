@@ -53,7 +53,13 @@ class RawExtraction(BaseModel):
     guidance_old_mid: float | None = None
     guidance_new_mid: float | None = None
     novelty_llm: float | None = Field(default=None, ge=0, le=1)  # RAG prompt: 1 = not anticipated
+    # earnings prompt: the language around the numbers (priced more slowly than the numbers)
+    tone: float | None = Field(default=None, ge=-1, le=1)  # management commentary, -1..1
+    guidance_dir: int | None = Field(default=None, ge=-1, le=1)  # outlook lowered/kept/raised
     evidence: str = ""  # quoted text supporting the fields, for audits
+
+
+OPTIONAL_TEXT_FIELDS = ["novelty_llm", "tone", "guidance_dir"]
 
 
 def _pct(new: pd.Series, old: pd.Series) -> pd.Series:
@@ -84,6 +90,7 @@ def finalize(raw: pd.DataFrame, method: str) -> pd.DataFrame:
     out["direction"] = np.where(numeric != 0, np.sign(numeric), raw["direction"].astype(float))
     out["magnitude"] = raw["magnitude"].astype(float).values
     out["confidence"] = raw["confidence"].astype(float).values
-    if "novelty_llm" in raw:
-        out["novelty_llm"] = pd.to_numeric(raw["novelty_llm"], errors="coerce").values
+    for col in OPTIONAL_TEXT_FIELDS:  # present only for prompts that ask for them
+        if col in raw:
+            out[col] = pd.to_numeric(raw[col], errors="coerce").values
     return out

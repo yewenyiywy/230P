@@ -57,6 +57,15 @@ strictly before t. The RAG prompt only ever sees that set.
 `tests/test_signals.py` adds a later article and checks no earlier feature or
 context changes.
 
+**Entry anchor** (`align.entry_anchor`). `news` (default): entry = tau + d. `open`:
+entry = max(tau, regular open of t0) + d, for information priced slowly. The reaction
+baseline p0 stays just before the news, so `ar_react` then covers the whole move from
+the release to the entry.
+
+**Text clock.** A source may give ARTICLES a `text_available_at` column (the WRDS source
+does once press releases are pulled). Rows whose entry is earlier get no text features
+and `text_ready = 0`; price features are unaffected.
+
 ## Stage 4b: signals and the RAG loop
 
 ```
@@ -93,6 +102,12 @@ hedged, long-only (`eval.select_variants` lets validation choose among them). SE
 Rule 201: once a price since the news (or the entry bid) is 10% below the prior
 session's close, a short may not sell at the bid, so the panel flags those rows
 (`ssr`, trading metadata, not a feature) and `trading.rule201` skips the short.
+
+**Calibrated filter** (`trading.min_prob_profit = p`, `models/calibrate.py`). Each
+prediction gets an error band from earlier out-of-sample predictions of the same
+(delay, horizon) that had already exited when its fold began, scaled by the stock's
+daily volatility. Long: trade if `pred - cost + err_lo > 0`; short: if
+`-pred - cost - err_hi > 0`. `coverage_table` reports how honest the bands were.
 
 ## Evaluation protocol
 

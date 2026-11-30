@@ -22,8 +22,9 @@ import numpy as np
 import pandas as pd
 
 from newsalpha.align import QuoteBook
-from newsalpha.calendar import horizon_exit, session_close
+from newsalpha.calendar import horizon_exit, session_close, session_open
 from newsalpha.config import RunConfig
+from newsalpha.extraction.schema import OPTIONAL_TEXT_FIELDS
 from newsalpha.schemas import EXTRACTIONS, PANEL_ID_COLS, PANEL_LABEL_COLS, validate
 
 HORIZON_DAYS = {"open_t0": 0, "close_t0": 0, "t1": 1, "t3": 3, "t5": 5}
@@ -189,7 +190,7 @@ def build_panel(
         ev[f"is_{t}"] = (ev["event_type"] == t).astype(float)
     # RAG extraction adds the LLM's own novelty call; other event-level features (stage 4b
     # signals, source features such as earnings surprises) join below via `event_features`.
-    extra_cols = ["novelty_llm"] if "novelty_llm" in ev and ev["novelty_llm"].notna().any() else []
+    extra_cols = [c for c in OPTIONAL_TEXT_FIELDS if c in ev and ev[c].notna().any()]
 
     rows = []
     for d in cfg.align.delays_min:
@@ -197,9 +198,13 @@ def build_panel(
             x = ev.copy()
             x["delay_min"] = d
             x["horizon"] = h
-            x["entry_ts"] = x["tau"] + pd.Timedelta(minutes=d)
-            x["exit_ts"] = [horizon_exit(s, h) for s in x["session_date"]]
             close_t0 = pd.to_datetime([session_close(s) for s in x["session_date"]], utc=True)
+            start = x["tau"]
+            if cfg.align.entry_anchor == "open":  # wait for the regular open of t0
+                open_t0 = pd.to_datetime([session_open(s) for s in x["session_date"]], utc=True)
+                start = start.where(start >= open_t0, pd.Series(open_t0, index=x.index))
+            x["entry_ts"] = start + pd.Timedelta(minutes=d)
+            x["exit_ts"] = [horizon_exit(s, h) for s in x["session_date"]]
             x = x[(x["entry_ts"] < close_t0) & (x["exit_ts"] > x["entry_ts"])]
             rows.append(x)
     panel = pd.concat(rows, ignore_index=True)
@@ -248,7 +253,9 @@ def build_panel(
     panel = pd.concat(out, ignore_index=True)
 
     panel = panel.merge(stats, on=["symbol", "session_date"], how="left")
-    panel["vol_surge"] = panel["vol_since_tau"] / (panel["minute_volume"] * panel["delay_min"])
+    # minutes since the news (= delay_min unless the entry waited for the open)
+    elapsed = (panel["entry_ts"] - panel["tau"]).dt.total_seconds() / 60
+    panel["vol_surge"] = panel["vol_since_tau"] / (panel["minute_volume"] * elapsed)
     panel["horizon_days"] = panel["horizon"].map(HORIZON_DAYS).astype(float)
     panel["overnight"] = panel["overnight"].astype(float)
     tau_et = panel["tau"].dt.tz_convert("America/New_York")
@@ -256,6 +263,12 @@ def build_panel(
     panel["log_delay"] = np.log(panel["delay_min"].astype(float))
     panel["vol_20d"] = panel["sigma_daily"]  # feature copy; sigma_daily itself is trading metadata
     panel = panel[(panel["price"] >= cfg.data.min_price) & panel["target"].notna()]
+    if "text_available_at" in panel:
+        # Point-in-time text: a row entered before the text could be read sees no text at all.
+        unread = (panel["entry_ts"] < panel["text_available_at"]).to_numpy()
+        panel.loc[unread, TEXT_FEATURES + extra_cols] = np.nan
+        panel["text_ready"] = (~unread).astype(float)
+        extra_cols = [*extra_cols, "text_ready"]
     a = cfg.align
     if a.max_entry_spread_bps is not None:
         panel = panel[panel["spread_bps_entry"] <= a.max_entry_spread_bps]

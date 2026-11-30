@@ -39,9 +39,9 @@ def system_prompt(cfg: ExtractionConfig) -> str:
     return (PROMPTS / f"{prompt_name(cfg)}.md").read_text()
 
 
-def format_user_message(item: ArticleText) -> str:
+def format_user_message(item: ArticleText, max_body_chars: int = MAX_BODY_CHARS) -> str:
     """The one place an article becomes prompt text (shared with distill.dataset)."""
-    msg = f"HEADLINE: {item.headline}\nSUMMARY: {item.summary}\nBODY: {item.body[:MAX_BODY_CHARS]}"
+    msg = f"HEADLINE: {item.headline}\nSUMMARY: {item.summary}\nBODY: {item.body[:max_body_chars]}"
     if item.context:
         msg += f"\n\nPRIOR NEWS ABOUT THIS COMPANY (oldest first, all published earlier):\n{item.context}"
     return msg
@@ -71,6 +71,8 @@ class LLMExtractor:
             raise ValueError("extraction.model must name the served model")
         self.cfg = cfg
         self.version = f"{cfg.model.replace('/', '_')}_{prompt_name(cfg)}"
+        if cfg.max_body_chars != MAX_BODY_CHARS:  # a different prompt, so a different cache
+            self.version += f"_b{cfg.max_body_chars}"
         self.system_prompt = system_prompt(cfg)
         self.client = OpenAICompatClient(cfg.base_url)
 
@@ -81,7 +83,7 @@ class LLMExtractor:
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": self.system_prompt},
-                {"role": "user", "content": format_user_message(item)},
+                {"role": "user", "content": format_user_message(item, self.cfg.max_body_chars)},
             ],
         }
         try:

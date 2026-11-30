@@ -4,6 +4,8 @@
             (price floor, Rule 201 short-sale circuit breaker)
     edge  = side * forecast - estimated cost
     trade = edge > kappa * sigma_hat
+            or, with trading.min_prob_profit = p, the calibrated filter: the edge must
+            survive the error band learned from past out-of-sample forecasts
 
 Sizing depends on cost (impact grows with size) and cost on sizing, so we
 size first at the cap, cost that size, then let `sizing` shrink it.
@@ -33,6 +35,13 @@ def decide(preds: pd.DataFrame, cfg: TradingConfig) -> pd.DataFrame:
     df["notional"] = size_positions(df, cfg, edge=None)
     df["cost_est"] = total_cost(df, side, df["notional"], cfg)
     df["edge"] = side * df["pred"] - df["cost_est"]
-    df["trade"] = (side != 0) & (df["edge"] > cfg.kappa * df["sigma_hat"].fillna(np.inf))
+    if cfg.min_prob_profit is not None and "err_lo" in df:
+        # calibrated filter: the forecast still clears its cost after the error that a share
+        # `min_prob_profit` of comparable past forecasts stayed within (models.calibrate)
+        band = np.where(side > 0, df["err_lo"], -df["err_hi"])
+        df["edge_lb"] = df["edge"] + band
+        df["trade"] = (side != 0) & (df["edge_lb"] > 0)  # NaN band (no track record) = no trade
+    else:
+        df["trade"] = (side != 0) & (df["edge"] > cfg.kappa * df["sigma_hat"].fillna(np.inf))
     df["notional"] = np.where(df["trade"], size_positions(df, cfg, edge=df["edge"]), 0.0)
     return df

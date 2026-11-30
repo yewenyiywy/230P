@@ -76,7 +76,8 @@ src/newsalpha/
     finbert.py           ProsusAI/finbert, batched (T1)
     llm.py               any OpenAI-compatible endpoint: vLLM, API teacher, LoRA student (T3/T6)
     probe.py             one-letter answer read from token probabilities (T4 confidence)
-    prompts/             event_v1.md, event_v1_rag.md (adds prior news + novelty_llm)
+    prompts/             event_v1.md, event_v1_rag.md (adds prior news + novelty_llm),
+                         earnings_v1.md (tone and outlook of a press release)
   signals/
     embed.py             hashing (offline) / sentence-transformers / embedding endpoint
     novelty.py           time-safe retrieval of prior news -> novelty features + RAG context (T5)
@@ -203,6 +204,47 @@ spanning regression (intercept = value the previous rung lacked).
 model with a December-2023 cutoff plus a 3-month margin can be added later
 on the same test period; any LLM rung must keep its cutoff before
 `test_start`.
+
+## Study 2: does reading the press release add anything? (text rung)
+
+Why this design, from recent work:
+
+| Finding | Source | What the pipeline does about it |
+|---|---|---|
+| Earnings numbers are priced within minutes; the language (calls, commentary) is priced by the next session | [Fast Numbers, Slow Language](https://arxiv.org/abs/2606.29734) | `align.entry_anchor: open` enters at the regular open; the ladder is run at the news and at the open |
+| After-hours, spreads eat the post-release move for liquid names since 2016 | [Warp speed price moves](https://arxiv.org/abs/2601.08962) | Entry at the open avoids the widest spreads; fills stay at bid/ask |
+| Press-release text is about as informative as the surprise for the announcement return, but priced by the open | [Extracting the Structure of Press Releases](https://arxiv.org/abs/2509.24254) | The text rung must beat B1 **after costs**, not just correlate with returns |
+| Masking company names loses more information than look-ahead bias adds | [Anonymization and Information Loss](https://arxiv.org/abs/2511.15364) | No masking; the guard is a test window after the model's cutoff |
+
+```bash
+export SEC_USER_AGENT="Your Name your@email"
+newsalpha pull-press --config configs/wrds_earnings_text.yaml --limit 20   # read a few texts first
+newsalpha pull-press --config configs/wrds_earnings_text.yaml              # resumable
+vllm serve <model> --port 8000
+# both designs in one go: entry at the news and entry at the open
+newsalpha compare --configs configs/wrds_earnings_text.yaml configs/wrds_earnings_text_open.yaml
+```
+
+`compare` runs each design's ladder (same as `ablate`), counts the trials of all designs
+together for every deflated Sharpe, picks the winner by **validation** net Sharpe, and
+writes `runs/compare_<a>_vs_<b>/comparison.md`. The winner's test result is the number to
+quote; choosing by the test columns would be selection on the test set.
+
+- **Text** (`data/prep/press_release.py`): Exhibit 99.1 of each matched 8-K, number tables
+  removed (numbers already come from IBES).
+- **Prompt** (`prompts/earnings_v1.md`): management tone and outlook direction, not the numbers.
+- **Point-in-time text**: with `data.text_clock: filing`, a row entered before the 8-K reached
+  EDGAR has no text features (`text_ready = 0`). `release` assumes a newswire feed.
+- **Reading the result**: in `ablation.md`, B2_text versus B1 is the value of reading.
+
+## Calibrated trade filter (optional)
+
+`trading.min_prob_profit: 0.55` replaces `kappa`: a trade is taken only if its edge survives
+the error band that 55% of the model's comparable past out-of-sample forecasts stayed
+within (`models/calibrate.py`). No track record yet means no trade. Sensible values are
+0.50 to 0.60; 0.50 already removes a model's systematic over-forecasting. On the synthetic
+world it raises hit rate and profit per trade as p rises, but is not better than a tuned
+`kappa` at the same number of trades, so it stays off by default.
 
 ## Security
 

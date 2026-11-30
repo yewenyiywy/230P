@@ -6,8 +6,11 @@ Reads what `newsalpha prep-events` and `newsalpha pull-taq` wrote under <data.ro
     raw/taq/nbbo, raw/taq/trades        minute NBBO and consolidated trade bars (prep/taq.py)
     raw/daily_returns.parquet           CRSP daily (Compustat after 2025), for 20-day stats
 
-ARTICLES carry no text yet (headline only): the no-text rungs of the benchmark ladder
-read numbers, not words. When press-release text is added, it goes in `body`.
+    raw/edgar/press_releases.parquet    optional: 8-K Exhibit 99.1 text (prep/press_release.py)
+
+Without the press-release file ARTICLES carry a headline only (the no-text rungs of the
+benchmark ladder read numbers, not words). With it, the text is in `body` and
+`text_available_at` says from when it may be read (`data.text_clock`).
 """
 
 from __future__ import annotations
@@ -70,9 +73,33 @@ class WrdsEarningsSource:
         return out
 
     # -------------------------------------------------------------- contracts
+    def press_releases(self) -> pd.DataFrame | None:
+        p = self.root / "raw" / "edgar" / "press_releases.parquet"
+        if not p.exists():
+            return None
+        pr = pd.read_parquet(p)
+        return pr[pr["text"].str.len() > 0][["event_id", "accepted_utc", "text"]]
+
     def articles(self) -> pd.DataFrame:
         e = self.events
         created = pd.to_datetime(e["release_utc"], utc=True)
+        out = self._articles_frame(e, created)
+        pr = self.press_releases()
+        if pr is None:
+            return out
+        m = out.merge(pr, left_on="article_id", right_on="event_id", how="left")
+        out["body"] = m["text"].fillna("").to_numpy()
+        filed = pd.to_datetime(m["accepted_utc"], utc=True)
+        # never readable before the release itself; with the filing clock, not before EDGAR has it
+        ready = (
+            created if self.cfg.text_clock == "release" else filed.where(filed > created, created)
+        )
+        out["text_available_at"] = ready.where(m["text"].notna().to_numpy(), created).to_numpy()
+        out["text_available_at"] = pd.to_datetime(out["text_available_at"], utc=True)
+        return out
+
+    @staticmethod
+    def _articles_frame(e: pd.DataFrame, created: pd.Series) -> pd.DataFrame:
         return pd.DataFrame(
             {
                 "article_id": e["event_id"].astype(str),

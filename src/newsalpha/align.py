@@ -35,6 +35,8 @@ def build_events(articles: pd.DataFrame, extended_hours: bool = False) -> pd.Dat
         }
     )
     events["created_at"] = pd.to_datetime(events["created_at"], utc=True)
+    if "text_available_at" in articles:  # optional: the text may be readable later than the news
+        events["text_available_at"] = pd.to_datetime(articles["text_available_at"].values, utc=True)
     return validate(events, EVENTS, "events")
 
 
