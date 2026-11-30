@@ -1,13 +1,75 @@
-# 230P: Trading News Mispricing, Net of Costs
+# 230P: Does reading earnings news with an LLM make money after costs?
 
-**Objective.** Find and monetize temporary mispricing after news, maximizing
-out-of-sample risk-adjusted profit after realistic execution costs and capital
-limits. Only results on news published **after the LLM's training cutoff**
-count. Model complexity is justified only by its added net profit.
+**Objective.** Find and monetize temporary mispricing after earnings news, maximizing
+out-of-sample risk-adjusted profit after realistic execution costs. Only events **after the
+language model's training cutoff** count. A more complex model is justified only by the net
+profit it adds over the simpler one below it.
 
-Research plan: see the team's 230P Research Plan doc. This repo implements it.
+## Where we are
 
-## Architecture in one picture
+| Study | Question | Text read | Data | Status |
+|---|---|---|---|---|
+| 1 | Is there a tradable move after an earnings release, from prices and the surprise alone? | none | WRDS: IBES, TAQ quotes, CRSP | Code merged (Lex). Results are on his machine, not in this repo |
+| 2 | Does reading the press release add profit on top of study 1? | 8-K Exhibit 99.1 | + SEC EDGAR | Code merged. Not yet run on real data |
+| 3 | Does the earnings call add profit on top of studies 1-2? | call transcript | Drive: 17,472 calls, FinBERT tone, minute trades | Two pre-checks built (clock card, reliability). Not yet in the backtest |
+
+Every number in this repo so far comes from the synthetic world or from two real calls
+used as a sanity check. No real-data result exists yet for studies 2 and 3.
+
+**Open items**
+
+1. Run `newsalpha clock-card --root <data>` on the full call data (anyone with the Drive folder).
+2. IBES surprise is missing for every 2026 call, the year that matters most. Needs a re-pull.
+3. The call data has trades but no quotes. Decide: TAQ pull for call windows, or a spread model.
+
+## The design in one table
+
+Each row adds one block of features to the row above, on the same events, folds and trading
+rule. Columns are the hypotheses.
+
+| Rung | H1 The text holds information beyond the numbers | H2 The market has not priced it yet | H3 It survives costs |
+|---|---|---|---|
+| B0 prices only | baseline | return left at each entry delay | net of spread, impact, borrow |
+| B1 + surprise (SUE) | what the numbers alone explain | post-announcement drift | same |
+| B2 + FinBERT tone | out-of-sample gain over B1 | how fast tone is absorbed | trade only if forecast > cost |
+| B3 + LLM fields | gain over B2 | entry at the news versus at the open | same, plus model cost |
+| B4 + agreement filter | are forecasts better when methods agree | | skip trades where methods disagree |
+
+Rules that hold for every rung: walk-forward training with a purge gap; every choice made on
+validation; the test period scored once; Sharpe ratios deflated by the number of trials;
+LLM results reported only after the model's cutoff (`eval.test_start`).
+
+Before a text score is modelled it passes two checks, clock and reliability:
+[docs/EXPLAINABILITY.md](docs/EXPLAINABILITY.md).
+
+## Quickstart (no keys, no data)
+
+```bash
+uv venv && source .venv/bin/activate
+uv pip install -e ".[dev]"            # add ",ml" for FinBERT, embeddings, LoRA; ",wrds" for study 1
+pytest                                        # includes the no-look-ahead tests
+newsalpha run --config configs/synthetic.yaml # full pipeline on a simulated market
+cat data/runs/synthetic_demo_*/report.md
+```
+
+The synthetic world plants a known underreaction, so its numbers are large by construction.
+They show the pipeline works, not that the strategy does.
+
+## Commands
+
+| Command | What it does | Study |
+|---|---|---|
+| `newsalpha run --config C` | the seven stages for one config | any |
+| `newsalpha prep-events --config C` | build the earnings event table from WRDS | 1 |
+| `newsalpha pull-taq --config C` | pull TAQ quotes and trades around each event (hours, resumable) | 1 |
+| `newsalpha ablate --config C` | the benchmark ladder: every block in `model.blocks` on identical folds | 1, 2 |
+| `newsalpha pull-press --config C [--limit N]` | press-release text from EDGAR | 2 |
+| `newsalpha compare --configs C1 C2` | several ladders; winner chosen on validation | 2 |
+| `newsalpha clock-card --root DATA` | call returns from three clocks; where a score's association sits | 3 |
+| `newsalpha reliability --extractions a=F1 b=F2` | agreement between extraction methods, field by field | 2, 3 |
+| `newsalpha extract --config C` | stages 1-4 only (warms the extraction cache) | any |
+
+## How the pipeline works
 
 Data flows strictly left to right. Each arrow is a typed table defined in
 [`src/newsalpha/schemas.py`](src/newsalpha/schemas.py); each box is one package.
@@ -41,7 +103,7 @@ flowchart LR
 The whole run is [`src/newsalpha/pipeline.py`](src/newsalpha/pipeline.py),
 one call per stage. Read it first.
 
-## Stages
+### Stages
 
 | # | Stage | Package | Input → output | Key rule |
 |---|---|---|---|---|
@@ -54,109 +116,7 @@ one call per stage. Read it first.
 | 6 | Predict | `models/walkforward.py` | PANEL → PREDICTIONS | Monthly walk-forward; train labels never overlap test; gap fitted per fold |
 | 7 | Trade + evaluate | `trading/`, `evaluation/` | PREDICTIONS → TRADES → report | Edge = forecast − cost; trade only if edge > κ·σ̂; profit metrics first |
 
-## Repository layout
-
-```
-configs/                 one YAML = one fully specified run (hash keys every artefact)
-  synthetic.yaml         runs with no API keys; CI integration test
-  alpaca_llm.yaml        real-data template (Alpaca + vLLM on the GPU server)
-src/newsalpha/
-  config.py              typed config (pydantic)
-  schemas.py             the data contracts between stages
-  calendar.py            NYSE sessions, event minute, horizon exits
-  align.py               ARTICLES -> EVENTS, point-in-time QuoteBook
-  data/
-    sources/             alpaca.py, databento_src.py, synthetic.py
-    storage.py           raw / interim / features / processed / runs (mirrors Drive)
-    clean.py
-  extraction/
-    schema.py            RawExtraction (what the LLM fills) + finalize (surprises in code)
-    rules.py             regex baseline, also the "simple rule" benchmark
-    dictionary.py        Loughran-McDonald tone (T0)
-    finbert.py           ProsusAI/finbert, batched (T1)
-    llm.py               any OpenAI-compatible endpoint: vLLM, API teacher, LoRA student (T3/T6)
-    probe.py             one-letter answer read from token probabilities (T4 confidence)
-    prompts/             event_v1.md, event_v1_rag.md (adds prior news + novelty_llm),
-                         earnings_v1.md (tone and outlook of a press release)
-  signals/
-    embed.py             hashing (offline) / sentence-transformers / embedding endpoint
-    novelty.py           time-safe retrieval of prior news -> novelty features + RAG context (T5)
-    disagreement.py      dispersion of scores across methods (T4)
-  distill/
-    dataset.py           training-period sample -> teacher labels -> chat JSONL (T6)
-    train_lora.py        LoRA fine-tuning, answer-only loss
-    evaluate.py          teacher vs student agreement per field
-  features/
-    panel.py             event x delay x horizon rows, features and labels
-    gap.py               per-delay reaction gap, fitted on train folds only
-  models/
-    base.py              Ridge and LightGBM
-    walkforward.py       out-of-sample predictions
-  trading/
-    costs.py             spread, impact, borrow, hedge
-    rules.py             edge and the trade / no-trade decision
-    sizing.py            edge / sigma^2 with capital and liquidity caps
-    backtest.py          bid/ask fills, ETF hedge, P&L by exit day
-  evaluation/
-    splits.py            walk-forward with purging
-    metrics.py           Sharpe, deflated Sharpe, drawdown, per-trade stats, rank IC
-    report.py            select on validation, report test: headline, decay, capacity
-  live/paper.py          paper-trading loop skeleton and latency log
-  pipeline.py            the seven stages in order
-  cli.py                 `newsalpha run --config ...`
-tests/                   leakage, calendar, extraction, trading, metrics, end-to-end
-docs/ARCHITECTURE.md     contracts, timing rules, extension points
-.github/workflows/       ci.yml (every PR), extract.yml + train_eval.yml (GPU, manual)
-```
-
-## Quickstart
-
-```bash
-uv venv && source .venv/bin/activate
-uv pip install -e ".[dev]"            # add ",ml" for FinBERT, embeddings, LoRA
-pytest                                        # includes the no-look-ahead tests
-newsalpha run --config configs/synthetic.yaml # full pipeline, no keys needed
-cat data/runs/synthetic_demo_*/report.md
-```
-
-The synthetic world plants a known underreaction, so its numbers are large by
-construction. They show the pipeline works, not that the strategy does.
-
-## Signal-quality filters and distillation (B-tier)
-
-| ID | What | Runs where | How to turn it on |
-|---|---|---|---|
-| T1 | FinBERT tone | CPU or GPU | `extraction.method: finbert`, or add to `signals.compare` |
-| T4 | Cross-model disagreement | wherever the compared models run | list methods under `signals.compare` |
-| T4 | Token-probability confidence | any endpoint with `logprobs` (vLLM) | `method: probe` with `model` and `base_url` |
-| T5 | Novelty vs. the firm's prior 90 days | CPU (hashing, MiniLM) or GPU endpoint | `signals.novelty: true` |
-| T5 | RAG prompt: prior news shown to the LLM | GPU (vLLM) | `extraction.rag: true` |
-| T6 | Distilled student | GPU for training | see below |
-
-Distillation on the GPU server:
-
-```bash
-newsalpha distill-data --config configs/alpaca_llm.yaml      # teacher labels, training period only
-python -m newsalpha.distill.train_lora --base <student base model> \
-    --data /data/230P/distill --out adapters/student_v1
-vllm serve <student base model> --enable-lora --lora-modules student=adapters/student_v1
-# set extraction.model: student, then:
-newsalpha distill-eval --config configs/alpaca_llm.yaml      # field agreement on the val split
-```
-
-## Real data
-
-1. Put keys in `.env` on the GPU server (never in the repo):
-   `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`, `DATABENTO_API_KEY`, `NEWSALPHA_LLM_API_KEY`.
-2. Serve a model: `vllm serve <model> --port 8000`.
-3. Edit `configs/alpaca_llm.yaml`: set `model_cutoff` to the model's knowledge
-   cutoff and keep `test_start` after it.
-4. `newsalpha run --config configs/alpaca_llm.yaml`.
-
-Run a few days first: the Alpaca adapter follows the public API docs but has
-not yet been run against a live key.
-
-## Real data, study 1: S&P 500 earnings releases (WRDS)
+## Study 1: S&P 500 earnings releases (WRDS)
 
 Post-release returns of quarterly earnings announcements, entered **in the
 pre-market or after-hours session right after the release** (not at the next
@@ -205,7 +165,7 @@ model with a December-2023 cutoff plus a 3-month margin can be added later
 on the same test period; any LLM rung must keep its cutoff before
 `test_start`.
 
-## Study 2: does reading the press release add anything? (text rung)
+## Study 2: does reading the press release add anything?
 
 Why this design, from recent work:
 
@@ -237,7 +197,7 @@ quote; choosing by the test columns would be selection on the test set.
   EDGAR has no text features (`text_ready = 0`). `release` assumes a newswire feed.
 - **Reading the result**: in `ablation.md`, B2_text versus B1 is the value of reading.
 
-## Study 3 groundwork: earnings calls, clocks first
+## Study 3: earnings calls (pre-checks only so far)
 
 The team's call tables (17,472 calls, 2018-2026, with FinBERT tone already computed) sit
 under `<data.root>` exactly as on Drive; `data/sources/calls.py` documents the files. Before
@@ -268,14 +228,47 @@ categorical fields and the share of articles where methods point in opposite dir
 Not done yet: calls are not wired into stages 5-7. The Drive data has minute trades but no
 quotes, so trading costs for calls need a decision (TAQ pull, or a spread model) first.
 
-## Calibrated trade filter (optional)
+## Data layout
 
-`trading.min_prob_profit: 0.55` replaces `kappa`: a trade is taken only if its edge survives
-the error band that 55% of the model's comparable past out-of-sample forecasts stayed
-within (`models/calibrate.py`). No track record yet means no trade. Sensible values are
-0.50 to 0.60; 0.50 already removes a model's systematic over-forecasting. On the synthetic
-world it raises hit rate and profit per trade as p rises, but is not better than a tuned
-`kappa` at the same number of trades, so it stays off by default.
+`data.root` points at a local copy of the Drive `230P/data` folder. Nothing under it is ever
+committed.
+
+```
+raw/calls.parquet, call_symbols.parquet     earnings calls and their symbols        (study 3)
+raw/intraday_1m/day0=YYYY-MM-DD.parquet     minute trades around each call          (study 3)
+raw/transcripts/year=YYYY/part-*.parquet    call text, one row per spoken part      (study 3)
+processed/finbert_call_tone.parquet         FinBERT tone per call                   (study 3)
+raw/ibes_surprise.parquet                   earnings surprise                       (studies 1, 3)
+raw/daily_returns.parquet                   daily returns                           (studies 1, 3)
+interim/earnings_events.parquet             written by prep-events                  (study 1)
+raw/taq/                                    written by pull-taq                     (study 1)
+raw/edgar/press_releases.parquet            written by pull-press                   (study 2)
+runs/                                       every run's report, keyed by config hash
+```
+
+## Repository layout
+
+```
+configs/                 one YAML = one fully specified run
+src/newsalpha/
+  pipeline.py            the seven stages in order: read this first
+  cli.py                 the commands above
+  config.py, schemas.py  typed config; the tables passed between stages
+  calendar.py, align.py  NYSE sessions, event minute, point-in-time quotes
+  data/sources/          wrds_earnings.py (studies 1-2), calls.py (study 3), synthetic.py, alpaca.py
+  data/prep/             earnings.py, taq.py, press_release.py: build the real-data tables
+  extraction/            rules, dictionary, FinBERT, LLM, probe; prompts/
+  signals/               novelty against prior news; disagreement between methods
+  features/              panel.py (event x delay x horizon), gap.py (reaction gap)
+  models/                walkforward.py, base.py (Ridge, LightGBM), calibrate.py
+  trading/               costs, trade rule, sizing, backtest with bid/ask fills
+  evaluation/            ablation (ladder), compare, clocks, reliability, metrics, report
+  distill/               teacher labels -> LoRA student (optional)
+tests/                   look-ahead, calendar, extraction, trading, end-to-end
+docs/ARCHITECTURE.md     data contracts, timing rules, extension points
+docs/EXPLAINABILITY.md   the checks and attributions planned for every result
+docs/OPTIONS.md          optional pieces: novelty, disagreement, distillation, calibrated filter
+```
 
 ## Security
 
@@ -283,3 +276,6 @@ Keep this repository **private** while the GPU server is registered as a
 self-hosted runner: on a public repo, a fork's pull request can run code on it.
 GPU workflows are manual (`workflow_dispatch`) and only run once a runner with
 labels `self-hosted, gpu` is registered.
+
+No data, API keys or WRDS credentials go into the repository. Keys live in `~/.newsalpha.env`
+on the machine that runs the job (`.env.example` lists the names).
