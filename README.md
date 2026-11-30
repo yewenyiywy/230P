@@ -155,6 +155,55 @@ newsalpha distill-eval --config configs/alpaca_llm.yaml      # field agreement o
 Run a few days first: the Alpaca adapter follows the public API docs but has
 not yet been run against a live key.
 
+## Real data, study 1: S&P 500 earnings releases (WRDS)
+
+Post-release returns of quarterly earnings announcements, entered **in the
+pre-market or after-hours session right after the release** (not at the next
+open), with TAQ bid/ask prices and SPY hedging. Config:
+[`configs/wrds_earnings.yaml`](configs/wrds_earnings.yaml).
+
+| Piece | Source |
+|---|---|
+| Events | IBES quarterly EPS announcements of point-in-time S&P 500 members, 2018 – Aug 2026 |
+| Release minute | earliest of IBES time and the 8-K Item 2.02 EDGAR acceptance, then moved to the first minute of the trade burst (`prep/earnings.calibrate_release`) |
+| Quotes and trades | WRDS TAQ millisecond NBBO and trades, cut to the minutes needed (`prep/taq.py`), extended hours included |
+| Daily data | CRSP daily (Compustat after 2025) from the Drive `raw/` folder |
+| Numbers | IBES actual vs. consensus → SUE (three scalings) computed in code |
+
+```bash
+uv pip install -e ".[dev,wrds]"           # WRDS password in ~/.pgpass
+export WRDS_USERNAME=... SEC_USER_AGENT="Name email@domain"
+newsalpha prep-events --config configs/wrds_earnings.yaml   # minutes
+newsalpha pull-taq    --config configs/wrds_earnings.yaml   # hours, resumable
+newsalpha ablate      --config configs/wrds_earnings.yaml   # benchmark ladder
+cat data/230P/runs/wrds_earnings_baseline_*/ablation.md
+```
+
+`data.root` points at a local copy of the Drive `230P/` folder (`raw/`,
+`interim/`, ...); a symlink at `data/230P` is the simplest setup.
+
+**Benchmark ladder** (`newsalpha ablate`, `evaluation/ablation.py`). Each block
+in `model.blocks` runs on the same panel, folds and model class; only the
+features change. The no-text rungs set the bar the LLM has to clear:
+
+| Rung | Features |
+|---|---|
+| `B_drift` | only session, horizon and delay: the average post-release drift, no event information |
+| `B0_price` | the market's own reaction since the release, pre-news drift, spread, quote activity, size, momentum, volatility, B/M |
+| `B1_price_numbers` | + IBES surprises and the reaction they "deserve" (gap on SUE) |
+| (next) `B2_text`, `B3_llm` | + dictionary / embeddings, + LLM fields from the press release |
+
+Reported per rung: rank IC (Newey-West t), the pre-registered strategy after
+costs (entry 2 min after the release minute, exit at the close; long-short and
+short-only), the validation-selected strategy scored once on test, the decay over
+entry delays, and versus the previous rung the paired IC difference and a
+spanning regression (intercept = value the previous rung lacked).
+
+**LLM knowledge cutoff.** `eval.test_start` is set to 2024-04-01 so that a
+model with a December-2023 cutoff plus a 3-month margin can be added later
+on the same test period; any LLM rung must keep its cutoff before
+`test_start`.
+
 ## Security
 
 Keep this repository **private** while the GPU server is registered as a

@@ -1,0 +1,64 @@
+# Post-release returns of S&P 500 earnings announcements, entered in extended hours
+# right after the release. No text yet: these are the no-LLM rungs of the benchmark
+# ladder, i.e. the bar an LLM signal has to clear.
+#
+# Prep once (needs WRDS; SEC_USER_AGENT="Name email" for the recent 8-K timestamps):
+#   newsalpha prep-events --config configs/wrds_earnings.yaml
+#   newsalpha pull-taq    --config configs/wrds_earnings.yaml      # resumable, a few hours
+# Then:
+#   newsalpha ablate      --config configs/wrds_earnings.yaml      # runs/<name>_<hash>/ablation.md
+name: wrds_earnings_baseline
+data:
+  source: wrds_earnings
+  root: data/230P # local mirror of the Drive 230P folder (raw/, interim/, ...)
+  benchmark: SPY
+  events_start: "2018-01-01"
+  events_end: "2026-11-18"
+  min_price: 5.0
+align:
+  extended_hours: true # trade in pre-market / after-hours right after the release
+  delays_min: [2, 5, 10, 15, 30, 60]
+  horizons: [open_t0, close_t0, t1, t3, t5]
+  pre_window_min: 30
+  max_entry_spread_bps: 100 # no live market at entry -> no trade
+  max_quote_age_min: 2
+extraction:
+  method: none
+model:
+  kind: lgbm
+  gap_features: []
+  blocks:
+    # no event information at all: only the average post-release drift by session, horizon
+    # and delay (S&P 500 names drift down from release+5 min to the close on average)
+    B_drift:
+      features: [after_close, horizon_days, log_delay]
+    B0_price:
+      features: [ar_react, pre_runup, spread_bps_entry, quote_imb, vol_surge, nq_since_tau,
+                 quote_age_min, mom_5d, vol_20d, ret_21d, mom_12_1, log_mcap, bm,
+                 after_close, horizon_days, log_delay]
+    B1_price_numbers:
+      features: [ar_react, pre_runup, spread_bps_entry, quote_imb, vol_surge, nq_since_tau,
+                 quote_age_min, mom_5d, vol_20d, ret_21d, mom_12_1, log_mcap, bm,
+                 after_close, horizon_days, log_delay,
+                 sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap]
+      gap_features: [sue_std, sue_price, sue_srw, sue_pos] # reaction the numbers "deserve"
+trading:
+  variant: long_short_hedged
+  # trade when the forecast beats the estimated cost. kappa scales sigma_hat = the training
+  # std of the TARGET, which is far above any real forecast, so 0.5 would never trade.
+  kappa: 0.0
+  cap_ext_dvol_frac: 0.05 # extended hours: <= 5% of the dollar volume traded since the news
+  rule201: true # no short while the SEC short-sale circuit breaker is on (>= 10% below prior close)
+eval:
+  train_start: "2018-01-01"
+  first_test: "2020-01-01" # two years of training before the first out-of-sample month
+  test_start: "2024-04-01" # = an LLM with a Dec-2023 cutoff + 3 months, so rungs stay comparable
+  retrain_every_months: 3
+  min_train_events: 2000
+  # an automated reader (newswire feed -> LLM -> order) needs seconds, not minutes; tau is the
+  # minute after the release minute, so d = 2 is an entry 2-3 minutes after the release
+  min_tradable_delay_min: 2
+  primary_delay_min: 2
+  primary_horizon: close_t0
+  # searched on validation together with (delay, horizon); every combination counts as a trial
+  select_variants: [long_short_hedged, short_only_hedged]

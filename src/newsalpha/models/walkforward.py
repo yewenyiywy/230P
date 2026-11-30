@@ -35,8 +35,10 @@ def predict_oos(panel: pd.DataFrame, cfg: RunConfig, first_test: str | None = No
         last_test=cfg.eval.test_end,
     ):
         train, test = panel[fold.train], panel[fold.test]
-        gap = GapModel().fit(train)
-        train, test = gap.transform(train), gap.transform(test)
+        gap_features = cfg.model.gap_features
+        if gap_features is None or gap_features:
+            gap = GapModel(features=gap_features).fit(train)
+            train, test = gap.transform(train), gap.transform(test)
         cols = cfg.model.features or feature_columns(train)
         model = make_model(cfg.model).fit(train[cols], train["target"])
         sigma = train.groupby(["delay_min", "horizon"])["target"].std().rename("sigma_hat")

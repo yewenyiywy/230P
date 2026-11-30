@@ -21,7 +21,14 @@ from pathlib import Path
 import pandas as pd
 
 from newsalpha.align import build_events
-from newsalpha.config import RunConfig, config_hash
+from newsalpha.config import (
+    DistillConfig,
+    EvalConfig,
+    ModelConfig,
+    RunConfig,
+    TradingConfig,
+    config_hash,
+)
 from newsalpha.data.clean import clean_articles
 from newsalpha.data.sources import get_source
 from newsalpha.data.sources.base import InMemoryData
@@ -54,6 +61,8 @@ def market_windows(events: pd.DataFrame, cfg: RunConfig) -> pd.DataFrame:
 
 
 def load_market(src, events: pd.DataFrame, cfg: RunConfig):
+    if hasattr(src, "bulk_market"):  # sources with pre-pulled windows (wrds_earnings)
+        return src.bulk_market(events, cfg)
     if isinstance(src, InMemoryData):
         return src.all_bars, src.all_quotes, None
     bars, quotes = [], []
@@ -80,7 +89,7 @@ def load_articles(cfg: RunConfig, store: DataStore):
         max_rev_min=cfg.align.max_revision_minutes,
     )
     store.write(articles.drop(columns=["true_mu"], errors="ignore"), "interim", f"articles_{h}")
-    events = build_events(articles)
+    events = build_events(articles, extended_hours=cfg.align.extended_hours)
     store.write(events, "interim", f"events_{h}")
     return src, articles, events
 
@@ -120,18 +129,62 @@ def run_extraction(cfg: RunConfig):
     return src, store, events, extractions, signals
 
 
-def run(cfg: RunConfig, out_root: str | Path | None = None) -> dict:
-    h = config_hash(cfg)
-    src, store, events, extractions, signals = run_extraction(cfg)
+def event_level_features(src, events: pd.DataFrame, signals: pd.DataFrame) -> pd.DataFrame | None:
+    """One table of event-level features known at the news: the source's own (e.g. earnings
+    surprises from WRDS) plus stage 4b signals. Joins the panel through `event_features`."""
+    parts = [signals] if len(signals.columns) > 1 else []
+    if hasattr(src, "event_features"):
+        parts.insert(0, src.event_features())
+    if not parts:
+        return None
+    out = events[["event_id"]]
+    for p in parts:
+        out = out.merge(p, on="event_id", how="left", validate="one_to_one")
+    return out
 
-    # 5 panel
+
+def build_run_panel(cfg: RunConfig, rebuild: bool = False) -> tuple[pd.DataFrame, DataStore]:
+    """Stages 1-5. The panel is cached by (data, align, extraction, signals) config, so model
+    and trading variants (e.g. the benchmark ladder) reuse it."""
+    key = config_hash(
+        cfg.model_copy(
+            update={
+                "model": ModelConfig(),
+                "trading": TradingConfig(),
+                "eval": EvalConfig(),
+                "distill": DistillConfig(),
+                "name": "",
+            }
+        )
+    )
+    store = DataStore(cfg.data.root)
+    if store.exists("processed", f"panel_{key}") and not rebuild:
+        log.info("panel: cached panel_%s", key)
+        return store.read("processed", f"panel_{key}"), store
+    src, store, events, extractions, signals = run_extraction(cfg)
     bars, quotes, daily = load_market(src, events, cfg)
-    panel = build_panel(events, extractions, bars, quotes, cfg, daily_bars=daily, signals=signals)
-    store.write(panel, "processed", f"panel_{h}")
+    panel = build_panel(
+        events,
+        extractions,
+        bars,
+        quotes,
+        cfg,
+        daily_bars=daily,
+        event_features=event_level_features(src, events, signals),
+    )
+    store.write(panel, "processed", f"panel_{key}")
     log.info("panel: %d rows, %d events", len(panel), panel["event_id"].nunique())
+    return panel, store
+
+
+def run(cfg: RunConfig, out_root: str | Path | None = None, rebuild_panel: bool = False) -> dict:
+    h = config_hash(cfg)
+
+    # 1-5 load, clean, align, extract, panel
+    panel, _ = build_run_panel(cfg, rebuild=rebuild_panel)
 
     # 6 predict
-    preds = predict_oos(panel, cfg, first_test=cfg.eval.train_start)
+    preds = predict_oos(panel, cfg, first_test=cfg.eval.first_test or cfg.eval.train_start)
 
     # 7 evaluate
     report = build_report(preds, cfg, h)
@@ -177,3 +230,29 @@ def distill_eval(cfg: RunConfig) -> pd.DataFrame:
     table = agreement(teacher, student)
     table.to_csv(Path(cfg.distill.out_dir) / "agreement.csv", index=False)
     return table
+
+
+def run_ablation(
+    cfg: RunConfig, out_root: str | Path | None = None, rebuild_panel: bool = False
+) -> dict:
+    """The benchmark ladder (evaluation.ablation) plus the full report for every block."""
+    from newsalpha.evaluation.ablation import run_ladder, write_ladder
+
+    h = config_hash(cfg)
+    panel, _ = build_run_panel(cfg, rebuild=rebuild_panel)
+    fpath = Path(cfg.data.root) / "raw" / "benchmark_daily.parquet"
+    factors = None
+    if fpath.exists():
+        f = pd.read_parquet(fpath)
+        cols = [c for c in ("mktrf", "smb", "hml", "umd") if c in f]
+        factors = f.set_index(pd.to_datetime(f["date"]))[cols].astype(float)
+    res, preds_by = run_ladder(panel, cfg, factors)
+    run_dir = Path(out_root or Path(cfg.data.root) / "runs") / f"{cfg.name}_{h}"
+    write_ladder(res, run_dir)
+    for name, preds in preds_by.items():
+        preds.to_parquet(run_dir / f"predictions_{name}.parquet", index=False)
+        bcfg = cfg.model_copy(deep=True)
+        bcfg.model.features = list(cfg.model.blocks[name].features)
+        write_report(build_report(preds, bcfg, h), run_dir / f"report_{name}")
+    res["run_dir"] = str(run_dir)
+    return res

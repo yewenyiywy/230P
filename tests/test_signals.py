@@ -13,7 +13,7 @@ from newsalpha.extraction.llm import LLMExtractor, format_user_message
 from newsalpha.extraction.probe import LogprobProbe, letter_probs, probs_to_raw
 from newsalpha.extraction.schema import RawExtraction
 from newsalpha.features.panel import build_panel
-from newsalpha.pipeline import run_extraction
+from newsalpha.pipeline import event_level_features, run_extraction
 from newsalpha.signals.disagreement import disagreement_features
 from newsalpha.signals.embed import HashingEmbedder
 from newsalpha.signals.novelty import novelty_features
@@ -176,13 +176,18 @@ def test_context_is_part_of_the_cache_key():
 # ---------------------------------------------------------------- integration
 def test_signals_reach_the_panel(cfg, world):
     c = cfg.model_copy(deep=True)
+    c.signals.novelty = True
     c.signals.compare = [ExtractionConfig(method="dictionary")]
     _, _, events, extractions, signals = run_extraction(c)
     assert {"novelty", "n_prior", "models_dispersion", "models_conflict"} <= set(signals.columns)
     assert signals["event_id"].is_unique and len(signals) == len(events)
-    panel = build_panel(events, extractions, world.all_bars, world.all_quotes, c, signals=signals)
+    feats = event_level_features(None, events, signals)
+    panel = build_panel(
+        events, extractions, world.all_bars, world.all_quotes, c, event_features=feats
+    )
     assert {"novelty", "models_dispersion"} <= set(panel.columns)
 
 
-def test_default_config_has_signals():
-    assert RunConfig().signals.novelty
+def test_signals_are_opt_in():
+    # merging stage 4b must not change existing studies (e.g. the WRDS ladder) by default
+    assert not RunConfig().signals.novelty and not RunConfig().signals.compare

@@ -6,11 +6,17 @@ Timing (plan, alignment rules 2-6), with p0 = tau - 1 min (last quote before the
     target    log mid(exit)/mid(entry) minus the same for the hedge ETF
     executable prices (entry/exit bid/ask) are carried for the backtest
 
-Rows whose entry would be at or after the t0 close are dropped: we only enter
-intraday. The no-look-ahead property is enforced by tests/test_leakage.py.
+Rows whose entry would be at or after the t0 close are dropped. With
+`align.extended_hours`, tau can sit in the pre-market or after-hours session, so the
+entry (tau + d) is an extended-hours trade; `max_entry_spread_bps` / `max_quote_age_min`
+then drop rows with no live market at entry. Event-level features known before the
+news (surprises, firm characteristics) come in through `event_features`.
+The no-look-ahead property is enforced by tests/test_leakage.py.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -20,7 +26,7 @@ from newsalpha.calendar import horizon_exit, session_close
 from newsalpha.config import RunConfig
 from newsalpha.schemas import EXTRACTIONS, PANEL_ID_COLS, PANEL_LABEL_COLS, validate
 
-HORIZON_DAYS = {"close_t0": 0, "t1": 1, "t3": 3, "t5": 5}
+HORIZON_DAYS = {"open_t0": 0, "close_t0": 0, "t1": 1, "t3": 3, "t5": 5}
 TEXT_FEATURES = [
     "direction",
     "magnitude",
@@ -37,20 +43,31 @@ TEXT_FEATURES = [
 
 
 def daily_stats(bars: pd.DataFrame, window: int = 20) -> pd.DataFrame:
-    """Per symbol and session: stats from PRIOR sessions only (shifted by one)."""
+    """Per symbol and session: stats from PRIOR sessions only (shifted by one).
+
+    Daily bars may carry their own `ret` (split-adjusted, e.g. CRSP) and `dollar_vol`;
+    otherwise both are derived from close and volume."""
     b = bars.copy()
     b["session_date"] = (
         b["ts"].dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()
     )
-    b["dollar_vol"] = b["close"] * b["volume"]
+    if "dollar_vol" not in b:
+        b["dollar_vol"] = b["close"] * b["volume"]
+    agg: dict[str, tuple[str, Any]] = {
+        "close": ("close", "last"),
+        "volume": ("volume", "sum"),
+        "dollar_vol": ("dollar_vol", "sum"),
+    }
+    if "ret" in b:
+        agg["lret"] = ("ret", lambda r: np.log1p(r).sum())
     d = (
         b.groupby(["symbol", "session_date"])
-        .agg(close=("close", "last"), volume=("volume", "sum"), dollar_vol=("dollar_vol", "sum"))
+        .agg(**agg)
         .reset_index()
         .sort_values(["symbol", "session_date"])
     )
     g = d.groupby("symbol")
-    d["ret"] = g["close"].transform(lambda s: np.log(s).diff())
+    d["ret"] = d["lret"] if "lret" in d else g["close"].transform(lambda s: np.log(s).diff())
     d["sigma_daily"] = g["ret"].transform(lambda s: s.rolling(window, min_periods=5).std().shift(1))
     d["adv_usd"] = g["dollar_vol"].transform(
         lambda s: s.rolling(window, min_periods=5).mean().shift(1)
@@ -58,16 +75,21 @@ def daily_stats(bars: pd.DataFrame, window: int = 20) -> pd.DataFrame:
     d["minute_volume"] = g["volume"].transform(
         lambda s: (s.rolling(window, min_periods=5).mean() / 390).shift(1)
     )
-    d["mom_5d"] = g["close"].transform(lambda s: np.log(s).diff(5).shift(1))
+    d["mom_5d"] = d.groupby("symbol")["ret"].transform(lambda s: s.rolling(5).sum().shift(1))
     return d[["symbol", "session_date", "sigma_daily", "adv_usd", "minute_volume", "mom_5d"]]
 
 
 def daily_spreads(quotes: pd.DataFrame, window: int = 20) -> pd.DataFrame:
-    """Median closing spread (bps) over PRIOR sessions: the ex-ante exit-cost estimate."""
-    q = quotes.copy()
-    q["session_date"] = (
-        q["ts"].dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()
-    )
+    """Median closing spread (bps) over PRIOR sessions: the ex-ante exit-cost estimate.
+
+    Only regular-session quotes count (09:31-16:00 ET), so a day whose last quote is an
+    after-hours one (wide spreads) does not inflate the estimate of a regular-hours exit."""
+    q = quotes.reset_index(drop=True)
+    local = q["ts"].dt.tz_convert("America/New_York")
+    hm = local.dt.hour * 60 + local.dt.minute
+    regular = ((hm >= 9 * 60 + 31) & (hm <= 16 * 60)).to_numpy()
+    q = q[regular].copy()
+    q["session_date"] = local[regular].dt.tz_localize(None).dt.normalize().to_numpy()
     q["spread_bps"] = (q["ask"] - q["bid"]) / ((q["ask"] + q["bid"]) / 2) * 1e4
     d = q.groupby(["symbol", "session_date"])["spread_bps"].last().reset_index()
     d = d.sort_values(["symbol", "session_date"])
@@ -77,9 +99,11 @@ def daily_spreads(quotes: pd.DataFrame, window: int = 20) -> pd.DataFrame:
     return d[["symbol", "session_date", "avg_exit_spread_bps"]]
 
 
-def _volume_since(bars_sym: pd.DataFrame, start: pd.Series, end: pd.Series) -> np.ndarray:
+def _volume_since(
+    bars_sym: pd.DataFrame, start: pd.Series, end: pd.Series, col: str = "volume"
+) -> np.ndarray:
     ts = bars_sym["ts"].dt.tz_convert(None).to_numpy().astype("datetime64[ns]")
-    cum = np.r_[0.0, np.cumsum(bars_sym["volume"].to_numpy(dtype=float))]
+    cum = np.r_[0.0, np.cumsum(bars_sym[col].fillna(0).to_numpy(dtype=float))]
     s = np.searchsorted(
         ts, start.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"), side="left"
     )
@@ -89,6 +113,49 @@ def _volume_since(bars_sym: pd.DataFrame, start: pd.Series, end: pd.Series) -> n
     return cum[e] - cum[s]  # bars with start <= ts < end, i.e. fully finished before entry
 
 
+def session_closes(bars: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """symbol -> (session dates, last close of each session), sorted."""
+    b = bars[["symbol", "ts", "close"]].copy()
+    b["session_date"] = (
+        b["ts"].dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()
+    )
+    d = b.sort_values("ts").groupby(["symbol", "session_date"])["close"].last().reset_index()
+    return {
+        s: (g["session_date"].to_numpy("datetime64[ns]"), g["close"].to_numpy(dtype=float))
+        for s, g in d.groupby("symbol")
+    }
+
+
+def rule201_flag(
+    entry_ts: pd.Series,
+    entry_bid: np.ndarray,
+    news_ts: pd.Series,
+    closes: tuple[np.ndarray, np.ndarray] | None,
+    bars_sym: pd.DataFrame | None,
+) -> np.ndarray:
+    """1 where SEC Rule 201 (short-sale circuit breaker) is on at entry: some price since the
+    news, or the entry bid, is >= 10% below the close of the last session before the entry's
+    calendar day. Uses data <= entry only; trades are minute-bar closes (no single bad print)."""
+    if closes is None:
+        return np.zeros(len(entry_ts))
+    dates, cl = closes
+    day = (entry_ts.dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()).to_numpy(
+        "datetime64[ns]"
+    )
+    k = np.searchsorted(dates, day, side="left") - 1
+    ref = np.where(k >= 0, cl[np.clip(k, 0, None)], np.nan)
+    low = np.asarray(entry_bid, dtype=float).copy()
+    if bars_sym is not None and len(bars_sym):
+        ts = bars_sym["ts"].dt.tz_convert(None).to_numpy().astype("datetime64[ns]")
+        px = bars_sym["close"].to_numpy(dtype=float)
+        s = np.searchsorted(ts, news_ts.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
+        e = np.searchsorted(ts, entry_ts.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
+        for i, (a, b) in enumerate(zip(s, e, strict=True)):  # bars finished before entry
+            if b > a:
+                low[i] = np.nanmin([low[i], np.nanmin(px[a:b])])
+    return ((low <= 0.9 * ref) & np.isfinite(ref)).astype(float)
+
+
 def build_panel(
     events: pd.DataFrame,
     extractions: pd.DataFrame,
@@ -96,27 +163,33 @@ def build_panel(
     quotes: pd.DataFrame,
     cfg: RunConfig,
     daily_bars: pd.DataFrame | None = None,
-    signals: pd.DataFrame | None = None,
+    event_features: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """`bars` are minute bars (at least around events); `daily_bars`, if given, feed the
-    20-day stats instead (one bar per session is enough), which keeps real-data pulls small."""
+    20-day stats instead (one bar per session is enough), which keeps real-data pulls small.
+    `event_features` (event_id + numeric columns) must be known before the news."""
     validate(extractions, EXTRACTIONS, "extractions")
     book = QuoteBook(quotes)
+    quotes_by_sym = (
+        {s: g.sort_values("ts") for s, g in quotes.groupby("symbol")}
+        if "n_quotes" in quotes
+        else {}
+    )
     bench = cfg.data.benchmark
     stats = daily_stats(daily_bars if daily_bars is not None else bars).merge(
         daily_spreads(quotes), on=["symbol", "session_date"], how="left"
     )
     bars_by_sym = {s: g.sort_values("ts") for s, g in bars.groupby("symbol")}
+    closes = session_closes(daily_bars if daily_bars is not None else bars)
 
     ev = events.merge(
         extractions.drop(columns=["method"]), on="article_id", how="left", validate="many_to_one"
     )
     for t in ("earnings", "analyst", "guidance"):
         ev[f"is_{t}"] = (ev["event_type"] == t).astype(float)
+    # RAG extraction adds the LLM's own novelty call; other event-level features (stage 4b
+    # signals, source features such as earnings surprises) join below via `event_features`.
     extra_cols = ["novelty_llm"] if "novelty_llm" in ev and ev["novelty_llm"].notna().any() else []
-    if signals is not None and len(signals):
-        ev = ev.merge(signals, on="event_id", how="left", validate="one_to_one")
-        extra_cols += [c for c in signals.columns if c != "event_id"]
 
     rows = []
     for d in cfg.align.delays_min:
@@ -152,14 +225,25 @@ def build_panel(
             / (q_entry["bid_size"] + q_entry["ask_size"])
         ).to_numpy()
         g["price"] = m0
+        age = g["entry_ts"].reset_index(drop=True) - q_entry["quote_ts"]
+        g["quote_age_min"] = (age.dt.total_seconds() / 60).to_numpy()
         g["entry_bid"], g["entry_ask"] = q_entry["bid"].to_numpy(), q_entry["ask"].to_numpy()
         g["exit_bid"], g["exit_ask"] = q_exit["bid"].to_numpy(), q_exit["ask"].to_numpy()
+        g["ssr"] = rule201_flag(
+            g["entry_ts"], g["entry_bid"].to_numpy(), p0, closes.get(sym), bars_by_sym.get(sym)
+        )
         g["bench_ret"] = np.log(b_exit / b_entry)
         g["target"] = np.log(mx / me) - g["bench_ret"]
         if sym in bars_by_sym:
-            g["vol_since_tau"] = _volume_since(bars_by_sym[sym], g["tau"], g["entry_ts"])
+            bs = bars_by_sym[sym]
+            g["vol_since_tau"] = _volume_since(bs, g["tau"], g["entry_ts"])
+            if "dollar_vol" in bs:
+                g["dvol_since_tau"] = _volume_since(bs, g["tau"], g["entry_ts"], "dollar_vol")
         else:
             g["vol_since_tau"] = np.nan
+        if sym in quotes_by_sym:  # quote updates in the minutes fully between tau and entry
+            qs = quotes_by_sym[sym].assign(ts=lambda x: x["ts"] - pd.Timedelta(minutes=1))
+            g["nq_since_tau"] = _volume_since(qs, g["tau"], g["entry_ts"], "n_quotes")
         out.append(g)
     panel = pd.concat(out, ignore_index=True)
 
@@ -167,15 +251,31 @@ def build_panel(
     panel["vol_surge"] = panel["vol_since_tau"] / (panel["minute_volume"] * panel["delay_min"])
     panel["horizon_days"] = panel["horizon"].map(HORIZON_DAYS).astype(float)
     panel["overnight"] = panel["overnight"].astype(float)
+    tau_et = panel["tau"].dt.tz_convert("America/New_York")
+    panel["after_close"] = ((panel["overnight"] > 0) & (tau_et.dt.hour >= 12)).astype(float)
+    panel["log_delay"] = np.log(panel["delay_min"].astype(float))
+    panel["vol_20d"] = panel["sigma_daily"]  # feature copy; sigma_daily itself is trading metadata
     panel = panel[(panel["price"] >= cfg.data.min_price) & panel["target"].notna()]
+    a = cfg.align
+    if a.max_entry_spread_bps is not None:
+        panel = panel[panel["spread_bps_entry"] <= a.max_entry_spread_bps]
+    if a.max_quote_age_min is not None:
+        panel = panel[panel["quote_age_min"] <= a.max_quote_age_min]
 
     keep = (
         PANEL_ID_COLS
         + PANEL_LABEL_COLS
-        + ["event_type", "adv_usd", "sigma_daily", "price", "avg_exit_spread_bps"]
+        + ["event_type", "adv_usd", "sigma_daily", "price", "avg_exit_spread_bps", "ssr"]
         + TEXT_FEATURES
         + ["ar_react", "pre_runup", "spread_bps_entry", "quote_imb", "vol_surge", "mom_5d"]
-        + ["overnight", "horizon_days"]
+        + ["overnight", "horizon_days", "after_close", "log_delay", "vol_20d", "quote_age_min"]
+        + [c for c in ("dvol_since_tau", "nq_since_tau") if c in panel]
         + extra_cols
     )
-    return panel[keep].reset_index(drop=True)
+    panel = panel[keep]
+    if event_features is not None and len(event_features):
+        extra = event_features.drop(
+            columns=[c for c in event_features if c in keep and c != "event_id"]
+        )
+        panel = panel.merge(extra, on="event_id", how="left", validate="many_to_one")
+    return panel.reset_index(drop=True)

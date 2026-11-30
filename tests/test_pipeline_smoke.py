@@ -1,6 +1,7 @@
 """End to end on the synthetic world: the pipeline runs and finds the planted effect."""
 
 from newsalpha.config import RunConfig
+from newsalpha.evaluation.report import VARIANTS
 from newsalpha.pipeline import run
 
 
@@ -20,7 +21,7 @@ def test_full_pipeline_recovers_planted_signal(tmp_path):
     report = run(cfg, tmp_path / "runs")
 
     assert report["selected"]["chosen_on"] == "validation"
-    assert set(report["headline_test"]) == {"long_short_hedged", "long_only_hedged", "long_only"}
+    assert set(report["headline_test"]) == set(VARIANTS)
     assert [r["delay_min"] for r in report["decay_test"]] == [5, 30]
     # the synthetic world plants a drift after the initial reaction
     assert report["decay_test"][0]["ic"]["mean"] > 0
