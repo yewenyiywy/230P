@@ -4,6 +4,7 @@
     2 clean     drop duplicates, flag revised bodies              (data.clean)
     3 align     ARTICLES -> EVENTS with event minute tau          (align)
     4 extract   ARTICLES -> EXTRACTIONS (cached)                  (extraction)
+    4b signals  novelty vs prior news, cross-model disagreement   (signals)
     5 panel     EVENTS x delays x horizons -> PANEL               (features.panel)
     6 predict   walk-forward -> PREDICTIONS                       (models.walkforward)
     7 evaluate  choose on validation, score test -> report        (trading + evaluation)
@@ -20,7 +21,14 @@ from pathlib import Path
 import pandas as pd
 
 from newsalpha.align import build_events
-from newsalpha.config import EvalConfig, ModelConfig, RunConfig, TradingConfig, config_hash
+from newsalpha.config import (
+    DistillConfig,
+    EvalConfig,
+    ModelConfig,
+    RunConfig,
+    TradingConfig,
+    config_hash,
+)
 from newsalpha.data.clean import clean_articles
 from newsalpha.data.sources import get_source
 from newsalpha.data.sources.base import InMemoryData
@@ -30,6 +38,9 @@ from newsalpha.extraction import get_extractor
 from newsalpha.extraction.base import run_extractor
 from newsalpha.features.panel import build_panel
 from newsalpha.models.walkforward import predict_oos
+from newsalpha.signals.disagreement import disagreement_features
+from newsalpha.signals.embed import get_embedder
+from newsalpha.signals.novelty import novelty_features
 
 log = logging.getLogger(__name__)
 
@@ -67,12 +78,9 @@ def load_market(src, events: pd.DataFrame, cfg: RunConfig):
     return pd.concat(bars), pd.concat(quotes).drop_duplicates(["symbol", "ts"]), daily
 
 
-def run_extraction(cfg: RunConfig):
-    """Stages 1-4 only. On the GPU server this warms the extraction cache."""
+def load_articles(cfg: RunConfig, store: DataStore):
+    """Stages 1-3: load, clean, align."""
     h = config_hash(cfg)
-    store = DataStore(cfg.data.root)
-
-    # 1-2 load and clean
     src = get_source(cfg.data)
     articles = clean_articles(
         src.articles(),
@@ -81,25 +89,70 @@ def run_extraction(cfg: RunConfig):
         max_rev_min=cfg.align.max_revision_minutes,
     )
     store.write(articles.drop(columns=["true_mu"], errors="ignore"), "interim", f"articles_{h}")
-
-    # 3 align
     events = build_events(articles, extended_hours=cfg.align.extended_hours)
     store.write(events, "interim", f"events_{h}")
+    return src, articles, events
 
-    # 4 extract
-    extractions = run_extractor(get_extractor(cfg.extraction), articles, store)
-    return src, store, events, extractions
+
+def novelty_and_context(articles: pd.DataFrame, cfg: RunConfig):
+    """T5 retrieval. Needed before extraction when the LLM prompt uses RAG context."""
+    if not (cfg.signals.novelty or cfg.extraction.rag):
+        return None, None
+    return novelty_features(
+        articles, get_embedder(cfg.signals), cfg.signals.novelty_days, cfg.extraction.rag_k
+    )
+
+
+def run_extraction(cfg: RunConfig):
+    """Stages 1-4b. On the GPU server this warms every extraction cache."""
+    store = DataStore(cfg.data.root)
+
+    # 1-3 load, clean, align
+    src, articles, events = load_articles(cfg, store)
+
+    # 4 extract (with the firm's prior news in the prompt if rag is on)
+    novelty, contexts = novelty_and_context(articles, cfg)
+    extractions = run_extractor(
+        get_extractor(cfg.extraction), articles, store, contexts if cfg.extraction.rag else None
+    )
+
+    # 4b signals: novelty (T5) and disagreement across methods (T4)
+    signals = events[["event_id", "article_id"]].copy()
+    if cfg.signals.novelty and novelty is not None:
+        signals = signals.merge(novelty, on="event_id", how="left")
+    if cfg.signals.compare:
+        others = [run_extractor(get_extractor(c), articles, store) for c in cfg.signals.compare]
+        signals = signals.merge(
+            disagreement_features([extractions, *others]), on="article_id", how="left"
+        )
+    signals = signals.drop(columns="article_id")
+    return src, store, events, extractions, signals
+
+
+def event_level_features(src, events: pd.DataFrame, signals: pd.DataFrame) -> pd.DataFrame | None:
+    """One table of event-level features known at the news: the source's own (e.g. earnings
+    surprises from WRDS) plus stage 4b signals. Joins the panel through `event_features`."""
+    parts = [signals] if len(signals.columns) > 1 else []
+    if hasattr(src, "event_features"):
+        parts.insert(0, src.event_features())
+    if not parts:
+        return None
+    out = events[["event_id"]]
+    for p in parts:
+        out = out.merge(p, on="event_id", how="left", validate="one_to_one")
+    return out
 
 
 def build_run_panel(cfg: RunConfig, rebuild: bool = False) -> tuple[pd.DataFrame, DataStore]:
-    """Stages 1-5. The panel is cached by (data, align, extraction) config, so model and
-    trading variants (e.g. the benchmark ladder) reuse it."""
+    """Stages 1-5. The panel is cached by (data, align, extraction, signals) config, so model
+    and trading variants (e.g. the benchmark ladder) reuse it."""
     key = config_hash(
         cfg.model_copy(
             update={
                 "model": ModelConfig(),
                 "trading": TradingConfig(),
                 "eval": EvalConfig(),
+                "distill": DistillConfig(),
                 "name": "",
             }
         )
@@ -108,11 +161,16 @@ def build_run_panel(cfg: RunConfig, rebuild: bool = False) -> tuple[pd.DataFrame
     if store.exists("processed", f"panel_{key}") and not rebuild:
         log.info("panel: cached panel_%s", key)
         return store.read("processed", f"panel_{key}"), store
-    src, store, events, extractions = run_extraction(cfg)
+    src, store, events, extractions, signals = run_extraction(cfg)
     bars, quotes, daily = load_market(src, events, cfg)
-    extra = src.event_features() if hasattr(src, "event_features") else None
     panel = build_panel(
-        events, extractions, bars, quotes, cfg, daily_bars=daily, event_features=extra
+        events,
+        extractions,
+        bars,
+        quotes,
+        cfg,
+        daily_bars=daily,
+        event_features=event_level_features(src, events, signals),
     )
     store.write(panel, "processed", f"panel_{key}")
     log.info("panel: %d rows, %d events", len(panel), panel["event_id"].nunique())
@@ -136,6 +194,42 @@ def run(cfg: RunConfig, out_root: str | Path | None = None, rebuild_panel: bool 
     write_report(report, run_dir)
     report["run_dir"] = str(run_dir)
     return report
+
+
+# ---------------------------------------------------------------- T6 distillation
+def distill_data(cfg: RunConfig) -> dict:
+    """Teacher-label a stratified sample of TRAINING-period articles; write train/val JSONL."""
+    from newsalpha.distill.dataset import sample_for_teacher, teacher_records, write_splits
+
+    store = DataStore(cfg.data.root)
+    _, articles, _ = load_articles(cfg, store)
+    teacher_cfg = cfg.distill.teacher
+    contexts = None
+    if teacher_cfg.rag:
+        _, contexts = novelty_and_context(
+            articles, cfg.model_copy(update={"extraction": teacher_cfg})
+        )
+    sample = sample_for_teacher(
+        articles, cfg.distill.n_samples, before=cfg.eval.test_start, seed=cfg.distill.seed
+    )
+    records = teacher_records(sample, get_extractor(teacher_cfg), teacher_cfg, contexts)
+    return write_splits(records, cfg.distill.out_dir, cfg.distill.val_frac)
+
+
+def distill_eval(cfg: RunConfig) -> pd.DataFrame:
+    """Field agreement of the student (cfg.extraction) with the teacher on the validation split."""
+    from newsalpha.distill.dataset import read_jsonl
+    from newsalpha.distill.evaluate import agreement
+
+    store = DataStore(cfg.data.root)
+    _, articles, _ = load_articles(cfg, store)
+    val_ids = {r["article_id"] for r in read_jsonl(Path(cfg.distill.out_dir) / "val.jsonl")}
+    val = articles[articles["article_id"].isin(val_ids)]
+    teacher = run_extractor(get_extractor(cfg.distill.teacher), val, store)
+    student = run_extractor(get_extractor(cfg.extraction), val, store)
+    table = agreement(teacher, student)
+    table.to_csv(Path(cfg.distill.out_dir) / "agreement.csv", index=False)
+    return table
 
 
 def run_ablation(

@@ -7,13 +7,16 @@ LLM, so all methods are comparable and auditable.
     none        no text at all: every field empty (the no-text rungs of the benchmark ladder)
     rules       regex over Benzinga phrasing; CI default and the "simple rule" baseline
     dictionary  Loughran-McDonald tone (T0)
-    llm         any OpenAI-compatible endpoint: vLLM on the GPU server, or an API teacher (T3/T6)
+    finbert     ProsusAI/finbert sentence classifier, batched, CPU or GPU (T1)
+    llm         any OpenAI-compatible endpoint: vLLM on the GPU server, or an API teacher (T3/T6);
+                with cfg.rag the prompt also gets the firm's prior news (T5)
+    probe       one-token good/bad/neutral answer read from token probabilities (T4 confidence)
 """
 
 from __future__ import annotations
 
 from newsalpha.config import ExtractionConfig
-from newsalpha.extraction.base import Extractor
+from newsalpha.extraction.base import ArticleText, Extractor
 from newsalpha.extraction.schema import RawExtraction
 
 
@@ -23,7 +26,7 @@ class NoTextExtractor:
     name = "none"
     version = "v1"
 
-    def extract_one(self, headline: str, summary: str = "", body: str = "") -> RawExtraction:
+    def extract_one(self, item: ArticleText) -> RawExtraction:
         return RawExtraction(confidence=0.0)
 
 
@@ -38,8 +41,16 @@ def get_extractor(cfg: ExtractionConfig) -> Extractor:
         from newsalpha.extraction.dictionary import DictionaryExtractor
 
         return DictionaryExtractor()
+    if cfg.method == "finbert":
+        from newsalpha.extraction.finbert import FinBERTExtractor
+
+        return FinBERTExtractor(cfg.model or "ProsusAI/finbert", batch_size=cfg.batch_size)
     if cfg.method == "llm":
         from newsalpha.extraction.llm import LLMExtractor
 
         return LLMExtractor(cfg)
+    if cfg.method == "probe":
+        from newsalpha.extraction.probe import LogprobProbe
+
+        return LogprobProbe(cfg)
     raise ValueError(f"unknown extraction method {cfg.method}")

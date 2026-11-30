@@ -187,6 +187,9 @@ def build_panel(
     )
     for t in ("earnings", "analyst", "guidance"):
         ev[f"is_{t}"] = (ev["event_type"] == t).astype(float)
+    # RAG extraction adds the LLM's own novelty call; other event-level features (stage 4b
+    # signals, source features such as earnings surprises) join below via `event_features`.
+    extra_cols = ["novelty_llm"] if "novelty_llm" in ev and ev["novelty_llm"].notna().any() else []
 
     rows = []
     for d in cfg.align.delays_min:
@@ -267,6 +270,7 @@ def build_panel(
         + ["ar_react", "pre_runup", "spread_bps_entry", "quote_imb", "vol_surge", "mom_5d"]
         + ["overnight", "horizon_days", "after_close", "log_delay", "vol_20d", "quote_age_min"]
         + [c for c in ("dvol_since_tau", "nq_since_tau") if c in panel]
+        + extra_cols
     )
     panel = panel[keep]
     if event_features is not None and len(event_features):
