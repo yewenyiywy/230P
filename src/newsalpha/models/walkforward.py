@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import logging
 
+import numpy as np
 import pandas as pd
 
 from newsalpha.config import RunConfig
 from newsalpha.evaluation.splits import walk_forward
 from newsalpha.features.gap import GapModel
 from newsalpha.models.base import make_model
+from newsalpha.models.calibrate import add_error_bands
 from newsalpha.schemas import feature_columns
 
 log = logging.getLogger(__name__)
@@ -40,6 +42,13 @@ def predict_oos(panel: pd.DataFrame, cfg: RunConfig, first_test: str | None = No
             gap = GapModel(features=gap_features).fit(train)
             train, test = gap.transform(train), gap.transform(test)
         cols = cfg.model.features or feature_columns(train)
+        absent = [c for c in cols if c not in train]
+        if absent:  # e.g. a text field the extractor never filled: all-missing, not a crash
+            log.warning("features not in the panel, treated as missing: %s", absent)
+            train, test = (
+                train.assign(**dict.fromkeys(absent, np.nan)),
+                test.assign(**dict.fromkeys(absent, np.nan)),
+            )
         model = make_model(cfg.model).fit(train[cols], train["target"])
         sigma = train.groupby(["delay_min", "horizon"])["target"].std().rename("sigma_hat")
         pred = test.copy()
@@ -53,4 +62,6 @@ def predict_oos(panel: pd.DataFrame, cfg: RunConfig, first_test: str | None = No
     preds = pd.concat(out, ignore_index=True)
     test_start = pd.Timestamp(cfg.eval.test_start, tz="UTC")
     preds["split"] = (preds["entry_ts"] >= test_start).map({True: "test", False: "validation"})
+    if cfg.trading.min_prob_profit is not None:
+        preds = add_error_bands(preds, cfg.trading.min_prob_profit, cfg.trading.calib_min_obs)
     return preds

@@ -74,7 +74,7 @@ class LogprobProbe:
             "top_logprobs": 10,
             "messages": [
                 {"role": "system", "content": PROBE_PROMPT},
-                {"role": "user", "content": format_user_message(item)},
+                {"role": "user", "content": format_user_message(item, self.cfg.max_body_chars)},
             ],
         }
         try:

@@ -24,6 +24,9 @@ def main(argv: list[str] | None = None) -> None:
     pe = sub.add_parser("prep-events", help="wrds_earnings: build interim/earnings_events")
     pe.add_argument("--config", required=True)
     pe.add_argument("--refresh", action="store_true", help="re-pull cached WRDS/EDGAR tables")
+    pp = sub.add_parser("pull-press", help="wrds_earnings: 8-K press-release text from EDGAR")
+    pp.add_argument("--config", required=True)
+    pp.add_argument("--limit", type=int, default=None, help="pull only the first N events")
     pt = sub.add_parser("pull-taq", help="wrds_earnings: pull TAQ windows (resumable)")
     pt.add_argument("--config", required=True)
     pt.add_argument("--workers", type=int, default=4)
@@ -58,6 +61,13 @@ def main(argv: list[str] | None = None) -> None:
             cfg.data.root, cfg.data.events_start, cfg.data.events_end, refresh=args.refresh
         )
         print(f"{len(ev)} earnings events -> {cfg.data.root}/interim/earnings_events.parquet")
+    elif args.cmd == "pull-press":
+        from newsalpha.data.prep.press_release import fetch_press_releases
+
+        cfg = load_config(args.config)
+        pr = fetch_press_releases(cfg.data.root, limit=args.limit)
+        n_text = int((pr["text"].str.len() > 0).sum())
+        print(f"{len(pr)} events checked, {n_text} with press-release text")
     elif args.cmd == "pull-taq":
         import pandas as pd
 

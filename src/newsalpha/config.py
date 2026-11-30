@@ -36,6 +36,10 @@ class DataConfig(BaseModel):
     # wrds_earnings only: sample of announcements built by `newsalpha prep-events`
     events_start: str = "2018-01-01"
     events_end: str = "2026-11-18"
+    # wrds_earnings only: when the press-release text counts as readable. "filing" = the 8-K's
+    # EDGAR acceptance time (what a reader without a newswire feed has); "release" = the
+    # release itself (a newswire feed delivers the same text at that moment).
+    text_clock: Literal["filing", "release"] = "filing"
     # synthetic-only knobs
     synthetic_symbols: int = 20
     synthetic_sessions: int = 60
@@ -56,6 +60,10 @@ class AlignConfig(BaseModel):
     # or whose last quote is older than `max_quote_age_min` (no live market to trade in).
     max_entry_spread_bps: float | None = None
     max_quote_age_min: float | None = None
+    # Where the entry clock starts. "news": entry = tau + d (fast information: numbers).
+    # "open": entry = max(tau, regular open of t0) + d, for information the market prices
+    # slowly (language); features still measure everything since the news.
+    entry_anchor: Literal["news", "open"] = "news"
 
 
 class ExtractionConfig(BaseModel):
@@ -68,6 +76,7 @@ class ExtractionConfig(BaseModel):
     rag: bool = False  # llm only: add the firm's prior news (time-safe) to the prompt
     rag_k: int = 5  # prior articles shown in the prompt
     batch_size: int = 32  # finbert
+    max_body_chars: int = 6000  # llm/probe: body characters sent (press releases need ~12000)
 
 
 class SignalsConfig(BaseModel):
@@ -133,6 +142,11 @@ class TradingConfig(BaseModel):
     # below the national best bid, so a backtest short that sells the bid is not possible.
     # True = skip shorts on panel rows flagged `ssr` (no-op without the column).
     rule201: bool = True
+    # Calibrated trade filter (None = off, use kappa). Trade only if, judging by the model's
+    # own past out-of-sample errors, the chance that the trade earns more than its estimated
+    # cost is at least this. Needs `calib_min_obs` earlier predictions that have already exited.
+    min_prob_profit: float | None = None
+    calib_min_obs: int = 200
 
 
 class EvalConfig(BaseModel):
