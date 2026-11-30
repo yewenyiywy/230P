@@ -221,9 +221,14 @@ export SEC_USER_AGENT="Your Name your@email"
 newsalpha pull-press --config configs/wrds_earnings_text.yaml --limit 20   # read a few texts first
 newsalpha pull-press --config configs/wrds_earnings_text.yaml              # resumable
 vllm serve <model> --port 8000
-newsalpha ablate --config configs/wrds_earnings_text.yaml        # ladder + B2_text, entered at the news
-newsalpha ablate --config configs/wrds_earnings_text_open.yaml   # same ladder, entered at the open
+# both designs in one go: entry at the news and entry at the open
+newsalpha compare --configs configs/wrds_earnings_text.yaml configs/wrds_earnings_text_open.yaml
 ```
+
+`compare` runs each design's ladder (same as `ablate`), counts the trials of all designs
+together for every deflated Sharpe, picks the winner by **validation** net Sharpe, and
+writes `runs/compare_<a>_vs_<b>/comparison.md`. The winner's test result is the number to
+quote; choosing by the test columns would be selection on the test set.
 
 - **Text** (`data/prep/press_release.py`): Exhibit 99.1 of each matched 8-K, number tables
   removed (numbers already come from IBES).

@@ -256,3 +256,26 @@ def run_ablation(
         write_report(build_report(preds, bcfg, h), run_dir / f"report_{name}")
     res["run_dir"] = str(run_dir)
     return res
+
+
+def run_comparison(
+    cfgs: list[RunConfig], out_root: str | Path | None = None, rebuild_panel: bool = False
+) -> dict:
+    """Run every design's ladder under one shared trial count and compare them
+    (evaluation.compare). The winner is chosen on validation only."""
+    from newsalpha.evaluation.compare import ladder_trials, summarize, write_comparison
+
+    total = sum(ladder_trials(c) for c in cfgs)
+    results = []
+    for c in cfgs:
+        shared = c.model_copy(deep=True)
+        shared.eval.n_trials_logged = max(shared.eval.n_trials_logged, total)
+        results.append(run_ablation(shared, out_root, rebuild_panel=rebuild_panel))
+    summary = summarize(results)
+    summary["ladders"] = [r["run_dir"] for r in results]
+    out = Path(out_root or Path(cfgs[0].data.root) / "runs") / (
+        "compare_" + "_vs_".join(c.name for c in cfgs)
+    )
+    write_comparison(summary, out)
+    summary["run_dir"] = str(out)
+    return summary

@@ -25,8 +25,13 @@ from scipy import stats
 
 from newsalpha.config import RunConfig
 from newsalpha.evaluation.metrics import strategy_metrics
+from newsalpha.extraction.schema import OPTIONAL_TEXT_FIELDS
 from newsalpha.models.walkforward import predict_oos
 from newsalpha.trading.backtest import backtest
+
+# Text columns that exist only if an extractor filled them (or the source has a text clock);
+# a block may list them and run without them (walk-forward treats them as missing).
+OPTIONAL_PANEL_FEATURES = (*OPTIONAL_TEXT_FIELDS, "text_ready")
 
 
 # ---------------------------------------------------------------- statistics
@@ -110,7 +115,9 @@ def run_ladder(
     rows, prev = [], None
     for name, block in cfg.model.blocks.items():
         missing = [
-            c for c in block.features if c not in panel and c not in ("gap", "expected_react")
+            c
+            for c in block.features
+            if c not in panel and c not in ("gap", "expected_react", *OPTIONAL_PANEL_FEATURES)
         ]
         if missing:
             raise ValueError(f"block {name}: features not in panel: {missing}")

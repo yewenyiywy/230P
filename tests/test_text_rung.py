@@ -322,3 +322,39 @@ def test_missing_feature_columns_are_treated_as_missing(panel, cfg):
     c = cfg.model_copy(deep=True)
     c.model.features = ["ar_react", "direction", "tone", "guidance_dir"]  # never extracted here
     assert len(predict_oos(panel, c, first_test=c.eval.train_start)) > 0
+
+
+# ---------------------------------------------------------------- comparing designs
+def test_compare_picks_the_winner_on_validation_and_shares_trials(tmp_path):
+    from newsalpha.config import FeatureBlock
+    from newsalpha.evaluation.compare import ladder_trials
+    from newsalpha.pipeline import run_comparison
+
+    def design(name, delays):
+        c = RunConfig(name=name)
+        c.data.root = str(tmp_path / "data")
+        c.data.synthetic_symbols, c.data.synthetic_sessions = 12, 90
+        c.align.delays_min, c.align.horizons = delays, ["close_t0", "t1"]
+        c.model.kind = "ridge"
+        c.model.blocks = {
+            "price": FeatureBlock(features=["ar_react", "pre_runup", "quote_imb"]),
+            "text": FeatureBlock(
+                features=["ar_react", "pre_runup", "quote_imb", "direction", "tone"]
+            ),
+        }
+        c.trading.kappa = 0.0
+        c.eval.train_start, c.eval.test_start, c.eval.min_train_events = (
+            "2024-01-01",
+            "2024-04-01",
+            150,
+        )
+        return c
+
+    a, b = design("fast", [5, 15]), design("slow", [30, 60])
+    res = run_comparison([a, b], tmp_path / "runs")
+    assert res["n_trials"] == ladder_trials(a) + ladder_trials(b) == 16
+    assert len(res["rows"]) == 4 and {r["design"] for r in res["rows"]} == {"fast", "slow"}
+    best_val = max(r["val_net_sharpe"] for r in res["rows"])
+    assert res["winner"]["val_net_sharpe"] == best_val  # chosen by validation, not by test
+    md = (tmp_path / "runs" / "compare_fast_vs_slow" / "comparison.md").read_text()
+    assert "Chosen on validation" in md and "(chosen)" in md and "the number to quote" in md
