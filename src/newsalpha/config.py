@@ -126,8 +126,9 @@ class TradingConfig(BaseModel):
     # Extended-hours liquidity cap: notional <= this fraction of the dollar volume traded
     # between the news and entry (rows with `dvol_since_tau`; None = no extra cap).
     cap_ext_dvol_frac: float | None = None
-    # SEC Rule 201: after a 10% drop from the prior close a short sale may not execute at or
-    # below the national best bid, so a backtest short that sells the bid is not possible.
+    # SEC Rule 201: after a regular-hours drop of 10% from the prior close, a short sale may not
+    # execute at or below the national best bid for the rest of that day and the next trading
+    # day (extended hours included), so a backtest short that sells the bid is not possible.
     # True = skip shorts on panel rows flagged `ssr` (no-op without the column).
     rule201: bool = True
 

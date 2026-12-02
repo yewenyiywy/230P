@@ -82,7 +82,7 @@ trading:
   # std of the TARGET, which is far above any real forecast, so 0.5 would never trade.
   kappa: 0.0
   cap_ext_dvol_frac: 0.05 # extended hours: <= 5% of the dollar volume traded since the news
-  rule201: true # no short while the SEC short-sale circuit breaker is on (>= 10% below prior close)
+  rule201: true # no short while the SEC short-sale circuit breaker is on (regular-hours trigger, binds that day + next)
 eval:
   train_start: "2018-01-01"
   first_test: "2020-01-01" # two years of training before the first out-of-sample month
