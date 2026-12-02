@@ -127,6 +127,12 @@ class WrdsEarningsSource:
 
     def event_features(self) -> pd.DataFrame:
         f = self.events[["event_id", *EVENT_FEATURES]].copy()
+        # text features of the press release (known at tau), keyed by the raw event_id
+        for name in self.cfg.event_feature_files:
+            t = pd.read_parquet(self.root / "interim" / name)
+            f = f.merge(t, on="event_id", how="left", validate="one_to_one")
+        if self.cfg.event_feature_files:
+            f["has_text"] = f.filter(regex="^(lm_|llm_)").notna().any(axis=1).astype(float)
         # align.build_events keys events as "<article_id>:<symbol>"
         f["event_id"] = (
             self.events["event_id"].astype(str) + ":" + self.events["symbol"].astype(str)

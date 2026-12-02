@@ -15,6 +15,11 @@ data:
   events_start: "2018-01-01"
   events_end: "2026-11-18"
   min_price: 5.0
+  # press-release texts already downloaded by the Part 1 notebook (read only); the rest
+  # come from EDGAR (`newsalpha prep-text`, SEC_USER_AGENT required)
+  edgar_dirs: ["../data/raw/edgar"]
+  # text features of each press release, merged by event (`prep-text`, `read-llm`)
+  event_feature_files: [text_dictionary.parquet, text_llm_Qwen1.5-7B-Chat-4bit_probes_v1.parquet]
 align:
   extended_hours: true # trade in pre-market / after-hours right after the release
   delays_min: [2, 5, 10, 15, 30, 60]
@@ -24,6 +29,16 @@ align:
   max_quote_age_min: 2
 extraction:
   method: none
+# the LLM that reads the press releases (`newsalpha read-llm`). Its weights must be frozen
+# before eval.test_start: Qwen1.5-7B-Chat, MLX 4-bit, single commit of 2024-03-07.
+#   python -m mlx_lm.server --model mlx-community/Qwen1.5-7B-Chat-4bit --port 8089
+text_llm:
+  base_url: http://127.0.0.1:8089/v1
+  model: mlx-community/Qwen1.5-7B-Chat-4bit
+  revision: efdba7c29d03d9a3c28b061534be628c49b3738e
+  released: "2024-03-07"
+  prompt_version: earnings_pr_v3 # only used with fields: true (discrete JSON reading)
+  fields: false # Yes/No probes only: the 7B model's discrete ratings barely vary, and cost 60% of the time
 model:
   kind: lgbm
   gap_features: []
@@ -42,6 +57,25 @@ model:
                  after_close, horizon_days, log_delay,
                  sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap]
       gap_features: [sue_std, sue_price, sue_srw, sue_pos] # reaction the numbers "deserve"
+    # + the press release read by a dictionary (Loughran-McDonald tone, guidance phrases)
+    B2_text_dictionary:
+      features: [ar_react, pre_runup, spread_bps_entry, quote_imb, vol_surge, nq_since_tau,
+                 quote_age_min, mom_5d, vol_20d, ret_21d, mom_12_1, log_mcap, bm,
+                 after_close, horizon_days, log_delay,
+                 sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap,
+                 has_text, lm_pos, lm_neg, lm_tone, log_words, g_raise, g_lower, g_reaffirm, w_record]
+      gap_features: [sue_std, sue_price, sue_srw, sue_pos]
+    # + the press release read by the LLM: P(Yes) to six questions (extraction/earnings_text.PROBES);
+    # the reaction gap now also uses what it read
+    B3_llm:
+      features: [ar_react, pre_runup, spread_bps_entry, quote_imb, vol_surge, nq_since_tau,
+                 quote_age_min, mom_5d, vol_20d, ret_21d, mom_12_1, log_mcap, bm,
+                 after_close, horizon_days, log_delay,
+                 sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap,
+                 has_text, lm_pos, lm_neg, lm_tone, log_words, g_raise, g_lower, g_reaffirm, w_record,
+                 llm_p_good, llm_p_beat, llm_p_raise, llm_p_lower, llm_p_margin, llm_p_negative]
+      gap_features: [sue_std, sue_price, sue_srw, sue_pos, llm_p_good, llm_p_beat, llm_p_raise,
+                     llm_p_lower, llm_p_negative]
 trading:
   variant: long_short_hedged
   # trade when the forecast beats the estimated cost. kappa scales sigma_hat = the training

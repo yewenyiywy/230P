@@ -36,6 +36,11 @@ class DataConfig(BaseModel):
     # wrds_earnings only: sample of announcements built by `newsalpha prep-events`
     events_start: str = "2018-01-01"
     events_end: str = "2026-11-18"
+    # read-only copies of EDGAR filing caches (e.g. the Part 1 notebook's data/raw/edgar)
+    edgar_dirs: list[str] = Field(default_factory=list)
+    # event-level feature tables under <root>/interim merged into the panel by event_id
+    # (text features built by `newsalpha prep-text` / `newsalpha read-llm`)
+    event_feature_files: list[str] = Field(default_factory=list)
     # synthetic-only knobs
     synthetic_symbols: int = 20
     synthetic_sessions: int = 60
@@ -65,6 +70,22 @@ class ExtractionConfig(BaseModel):
     prompt_version: str = "event_v1"
     temperature: float = 0.0
     model_cutoff: str | None = None  # LLM knowledge cutoff, ISO date; required for real runs
+
+
+class TextLLMConfig(BaseModel):
+    """The LLM that reads earnings press releases (`newsalpha read-llm`).
+
+    No look-ahead: the weights must be frozen before `eval.test_start`. `released` is the
+    date of the pinned weights (`revision`); read-llm refuses to run if it is not earlier."""
+
+    base_url: str = "http://127.0.0.1:8089/v1"  # OpenAI-compatible (mlx_lm.server, vLLM)
+    model: str = ""  # served model name (or local path)
+    revision: str = ""  # pinned weights, e.g. a Hugging Face commit
+    released: str | None = None  # ISO date the pinned weights were published
+    prompt_version: str = "earnings_pr_v3"
+    max_tokens: int = 200
+    # also generate the discrete JSON reading (EarningsRead); False = Yes/No probes only
+    fields: bool = False
 
 
 class FeatureBlock(BaseModel):
@@ -133,6 +154,7 @@ class RunConfig(BaseModel):
     align: AlignConfig = Field(default_factory=AlignConfig)
     extraction: ExtractionConfig = Field(default_factory=ExtractionConfig)
     model: ModelConfig = Field(default_factory=ModelConfig)
+    text_llm: TextLLMConfig = Field(default_factory=TextLLMConfig)
     trading: TradingConfig = Field(default_factory=TradingConfig)
     eval: EvalConfig = Field(default_factory=EvalConfig)
 

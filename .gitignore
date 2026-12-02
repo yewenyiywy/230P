@@ -14,3 +14,5 @@ build/
 # secrets
 .env
 *.env
+.venv-*/
+/logs/
