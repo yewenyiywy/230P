@@ -58,6 +58,35 @@ Same panel, folds, model and trading rule for every rung; only the features chan
 - **Why probabilities rather than a JSON rating.** Discrete ratings from a 7B model barely varied (about 93% "+1"), so we read probabilities instead.
 - **Coverage.** The LLM read 8,633 of the panel's 9,612 events; 8,617 have probes and 16 had too little narrative text to read. Events without text get median values plus a `has_text` flag.
 
+### How the B3 strategy trades
+
+**The LLM does not decide trades.** It turns the press release into six probabilities. A LightGBM model forecasts the return from those probabilities together with 33 other features, and a fixed rule turns the forecast into a trade. The other rungs trade the same way with fewer features.
+
+1. **Release.** The release minute is calibrated from the trade-count burst. The entry is `d` minutes after the minute that follows it (2 min in the pre-registered strategy).
+2. **Features, known at entry: 39 in all.**
+
+   | Group | Features | Count |
+   |---|---|---|
+   | Price and firm | the reaction since the news `ar_react` (stock minus SPY, from the minute before the news to entry), pre-news run-up, spread, quote imbalance, volume surge, quote activity and age, momentum, volatility, size, B/M | 13 |
+   | Timing | session, horizon, delay | 3 |
+   | Numbers | four SUE measures, dispersion, number of estimates | 6 |
+   | Reaction gap | `expected_react` and `gap` (step 3) | 2 |
+   | Dictionary (B2) | `has_text`, tone, guidance phrases, "record" | 9 |
+   | **LLM** | `llm_p_{good,beat,raise,lower,margin,negative}` | **6** |
+3. **Reaction gap.** A ridge regression, fitted separately for each delay on the training fold only, predicts the reaction at entry from SUE and five LLM probabilities (all except `margin`). This gives `expected_react`, and `gap = expected_react - ar_react`. A positive gap means the market has so far moved less than the release "deserves".
+4. **Forecast.** One pooled LightGBM regressor (300 trees, learning rate 0.03, 15 leaves) predicts the return from entry to exit minus SPY's. Delay and horizon are features, so one model covers every combination.
+   - The model is walk-forward: it is retrained every 3 months, only on rows whose exit came at least 5 days before the fold starts.
+5. **Trade rule.**
+   - The side is the sign of the forecast; the short-only variant drops longs.
+   - No short when the price is under $10 or while Rule 201 is on.
+   - Estimated cost = entry half-spread + estimated exit half-spread + square-root impact + borrow (shorts) + the SPY hedge's spread.
+   - Trade only if `side x forecast - estimated cost > 0`.
+6. **Size.** `notional = $1M x 0.002 x edge / sigma_daily^2`, where edge = forecast minus estimated cost (step 5), capped at $50k (5% of capital), 1% of average daily volume, and, in extended hours, 5% of the dollar volume traded since the news. A larger edge or a calmer stock gets a larger position.
+7. **Execution.** Buy at the ask, or sell short at the bid, with an equal and opposite SPY position. Exit at `close_t0` at the bid or ask.
+8. **Which strategy is reported.**
+   - **Pre-registered:** d = 2, exit `close_t0`.
+   - **Chosen on validation:** the best net Sharpe over 6 delays x 5 horizons x 2 variants (long-short, short-only), scored once on test.
+
 ## Results
 
 ### Pre-registered strategy (test, d = 2, exit close_t0, after costs)
