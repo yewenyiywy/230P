@@ -153,7 +153,11 @@ features change. The no-text rungs set the bar the LLM has to clear:
 | `B_drift` | only session, horizon and delay: the average post-release drift, no event information |
 | `B0_price` | the market's own reaction since the release, pre-news drift, spread, quote activity, size, momentum, volatility, B/M |
 | `B1_price_numbers` | + IBES surprises and the reaction they "deserve" (gap on SUE) |
-| (next) `B2_text`, `B3_llm` | + dictionary / embeddings, + LLM fields from the press release |
+| `B2_text_dictionary` | + the press release read by a dictionary (Loughran-McDonald tone, guidance phrases) |
+| `B3_llm` | + the press release read by a local LLM (Qwen1.5-7B, weights 2024-03): P(Yes) to six questions |
+
+Results of the full ladder, and the LLM reading and press-release texts behind it:
+[`results/RESULTS.md`](results/RESULTS.md).
 
 Reported per rung: rank IC (Newey-West t), the pre-registered strategy after
 costs (entry 2 min after the release minute, exit at the close; long-short and
