@@ -9,15 +9,18 @@ profit it adds over the simpler one below it.
 
 | Study | Question | Text read | Data | Status |
 |---|---|---|---|---|
-| 1 | Is there a tradable move after an earnings release, from prices and the surprise alone? | none | WRDS: IBES, TAQ quotes, CRSP | Code merged (Lex). Results are on his machine, not in this repo |
-| 2 | Does reading the press release add profit on top of study 1? | 8-K Exhibit 99.1 | + SEC EDGAR | Code merged. Not yet run on real data |
+| 1 | Is there a tradable move after an earnings release, from prices and the surprise alone? | none | WRDS: IBES, TAQ quotes, CRSP | **Run** (2026-12-01). Shorts earn what shorting every release earns; longs lose; nothing survives the deflated Sharpe |
+| 2 | Does reading the press release add profit on top of study 1? | 8-K Exhibit 99.1 | + SEC EDGAR | **Run** with a dictionary and one small local LLM: no. Three follow-up runs are configured |
 | 3 | Does the earnings call add profit on top of studies 1-2? | call transcript | Drive: 17,472 calls, FinBERT tone, minute trades | Two pre-checks built (clock card, reliability). Not yet in the backtest |
 
-Every number in this repo so far comes from the synthetic world or from two real calls
-used as a sanity check. No real-data result exists yet for studies 2 and 3.
+Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
+events, test period 2024-04 to 2026-08). Study 3 has no real-data result yet.
 
 **Open items**
 
+0. Rerun the ladder (`newsalpha ablate --config configs/wrds_earnings.yaml`): it now reports
+   how much of each strategy's profit is the post-release drift and how much the model
+   chose. Then the three follow-ups listed at the end of `results/RESULTS.md`.
 1. Run `newsalpha clock-card --root <data>` on the full call data (anyone with the Drive folder).
 2. IBES surprise is missing for every 2026 call, the year that matters most. Needs a re-pull.
 3. The call data has trades but no quotes. Decide: TAQ pull for call windows, or a spread model.
@@ -63,7 +66,8 @@ They show the pipeline works, not that the strategy does.
 | `newsalpha prep-events --config C` | build the earnings event table from WRDS | 1 |
 | `newsalpha pull-taq --config C` | pull TAQ quotes and trades around each event (hours, resumable) | 1 |
 | `newsalpha ablate --config C` | the benchmark ladder: every block in `model.blocks` on identical folds | 1, 2 |
-| `newsalpha pull-press --config C [--limit N]` | press-release text from EDGAR | 2 |
+| `newsalpha prep-text --config C` | press-release text from EDGAR + dictionary features | 2 |
+| `newsalpha read-llm --config C` | a local LLM reads every release (resumable, refuses a model released after `test_start`) | 2 |
 | `newsalpha compare --configs C1 C2` | several ladders; winner chosen on validation | 2 |
 | `newsalpha clock-card --root DATA` | call returns from three clocks; where a score's association sits | 3 |
 | `newsalpha reliability --extractions a=F1 b=F2` | agreement between extraction methods, field by field | 2, 3 |
@@ -182,24 +186,30 @@ Why this design, from recent work:
 
 ```bash
 export SEC_USER_AGENT="Your Name your@email"
-newsalpha pull-press --config configs/wrds_earnings_text.yaml --limit 20   # read a few texts first
-newsalpha pull-press --config configs/wrds_earnings_text.yaml              # resumable
-vllm serve <model> --port 8000
-# both designs in one go: entry at the news and entry at the open
-newsalpha compare --configs configs/wrds_earnings_text.yaml configs/wrds_earnings_text_open.yaml
+newsalpha prep-text --config configs/wrds_earnings.yaml     # press releases + dictionary (B2)
+sh scripts/serve_llm.sh &                                   # local model behind an OpenAI-style endpoint
+newsalpha read-llm  --config configs/wrds_earnings.yaml     # six Yes/No probabilities per release (B3)
+newsalpha ablate    --config configs/wrds_earnings.yaml     # the ladder B_drift ... B3_llm
 ```
 
-`compare` runs each design's ladder (same as `ablate`), counts the trials of all designs
-together for every deflated Sharpe, picks the winner by **validation** net Sharpe, and
-writes `runs/compare_<a>_vs_<b>/comparison.md`. The winner's test result is the number to
-quote; choosing by the test columns would be selection on the test set.
+Design variants, each the same ladder with one change. `compare` runs the ladders, counts
+the trials of all designs together for every deflated Sharpe, and picks the winner by
+**validation** net Sharpe; choosing by the test columns would be selection on the test set.
 
-- **Text** (`data/prep/press_release.py`): Exhibit 99.1 of each matched 8-K, number tables
-  removed (numbers already come from IBES).
-- **Prompt** (`prompts/earnings_v1.md`): management tone and outlook direction, not the numbers.
-- **Point-in-time text**: with `data.text_clock: filing`, a row entered before the 8-K reached
-  EDGAR has no text features (`text_ready = 0`). `release` assumes a newswire feed.
-- **Reading the result**: in `ablation.md`, B2_text versus B1 is the value of reading.
+```bash
+newsalpha compare --configs configs/wrds_earnings.yaml configs/wrds_earnings_filing.yaml  # text readable only once on EDGAR
+newsalpha compare --configs configs/wrds_earnings.yaml configs/wrds_earnings_open.yaml    # enter at the regular open
+newsalpha ablate  --config  configs/wrds_earnings_tone.yaml                               # exploratory: tone only
+```
+
+- **Text** (`data/prep/press_release_part1.py`): Exhibit 99.1 of each matched 8-K ->
+  `interim/press_releases.parquet`. The reader sees the narrative only (`extraction/earnings_text.py`).
+- **Point-in-time text** (`data.text_clock`): `release` = readable at the release minute
+  (newswire feed); `filing` = only once the 8-K is on EDGAR. Rows entered earlier get no
+  text feature of any kind (`text_ready = 0`).
+- **Reading the result**: `ablation.md` gives each rung against the one below it, and under
+  *Is it the model or the drift?* how much of the profit shorting or buying every release
+  would have earned anyway.
 
 ## Study 3: earnings calls (pre-checks only so far)
 
@@ -246,7 +256,8 @@ raw/ibes_surprise.parquet                   earnings surprise                   
 raw/daily_returns.parquet                   daily returns                           (studies 1, 3)
 interim/earnings_events.parquet             written by prep-events                  (study 1)
 raw/taq/                                    written by pull-taq                     (study 1)
-raw/edgar/press_releases.parquet            written by pull-press                   (study 2)
+interim/press_releases.parquet              written by prep-text (143 MB, Drive)    (study 2)
+interim/text_*.parquet                      dictionary and LLM features per event   (study 2)
 runs/                                       every run's report, keyed by config hash
 ```
 
@@ -260,14 +271,17 @@ src/newsalpha/
   config.py, schemas.py  typed config; the tables passed between stages
   calendar.py, align.py  NYSE sessions, event minute, point-in-time quotes
   data/sources/          wrds_earnings.py (studies 1-2), calls.py (study 3), synthetic.py, alpaca.py
-  data/prep/             earnings.py, taq.py, press_release.py: build the real-data tables
-  extraction/            rules, dictionary, FinBERT, LLM, probe; prompts/
+  data/prep/             earnings.py, taq.py, press_release_part1.py: build the real-data tables
+  extraction/            rules, dictionary, FinBERT, LLM, probe; earnings_text.py (press
+                         releases: dictionary + local LLM); prompts/
   signals/               novelty against prior news; disagreement between methods
   features/              panel.py (event x delay x horizon), gap.py (reaction gap)
   models/                walkforward.py, base.py (Ridge, LightGBM), calibrate.py
   trading/               costs, trade rule, sizing, backtest with bid/ask fills
-  evaluation/            ablation (ladder), compare, clocks, reliability, metrics, report
+  evaluation/            ablation (ladder), attribution (drift vs model), compare, clocks,
+                         reliability, metrics, report
   distill/               teacher labels -> LoRA student (optional)
+results/                 RESULTS.md, the run's reports and the small text-feature tables
 tests/                   look-ahead, calendar, extraction, trading, end-to-end
 docs/ARCHITECTURE.md     data contracts, timing rules, extension points
 docs/EXPLAINABILITY.md   the checks and attributions planned for every result
