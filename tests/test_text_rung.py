@@ -7,7 +7,6 @@ import pytest
 
 from newsalpha.align import build_events
 from newsalpha.config import ExtractionConfig, RunConfig, TradingConfig
-from newsalpha.data.prep import press_release as prs
 from newsalpha.data.sources.wrds_earnings import WrdsEarningsSource
 from newsalpha.extraction.base import ArticleText, run_extractor
 from newsalpha.extraction.llm import LLMExtractor, format_user_message
@@ -20,146 +19,21 @@ from newsalpha.pipeline import build_run_panel, run
 from newsalpha.trading.rules import decide
 from test_extended_hours import et, ext_world  # noqa: F401  (shared tiny extended-hours world)
 
-PROSE = (
-    "<p>ACME Corp today reported record third-quarter revenue.</p>"
-    "<p>&#8220;Demand was strong across every segment and we are raising our full-year "
-    "outlook,&#8221; said Jane Doe, chief executive officer. The company now expects revenue "
-    "growth of 12% to 14%, up from 9% to 11%, on a growing backlog.</p>"
-)
-NUMBERS = (
-    "<table><tr><td>Revenue</td><td>$1,234.5</td><td>$1,100.2</td></tr>"
-    "<tr><td>Net income</td><td>210.4</td><td>(180.9)</td></tr>"
-    "<tr><td>EPS</td><td>$1.10</td><td>$0.95</td></tr></table>"
-)
-LAYOUT = "<table><tr><td><p>Outlook: management sees continued margin expansion next year.</p></td></tr></table>"
-
-
-def submission(*docs: tuple[str, str, str]) -> str:
-    return "<SEC-DOCUMENT>\n" + "".join(
-        f"<DOCUMENT>\n<TYPE>{t}\n<SEQUENCE>1\n<FILENAME>{f}\n<TEXT>\n{body}\n</TEXT>\n</DOCUMENT>\n"
-        for t, f, body in docs
-    )
-
-
-# ---------------------------------------------------------------- EDGAR parsing
-def test_html_to_text_keeps_language_and_drops_number_tables():
-    text = prs.html_to_text(f"<html><style>p{{}}</style>{PROSE}{NUMBERS}{LAYOUT}</html>")
-    assert "raising our full-year outlook" in text and "“Demand was strong" in text
-    assert "1,234.5" not in text  # the number table is gone
-    assert "continued margin expansion" in text  # a table used for layout is kept
-    assert "<" not in text and "p{}" not in text
-
-
-def test_press_release_is_the_ex99_exhibit():
-    sub = submission(
-        ("8-K", "form8k.htm", "<p>Item 2.02 Results of Operations.</p>"),
-        ("EX-99.2", "slides.htm", f"<p>Supplemental slides.</p>{PROSE}"),
-        ("EX-99.1", "pr.htm", PROSE),
-        ("GRAPHIC", "logo.jpg", "begin 644 logo.jpg"),
-    )
-    text = prs.press_release_from_submission(sub)
-    assert text.startswith("ACME Corp today reported") and "Supplemental" not in text
-    assert prs.press_release_from_submission(submission(("8-K", "a.htm", PROSE))) is None
-    assert prs.press_release_from_submission(submission(("EX-99.1", "pr.pdf", PROSE))) is None
-    assert (
-        prs.press_release_from_submission(submission(("EX-99.1", "pr.htm", "<p>See PDF.</p>")))
-        is None
-    )
-
-
-FEED = {
-    "form": ["8-K", "4", "8-K", "8-K"],
-    "items": ["2.02,9.01", "", "5.02", "2.02"],
-    "accessionNumber": ["0000001-24-000010", "0000001-24-000009", "0000001-24-000008", "0000001-24-000002"],
-    "acceptanceDateTime": ["2024-10-30T20:05:31.000Z", "2024-10-29T21:00:00.000Z",
-                           "2024-09-01T12:00:00.000Z", "2024-07-30T20:06:10.000Z"],
-}  # fmt: skip
-
-
-def test_filings_table_and_matching_by_acceptance_time():
-    f = prs.filings_table(FEED).assign(cik=1)
-    assert list(f["accession"]) == ["0000001-24-000010", "0000001-24-000002"]  # Item 2.02 8-Ks only
-    events = pd.DataFrame(
-        {
-            "event_id": ["q3", "q2", "other"],
-            "cik": [1, 1, 1],
-            "k8_utc": pd.to_datetime(
-                ["2024-10-30 20:05:00", "2024-07-30 20:06:10", "2024-05-01 20:00:00"], utc=True
-            ),
-        }
-    )
-    m = prs.match_filings(events, f).set_index("event_id")
-    assert m.loc["q3", "accession"] == "0000001-24-000010"
-    assert m.loc["q2", "accession"] == "0000001-24-000002"
-    assert "other" not in m.index  # no filing within 90 seconds: no guess
-
-
-class FakeResponse:
-    def __init__(self, payload, status=200):
-        self.payload, self.status_code = payload, status
-        self.text = payload if isinstance(payload, str) else ""
-
-    def json(self):
-        return self.payload
-
-    def raise_for_status(self):
-        pass
-
-
-class FakeSession:
-    """Serves one company: a recent feed, one older page, and the filings' text files."""
-
-    def __init__(self):
-        self.urls: list[str] = []
-
-    def get(self, url, timeout=0):
-        self.urls.append(url)
-        if url.endswith("CIK0000000001.json"):
-            recent = {k: v[:3] for k, v in FEED.items()}
-            page = {"name": "CIK0000000001-submissions-001.json", "filingTo": "2024-08-15"}
-            return FakeResponse({"filings": {"recent": recent, "files": [page]}})
-        if url.endswith("submissions-001.json"):
-            return FakeResponse({k: v[3:] for k, v in FEED.items()})
-        if url.endswith("0000001-24-000010.txt"):
-            return FakeResponse(submission(("EX-99.1", "pr.htm", PROSE)))
-        if url.endswith("0000001-24-000002.txt"):
-            return FakeResponse(submission(("8-K", "a.htm", "<p>No exhibit.</p>")))
-        return FakeResponse("", status=404)
-
 
 @pytest.fixture
 def earnings_root(tmp_path):
     (tmp_path / "interim").mkdir()
-    (tmp_path / "raw" / "wrds_earnings").mkdir(parents=True)
     pd.DataFrame(
         {
-            "event_id": ["q3", "q2", "q1"],
-            "permno": [10001, 10001, 10001],
-            "k8_utc": pd.to_datetime(
-                ["2024-10-30 20:05:31", "2024-07-30 20:06:10", None], utc=True
-            ),
+            "event_id": ["q3"],
+            "accepted_utc": pd.to_datetime(["2024-10-30 20:05:31"], utc=True),
+            "text": ["ACME Corp today reported record third-quarter revenue."],
         }
-    ).to_parquet(tmp_path / "interim" / "earnings_events.parquet")
-    pd.DataFrame(
-        {"permno": [10001], "cik": ["0000000001"], "linkdt": ["2000-01-01"], "linkenddt": [None]}
-    ).to_parquet(tmp_path / "raw" / "wrds_earnings" / "ccm_cik.parquet")
+    ).to_parquet(tmp_path / "interim" / "press_releases.parquet")
     return tmp_path
 
 
-def test_fetch_press_releases_pages_the_feed_and_resumes(earnings_root):
-    session = FakeSession()
-    out = prs.fetch_press_releases(earnings_root, prs.Edgar(session, sleep=0)).set_index("event_id")
-    assert out.loc["q3", "text"].startswith("ACME Corp today reported")
-    assert out.loc["q2", "text"] == "" and out.loc["q2", "accession"] == "0000001-24-000002"
-    assert "q1" not in out.index  # never matched to an 8-K: nothing to fetch
-    assert any(u.endswith("submissions-001.json") for u in session.urls)  # older page was read
-    again = FakeSession()
-    prs.fetch_press_releases(earnings_root, prs.Edgar(again, sleep=0))
-    assert again.urls == []  # everything is cached: no request at all
-
-
 def test_source_attaches_text_and_its_clock(earnings_root):
-    prs.fetch_press_releases(earnings_root, prs.Edgar(FakeSession(), sleep=0))
     src = WrdsEarningsSource.__new__(WrdsEarningsSource)  # skip the TAQ-dependent constructor
     src.root = earnings_root
     src.events = pd.DataFrame(
@@ -228,6 +102,34 @@ def test_text_features_exist_only_once_the_text_is_readable(ext_world):  # noqa:
     a2 = p[p["event_id"].str.startswith("a2")]
     assert (a2["text_ready"] == 1).all()
     assert "text_ready" not in _panel(ext_world)  # sources without a text clock are unchanged
+
+
+def test_event_level_text_features_obey_the_same_clock(ext_world):  # noqa: F811
+    # dictionary and LLM-probe columns arrive per event; they are text, so no early peeking
+    articles, q, b, cfg = ext_world
+    cfg = cfg.model_copy(deep=True)
+    cfg.align.delays_min, cfg.align.horizons = [2, 5], ["close_t0"]
+    arts = articles.assign(
+        text_available_at=[
+            et("2024-10-30 16:14:30"),
+            et("2024-10-31 07:00"),
+            et("2024-10-30 16:10"),
+        ]
+    )
+    events = build_events(arts, extended_hours=True)
+    feats = pd.DataFrame(
+        {
+            "event_id": events["event_id"],
+            "lm_tone": 0.4, "llm_p_raise": 0.9, "g_raise": 1.0, "w_record": 1.0, "log_words": 6.0,
+            "has_text": 1.0, "sue_std": 2.0,
+        }
+    )  # fmt: skip
+    p = build_panel(events, run_extractor(RulesExtractor(), arts), b, q, cfg, event_features=feats)
+    a1 = p[p["event_id"].str.startswith("a1")].set_index("delay_min")
+    text_cols = ["lm_tone", "llm_p_raise", "g_raise", "w_record", "log_words"]
+    assert a1.loc[2, text_cols].isna().all() and a1.loc[2, "has_text"] == 0  # entered 16:13
+    assert (a1.loc[5, text_cols] == [0.4, 0.9, 1.0, 1.0, 6.0]).all() and a1.loc[5, "has_text"] == 1
+    assert (a1["sue_std"] == 2.0).all()  # the surprise is a number, known at the release
 
 
 # ---------------------------------------------------------------- calibrated trade filter

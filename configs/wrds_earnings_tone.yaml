@@ -1,22 +1,8 @@
-# "Fast numbers, slow language": the same ladder as wrds_earnings_text.yaml, but entered at
-# the regular open of t0 instead of minutes after the release. If language is priced more
-# slowly than numbers, B2_text should add more here than at the news.
-# Entry delays stay <= 5 min: the TAQ pull covers the open only until 09:36.
-#
-# The text rung of the benchmark ladder: the same study as wrds_earnings.yaml plus an LLM
-# reading each press release (8-K Exhibit 99.1). B2_text is identical to B1 except for
-# the text features, so `versus the previous block` in ablation.md is the value of reading.
-#
-# Extra prep (SEC_USER_AGENT="Name email"; try --limit 20 first and read a few texts):
-#   newsalpha pull-press  --config configs/wrds_earnings_text.yaml
-# and a served model:  vllm serve <model> --port 8000
-#
-# Prep once (needs WRDS; SEC_USER_AGENT="Name email" for the recent 8-K timestamps):
-#   newsalpha prep-events --config configs/wrds_earnings.yaml
-#   newsalpha pull-taq    --config configs/wrds_earnings.yaml      # resumable, a few hours
-# Then:
-#   newsalpha ablate      --config configs/wrds_earnings.yaml      # runs/<name>_<hash>/ablation.md
-name: wrds_earnings_text_open
+# Exploratory follow-up to results/RESULTS.md. Not part of the pre-registered ladder: the idea
+# came from the test-period table of single-signal ICs, so its test numbers are not a clean
+# out-of-sample result. The 300 combinations already searched are counted as trials.
+#   newsalpha ablate --config configs/wrds_earnings_tone.yaml
+name: wrds_earnings_tone
 data:
   source: wrds_earnings
   root: data/230P # local mirror of the Drive 230P folder (raw/, interim/, ...)
@@ -24,24 +10,34 @@ data:
   events_start: "2018-01-01"
   events_end: "2026-11-18"
   min_price: 5.0
-  # "filing": text counts as readable from the 8-K's EDGAR acceptance (often minutes after the
-  # wire); rows entered earlier see no text. "release" assumes a newswire feed.
-  text_clock: filing
+  # press-release texts already downloaded by the Part 1 notebook (read only); the rest
+  # come from EDGAR (`newsalpha prep-text`, SEC_USER_AGENT required)
+  edgar_dirs: ["../data/raw/edgar"]
+  # text features of each press release, merged by event (`prep-text`, `read-llm`)
+  event_feature_files: [text_dictionary.parquet, text_llm_Qwen1.5-7B-Chat-4bit_probes_v1.parquet]
+  # when the press release counts as readable. release = at the release minute (needs a
+  # newswire feed; what results/RESULTS.md used). filing = once the 8-K is on EDGAR:
+  # configs/wrds_earnings_filing.yaml
+  text_clock: release
 align:
   extended_hours: true # trade in pre-market / after-hours right after the release
-  entry_anchor: open # entry = max(release, 09:30 of t0) + delay
-  delays_min: [2, 5]
-  horizons: [close_t0, t1, t3, t5]
+  delays_min: [2, 5, 10, 15, 30, 60]
+  horizons: [open_t0, close_t0, t1, t3, t5]
   pre_window_min: 30
   max_entry_spread_bps: 100 # no live market at entry -> no trade
   max_quote_age_min: 2
 extraction:
-  method: llm
-  model: <served model name>          # e.g. the LoRA student, or any OpenAI-compatible model
-  base_url: http://localhost:8000/v1
-  prompt_version: earnings_v1         # tone and outlook, not the numbers (those come from IBES)
-  max_body_chars: 12000
-  model_cutoff: "2023-12-31"          # the served model's knowledge cutoff; test_start is after it
+  method: none
+# the LLM that reads the press releases (`newsalpha read-llm`). Its weights must be frozen
+# before eval.test_start: Qwen1.5-7B-Chat, MLX 4-bit, single commit of 2024-03-07.
+#   python -m mlx_lm.server --model mlx-community/Qwen1.5-7B-Chat-4bit --port 8089
+text_llm:
+  base_url: http://127.0.0.1:8089/v1
+  model: mlx-community/Qwen1.5-7B-Chat-4bit
+  revision: efdba7c29d03d9a3c28b061534be628c49b3738e
+  released: "2024-03-07"
+  prompt_version: earnings_pr_v3 # only used with fields: true (discrete JSON reading)
+  fields: false # Yes/No probes only: the 7B model's discrete ratings barely vary, and cost 60% of the time
 model:
   kind: lgbm
   gap_features: []
@@ -60,13 +56,15 @@ model:
                  after_close, horizon_days, log_delay,
                  sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap]
       gap_features: [sue_std, sue_price, sue_srw, sue_pos] # reaction the numbers "deserve"
-    # + what the press release says: only rows entered after the text was readable have these
-    B2_text:
+    # EXPLORATORY (added after the test period had been seen): only the Loughran-McDonald tone,
+    # the one text signal with a significant test IC on its own. B2 added nine dictionary
+    # columns at once and did worse than B1; this asks whether one column is enough.
+    B2a_tone:
       features: [ar_react, pre_runup, spread_bps_entry, quote_imb, vol_surge, nq_since_tau,
                  quote_age_min, mom_5d, vol_20d, ret_21d, mom_12_1, log_mcap, bm,
                  after_close, horizon_days, log_delay,
                  sue_std, sue_price, sue_srw, sue_pos, disp, log_numest, expected_react, gap,
-                 direction, magnitude, confidence, tone, guidance_dir, guidance_change, text_ready]
+                 has_text, lm_tone]
       gap_features: [sue_std, sue_price, sue_srw, sue_pos]
 trading:
   variant: long_short_hedged
@@ -74,7 +72,7 @@ trading:
   # std of the TARGET, which is far above any real forecast, so 0.5 would never trade.
   kappa: 0.0
   cap_ext_dvol_frac: 0.05 # extended hours: <= 5% of the dollar volume traded since the news
-  rule201: true # no short while the SEC short-sale circuit breaker is on (>= 10% below prior close)
+  rule201: true # no short while the SEC short-sale circuit breaker is on (regular-hours trigger, binds that day + next)
 eval:
   train_start: "2018-01-01"
   first_test: "2020-01-01" # two years of training before the first out-of-sample month
@@ -88,3 +86,4 @@ eval:
   primary_horizon: close_t0
   # searched on validation together with (delay, horizon); every combination counts as a trial
   select_variants: [long_short_hedged, short_only_hedged]
+  n_trials_logged: 360

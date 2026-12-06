@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from newsalpha.config import RunConfig
+from newsalpha.evaluation.attribution import drift_by_delay, selection_value
 from newsalpha.evaluation.metrics import strategy_metrics
 from newsalpha.extraction.schema import OPTIONAL_TEXT_FIELDS
 from newsalpha.models.walkforward import predict_oos
@@ -144,14 +145,19 @@ def run_ladder(
             rec[f"{split}_ic_t"] = nw_tstat(ic)
         # pre-registered (d0, h0) for every variant; the first variant feeds the increments
         rec["primary_by_variant"] = {}
+        rec["attribution"] = []
         daily = pd.Series(dtype=float)
         for i, v in enumerate(variants):
             tr, dl = backtest(test, _tc(cfg, v), d0, h0)
             rec["primary_by_variant"][v] = _metrics(tr, dl, n_trials)
+            for a in selection_value(_sub(test, d0, h0), tr, _tc(cfg, v)):
+                rec["attribution"].append({"strategy": f"pre-registered {v}", **a})
             if i == 0:
                 daily = dl
         tr_s, daily_s = backtest(test, _tc(cfg, best[2]), best[0], best[1])
         ms = _metrics(tr_s, daily_s, n_trials)
+        for a in selection_value(_sub(test, best[0], best[1]), tr_s, _tc(cfg, best[2])):
+            rec["attribution"].append({"strategy": f"chosen d={best[0]} {best[1]} {best[2]}", **a})
         rec.update({"selected": f"d={best[0]} {best[1]} {best[2]}", "selected_val_sharpe": best_sr})
         rec.update({f"selected_{k}": v for k, v in ms.items()})
 
@@ -194,7 +200,12 @@ def run_ladder(
         prev = (name, test, daily)
         rows.append(rec)
 
+    any_preds = next(iter(preds_by.values()))
     out = {
+        "drift": {
+            split: drift_by_delay(any_preds[any_preds["split"] == split], h0)
+            for split in ("validation", "test")
+        },
         "name": cfg.name,
         "primary": {"delay_min": d0, "horizon": h0},
         "variants": variants,
@@ -268,5 +279,35 @@ def write_ladder(res: dict, out_dir: Path) -> None:
             L.append(
                 f"| {b['block']} | {r['variant']} | {r['delay_min']} | {_f(r['ic'], 4)} | {_f(r['gross_bps'], 1)} | "
                 f"{_f(r['net_bps'], 1)} | {_f(r['net_sharpe'], 2)} ({_f(r['sr_t'], 2)}) | {r['n_trades']} |"
+            )
+    L += ["", "## Is it the model or the drift? (test)", "",
+          "Per trade, after all costs, at one fixed size. *drift* = taking that side on every row "
+          "where it is allowed; *picked* = the rows the model chose; *selection* = picked - drift "
+          "(what the model added; NW t over days); *sizing* = what the position sizes added. "
+          "A strategy whose profit is mostly drift has no model edge.", "",
+          "| block | strategy | side | allowed | picked | drift bps (t) | picked bps | selection bps (t) | sizing bps |",
+          "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    for b in res["blocks"]:
+        for a in b.get("attribution", []):
+            L.append(
+                f"| {b['block']} | {a['strategy']} | {a['side']} | {a['n_allowed']} | {a['n_picked']} | "
+                f"{_f(a['drift_bps'], 1)} ({_f(a['drift_t'], 2)}) | {_f(a['picked_bps'], 1)} | "
+                f"{_f(a['selection_bps'], 1)} ({_f(a['selection_t'], 2)}) | {_f(a['sizing_bps'], 1)} |"
+            )
+    for split, rows in res.get("drift", {}).items():
+        years = sorted({k for r in rows for k in r if k[:1] == "y" and k[1:].isdigit()})
+        L += ["", f"## Raw drift after entry ({split}, exit {p['horizon']}, mid to mid, no costs)", "",
+              "Stock minus benchmark, every event, long side. Negative = the average stock fell. "
+              "*after up / down* = events whose price had risen / fallen between the news and the entry.", "",
+              "| delay (min) | events | mean bps (NW t) | share negative | after up | after down | "
+              + " | ".join(y[1:] for y in years) + " |",
+              "|---" * (6 + len(years)) + "|"]  # fmt: skip
+        for r in rows:
+            L.append(
+                f"| {r['delay_min']} | {r['n']} | {_f(r['mean_bps'], 1)} ({_f(r['t'], 2)}) | "
+                f"{_f(r['share_negative'], 3)} | {_f(r.get('after_up_bps'), 1)} | "
+                f"{_f(r.get('after_down_bps'), 1)} | "
+                + " | ".join(_f(r.get(y), 1) for y in years)
+                + " |"
             )
     (out_dir / "ablation.md").write_text("\n".join(L) + "\n")

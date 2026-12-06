@@ -40,6 +40,11 @@ class DataConfig(BaseModel):
     # EDGAR acceptance time (what a reader without a newswire feed has); "release" = the
     # release itself (a newswire feed delivers the same text at that moment).
     text_clock: Literal["filing", "release"] = "filing"
+    # read-only copies of EDGAR filing caches (e.g. the Part 1 notebook's data/raw/edgar)
+    edgar_dirs: list[str] = Field(default_factory=list)
+    # event-level feature tables under <root>/interim merged into the panel by event_id
+    # (text features built by `newsalpha prep-text` / `newsalpha read-llm`)
+    event_feature_files: list[str] = Field(default_factory=list)
     # synthetic-only knobs
     synthetic_symbols: int = 20
     synthetic_sessions: int = 60
@@ -100,6 +105,22 @@ class DistillConfig(BaseModel):
     seed: int = 0
 
 
+class TextLLMConfig(BaseModel):
+    """The LLM that reads earnings press releases (`newsalpha read-llm`).
+
+    No look-ahead: the weights must be frozen before `eval.test_start`. `released` is the
+    date of the pinned weights (`revision`); read-llm refuses to run if it is not earlier."""
+
+    base_url: str = "http://127.0.0.1:8089/v1"  # OpenAI-compatible (mlx_lm.server, vLLM)
+    model: str = ""  # served model name (or local path)
+    revision: str = ""  # pinned weights, e.g. a Hugging Face commit
+    released: str | None = None  # ISO date the pinned weights were published
+    prompt_version: str = "earnings_pr_v3"
+    max_tokens: int = 200
+    # also generate the discrete JSON reading (EarningsRead); False = Yes/No probes only
+    fields: bool = False
+
+
 class FeatureBlock(BaseModel):
     """One rung of the benchmark ladder: its features and the inputs of its reaction gap."""
 
@@ -138,8 +159,9 @@ class TradingConfig(BaseModel):
     # Extended-hours liquidity cap: notional <= this fraction of the dollar volume traded
     # between the news and entry (rows with `dvol_since_tau`; None = no extra cap).
     cap_ext_dvol_frac: float | None = None
-    # SEC Rule 201: after a 10% drop from the prior close a short sale may not execute at or
-    # below the national best bid, so a backtest short that sells the bid is not possible.
+    # SEC Rule 201: after a regular-hours drop of 10% from the prior close, a short sale may not
+    # execute at or below the national best bid for the rest of that day and the next trading
+    # day (extended hours included), so a backtest short that sells the bid is not possible.
     # True = skip shorts on panel rows flagged `ssr` (no-op without the column).
     rule201: bool = True
     # Calibrated trade filter (None = off, use kappa). Trade only if, judging by the model's
@@ -173,6 +195,7 @@ class RunConfig(BaseModel):
     signals: SignalsConfig = Field(default_factory=SignalsConfig)
     distill: DistillConfig = Field(default_factory=DistillConfig)
     model: ModelConfig = Field(default_factory=ModelConfig)
+    text_llm: TextLLMConfig = Field(default_factory=TextLLMConfig)
     trading: TradingConfig = Field(default_factory=TradingConfig)
     eval: EvalConfig = Field(default_factory=EvalConfig)
 

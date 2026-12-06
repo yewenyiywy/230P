@@ -11,6 +11,16 @@ build/
 /data/
 /runs/
 *.parquet
+# exception (added on the feat/llm-text-rung branch, to be agreed in review): the B3 LLM reading and the
+# press-release texts it read are kept in git so nobody has to rerun the ~20 h reader.
+# They hold public SEC text and model outputs keyed by event_id; no WRDS prices.
+!/results/data/**/*.parquet
 # secrets
 .env
 *.env
+.venv-*/
+/logs/
+
+# large text and caches live on Drive (interim/), never in git
+/results/data/press_releases/
+/results/data/llm_cache/

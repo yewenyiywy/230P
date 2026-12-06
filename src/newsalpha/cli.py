@@ -37,12 +37,19 @@ def main(argv: list[str] | None = None) -> None:
     pe = sub.add_parser("prep-events", help="wrds_earnings: build interim/earnings_events")
     pe.add_argument("--config", required=True)
     pe.add_argument("--refresh", action="store_true", help="re-pull cached WRDS/EDGAR tables")
-    pp = sub.add_parser("pull-press", help="wrds_earnings: 8-K press-release text from EDGAR")
-    pp.add_argument("--config", required=True)
-    pp.add_argument("--limit", type=int, default=None, help="pull only the first N events")
     pt = sub.add_parser("pull-taq", help="wrds_earnings: pull TAQ windows (resumable)")
     pt.add_argument("--config", required=True)
     pt.add_argument("--workers", type=int, default=4)
+    tx = sub.add_parser("prep-text", help="wrds_earnings: press releases + dictionary features")
+    tx.add_argument("--config", required=True)
+    tx.add_argument("--no-download", action="store_true", help="only use cached EDGAR filings")
+    tx.add_argument("--workers", type=int, default=4)
+    rl = sub.add_parser("read-llm", help="wrds_earnings: LLM reads every press release (resumable)")
+    rl.add_argument("--config", required=True)
+    rl.add_argument("--limit", type=int, default=None, help="read at most N new releases")
+    rl.add_argument(
+        "--panel", default=None, help="only events in this panel parquet (tradable ones)"
+    )
     e = sub.add_parser(
         "extract", help="stages 1-4 only: load, clean, align, extract (warms the cache)"
     )
@@ -91,13 +98,6 @@ def main(argv: list[str] | None = None) -> None:
             cfg.data.root, cfg.data.events_start, cfg.data.events_end, refresh=args.refresh
         )
         print(f"{len(ev)} earnings events -> {cfg.data.root}/interim/earnings_events.parquet")
-    elif args.cmd == "pull-press":
-        from newsalpha.data.prep.press_release import fetch_press_releases
-
-        cfg = load_config(args.config)
-        pr = fetch_press_releases(cfg.data.root, limit=args.limit)
-        n_text = int((pr["text"].str.len() > 0).sum())
-        print(f"{len(pr)} events checked, {n_text} with press-release text")
     elif args.cmd == "pull-taq":
         import pandas as pd
 
@@ -108,6 +108,39 @@ def main(argv: list[str] | None = None) -> None:
         ev = ev[ev["session"] != "non_trading_day"]
         req = taq.build_requests(ev, cfg.data.benchmark)
         print(taq.pull(req, f"{cfg.data.root}/raw/taq", workers=args.workers))
+    elif args.cmd == "prep-text":
+        from newsalpha.data.prep.press_release_part1 import build_press_releases
+        from newsalpha.extraction.earnings_text import build_dictionary_features
+
+        cfg = load_config(args.config)
+        pr = build_press_releases(
+            cfg.data.root, cfg.data.edgar_dirs, args.workers, download=not args.no_download
+        )
+        build_dictionary_features(cfg.data.root)
+        print(f"{len(pr)} press releases; dictionary features -> interim/text_dictionary.parquet")
+    elif args.cmd == "read-llm":
+        import pandas as pd
+
+        from newsalpha.extraction.earnings_text import EarningsLLM, run_llm
+
+        cfg = load_config(args.config)
+        t = cfg.text_llm
+        if not t.model or not t.released:
+            raise SystemExit("text_llm.model and text_llm.released are required")
+        if pd.Timestamp(t.released) >= pd.Timestamp(cfg.eval.test_start):
+            raise SystemExit(
+                f"text_llm.released {t.released} is not before eval.test_start "
+                f"{cfg.eval.test_start}: the model may have seen the test period"
+            )
+        llm = EarningsLLM(
+            t.base_url, t.model, t.prompt_version, max_tokens=t.max_tokens, fields=t.fields
+        )
+        ids = None
+        if args.panel:
+            ids = pd.read_parquet(args.panel, columns=["event_id"])["event_id"]
+            ids = ids.str.rsplit(":", n=1).str[0].unique().tolist()
+        out = run_llm(cfg.data.root, llm, limit=args.limit, event_ids=ids)
+        print(f"{len(out)} events with LLM features -> interim/text_llm_{llm.version}.parquet")
     elif args.cmd == "extract":
         _, _, events, extractions, signals = run_extraction(load_config(args.config))
         print(
