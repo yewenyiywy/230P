@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from newsalpha.config import RunConfig
+from newsalpha.evaluation.attribution import capacity_row
 from newsalpha.evaluation.metrics import rank_ic, strategy_metrics
 from newsalpha.trading.backtest import backtest
 
@@ -84,6 +85,7 @@ def build_report(preds: pd.DataFrame, cfg: RunConfig, config_hash: str) -> dict:
                 "net_pnl": m.get("net_pnl", 0.0),
                 "net_bps_per_trade": m.get("net_bps_per_trade", float("nan")),
                 "net_sharpe": m["net_sharpe"],
+                **capacity_row(trades),
             }
         )
     main_trades, _ = _bt(test, cfg, d_star, h_star, variant=v_star)
@@ -154,9 +156,15 @@ def write_report(report: dict, out_dir: Path) -> None:
             f"{_fmt(r.get('net_sharpe', float('nan')))} | {r.get('n_trades', 0)} | {_fmt(r['ic']['mean'])} |"
         )
     lines += ["", "## Capacity (test): same strategy at larger capital", "",
-              "| capital | net P&L | net bps/trade | net Sharpe |", "|---|---|---|---|"]  # fmt: skip
+              "Positions scale with capital until a liquidity cap binds, so more capital changes "
+              "the WEIGHTS (towards liquid names), not only the costs. Net bps/trade is equal-"
+              "weighted; the weighted column is what the P&L and the Sharpe ratio see.", "",
+              "| capital | net P&L | net bps/trade | weighted net bps | mean position | net Sharpe |",
+              "|---|---|---|---|---|---|"]  # fmt: skip
     lines += [
-        f"| {c['capital']:,.0f} | {c['net_pnl']:,.0f} | {_fmt(c['net_bps_per_trade'])} | {_fmt(c['net_sharpe'])} |"
+        f"| {c['capital']:,.0f} | {c['net_pnl']:,.0f} | {_fmt(c['net_bps_per_trade'])} | "
+        f"{_fmt(c.get('weighted_net_bps', float('nan')))} | {c.get('mean_notional', float('nan')):,.0f} | "
+        f"{_fmt(c['net_sharpe'])} |"
         for c in report["capacity_test"]
     ]
     (out_dir / "report.md").write_text("\n".join(lines) + "\n")

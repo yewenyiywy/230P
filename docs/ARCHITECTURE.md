@@ -99,9 +99,13 @@ half-spread (observed), exit half-spread (20-day median), square-root impact,
 borrow for shorts, ETF hedge round trip. Fills: long buys the ask and sells the
 bid, short the reverse. Variants: long-short hedged, short-only hedged, long-only
 hedged, long-only (`eval.select_variants` lets validation choose among them). SEC
-Rule 201: once a price since the news (or the entry bid) is 10% below the prior
-session's close, a short may not sell at the bid, so the panel flags those rows
-(`ssr`, trading metadata, not a feature) and `trading.rule201` skips the short.
+Rule 201: a regular-hours price 10% below the prior session's close triggers the
+short-sale circuit breaker for the rest of that day and the whole next trading day
+(extended hours included; extended-hours prices never trigger it). While it is on, a
+short may not sell at the bid, so the panel flags those rows (`ssr`, trading metadata,
+not a feature) and `trading.rule201` skips the short. With no daily low in the data, a
+session counts as triggered when its close is 10% below the prior close, so restrictions
+are undercounted (`features.panel.rule201_flag`).
 
 **Calibrated filter** (`trading.min_prob_profit = p`, `models/calibrate.py`). Each
 prediction gets an error band from earlier out-of-sample predictions of the same

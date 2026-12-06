@@ -247,22 +247,43 @@ def test_short_only_variant_and_rule201():
     assert list(off["side"]) == [-1, 1, -1]
 
 
-def test_rule201_flag_uses_prior_close_and_prices_before_entry():
+def _closes(*pairs):
+    d, c = zip(*pairs, strict=True)
+    return np.array(d, dtype="datetime64[ns]"), np.array(c, dtype=float)
+
+
+def _entries(*s):
+    return pd.Series(pd.to_datetime([et(x) for x in s]))
+
+
+def test_rule201_extended_hours_prices_do_not_trigger():
     from newsalpha.features.panel import rule201_flag
 
-    closes = (
-        np.array(["2024-10-29", "2024-10-30"], dtype="datetime64[ns]"),
-        np.array([100.0, 100.0]),
-    )
+    closes = _closes(("2024-10-29", 100.0), ("2024-10-30", 100.0))
+    bars = pd.DataFrame({"ts": [et("2024-10-30 16:31")], "close": [80.0]})  # after-hours crash
+    flag = rule201_flag(_entries("2024-10-30 16:33"), closes, bars)
+    assert list(flag) == [0.0]  # an after-hours drop is not a regular-hours trigger
+
+
+def test_rule201_carries_over_to_the_next_day_including_premarket():
+    from newsalpha.features.panel import rule201_flag
+
+    # 10-30 closes 15% below 10-29: triggered on 10-30, binds 10-30 after the close and 10-31
+    closes = _closes(("2024-10-29", 100.0), ("2024-10-30", 85.0), ("2024-10-31", 86.0))
+    e = _entries("2024-10-30 16:05", "2024-10-31 07:00", "2024-10-31 16:30", "2024-11-01 07:00")
+    assert list(rule201_flag(e, closes, None)) == [1.0, 1.0, 1.0, 0.0]
+
+
+def test_rule201_regular_hours_bars_before_entry_only():
+    from newsalpha.features.panel import rule201_flag
+
+    closes = _closes(("2024-10-29", 100.0), ("2024-10-30", 95.0))
     bars = pd.DataFrame(
         {
-            "ts": pd.to_datetime([et("2024-10-30 16:31"), et("2024-10-30 16:40")]),
-            "close": [89.0, 80.0],  # 16:31 is before entry, 16:40 after
+            "ts": [et("2024-10-30 10:00"), et("2024-10-30 11:00")],
+            "close": [89.0, 80.0],  # 10:00 is before the first entry; 11:00 after it
         }
     )
-    news = pd.Series(pd.to_datetime([et("2024-10-30 16:30")] * 2))
-    entry = pd.Series(pd.to_datetime([et("2024-10-30 16:33"), et("2024-10-30 16:33")]))
-    flag = rule201_flag(entry, np.array([95.0, 95.0]), news, closes, bars)
-    assert list(flag) == [1.0, 1.0]  # 89 <= 0.9 x close of 10-29 (the prior session)
-    flag2 = rule201_flag(entry, np.array([95.0, 95.0]), news, closes, bars.iloc[1:])
-    assert list(flag2) == [0.0, 0.0]  # the 80 print comes after entry: not known yet
+    e = _entries("2024-10-30 10:30", "2024-10-30 09:45")
+    assert list(rule201_flag(e, closes, bars)) == [1.0, 0.0]
+    assert list(rule201_flag(e, closes, bars.iloc[1:])) == [0.0, 0.0]  # 80 not known yet

@@ -28,6 +28,9 @@ from newsalpha.extraction.schema import OPTIONAL_TEXT_FIELDS
 from newsalpha.schemas import EXTRACTIONS, PANEL_ID_COLS, PANEL_LABEL_COLS, validate
 
 HORIZON_DAYS = {"open_t0": 0, "close_t0": 0, "t1": 1, "t3": 3, "t5": 5}
+# event-level columns that are read from the text (`data.event_feature_files`): Loughran-McDonald
+# tone, LLM probes, guidance phrases, "record". They obey the text clock like TEXT_FEATURES.
+TEXT_EVENT_PREFIXES = ("lm_", "llm_", "g_", "w_")
 TEXT_FEATURES = [
     "direction",
     "magnitude",
@@ -129,32 +132,56 @@ def session_closes(bars: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray
 
 def rule201_flag(
     entry_ts: pd.Series,
-    entry_bid: np.ndarray,
-    news_ts: pd.Series,
     closes: tuple[np.ndarray, np.ndarray] | None,
     bars_sym: pd.DataFrame | None,
 ) -> np.ndarray:
-    """1 where SEC Rule 201 (short-sale circuit breaker) is on at entry: some price since the
-    news, or the entry bid, is >= 10% below the close of the last session before the entry's
-    calendar day. Uses data <= entry only; trades are minute-bar closes (no single bad print)."""
-    if closes is None:
-        return np.zeros(len(entry_ts))
+    """1 where SEC Rule 201 (short-sale circuit breaker) is on at entry.
+
+    The rule (SEC Rule 201 FAQ): only REGULAR-hours trades >= 10% below the prior session's
+    close trigger it; once triggered it binds for the rest of that day and the whole next
+    trading day, extended hours included. So an entry is restricted when
+        the previous session triggered                 (carry-over; any time of day)
+        its own session triggered before the entry     (regular hours, or after that close)
+    Extended-hours prices never trigger it.
+
+    Approximation: the data have no daily low, so a session counts as triggered when its
+    close is >= 10% below the prior close (dips that recover by the close are missed, i.e.
+    restrictions are undercounted). For an entry inside regular hours, minute-bar closes of
+    that session finished before the entry also count. Uses data known at entry only."""
+    n = len(entry_ts)
+    if closes is None or n == 0:
+        return np.zeros(n)
     dates, cl = closes
+    trig = np.zeros(len(cl), dtype=bool)
+    trig[1:] = cl[1:] <= 0.9 * cl[:-1]
     day = (entry_ts.dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()).to_numpy(
         "datetime64[ns]"
     )
-    k = np.searchsorted(dates, day, side="left") - 1
-    ref = np.where(k >= 0, cl[np.clip(k, 0, None)], np.nan)
-    low = np.asarray(entry_bid, dtype=float).copy()
-    if bars_sym is not None and len(bars_sym):
+    i = np.searchsorted(dates, day, side="left")  # entry's own session, if it is one
+    own = (i < len(dates)) & (dates[np.clip(i, 0, len(dates) - 1)] == day)
+    prev = i - 1  # last session strictly before the entry's day
+    flag = (prev >= 0) & trig[np.clip(prev, 0, None)]
+
+    entry_utc = entry_ts.dt.tz_convert("UTC")
+    opens = pd.Series(pd.NaT, index=entry_ts.index, dtype="datetime64[ns, UTC]")
+    shuts = opens.copy()
+    for d in pd.unique(day[own]):
+        m = own & (day == d)
+        s = pd.Timestamp(d)
+        opens[m], shuts[m] = session_open(s), session_close(s)
+    after_close = own & (entry_utc >= shuts).to_numpy()
+    flag |= after_close & trig[np.clip(i, 0, len(cl) - 1)]
+
+    in_rth = own & (entry_utc > opens).to_numpy() & ~after_close
+    if bars_sym is not None and len(bars_sym) and in_rth.any():
         ts = bars_sym["ts"].dt.tz_convert(None).to_numpy().astype("datetime64[ns]")
         px = bars_sym["close"].to_numpy(dtype=float)
-        s = np.searchsorted(ts, news_ts.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
-        e = np.searchsorted(ts, entry_ts.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
-        for i, (a, b) in enumerate(zip(s, e, strict=True)):  # bars finished before entry
-            if b > a:
-                low[i] = np.nanmin([low[i], np.nanmin(px[a:b])])
-    return ((low <= 0.9 * ref) & np.isfinite(ref)).astype(float)
+        a = np.searchsorted(ts, opens.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
+        b = np.searchsorted(ts, entry_utc.dt.tz_convert(None).to_numpy().astype("datetime64[ns]"))
+        for k in np.flatnonzero(in_rth & (prev >= 0)):  # bars finished before the entry
+            if b[k] > a[k] and np.nanmin(px[a[k] : b[k]]) <= 0.9 * cl[prev[k]]:
+                flag[k] = True
+    return flag.astype(float)
 
 
 def build_panel(
@@ -234,9 +261,7 @@ def build_panel(
         g["quote_age_min"] = (age.dt.total_seconds() / 60).to_numpy()
         g["entry_bid"], g["entry_ask"] = q_entry["bid"].to_numpy(), q_entry["ask"].to_numpy()
         g["exit_bid"], g["exit_ask"] = q_exit["bid"].to_numpy(), q_exit["ask"].to_numpy()
-        g["ssr"] = rule201_flag(
-            g["entry_ts"], g["entry_bid"].to_numpy(), p0, closes.get(sym), bars_by_sym.get(sym)
-        )
+        g["ssr"] = rule201_flag(g["entry_ts"], closes.get(sym), bars_by_sym.get(sym))
         g["bench_ret"] = np.log(b_exit / b_entry)
         g["target"] = np.log(mx / me) - g["bench_ret"]
         if sym in bars_by_sym:
@@ -291,4 +316,11 @@ def build_panel(
             columns=[c for c in event_features if c in keep and c != "event_id"]
         )
         panel = panel.merge(extra, on="event_id", how="left", validate="many_to_one")
+        if "text_ready" in panel:
+            # the same clock for text features that arrive at event level (dictionary, LLM probes)
+            text_cols = [c for c in extra if c.startswith(TEXT_EVENT_PREFIXES) or c == "log_words"]
+            late = panel["text_ready"] == 0
+            panel.loc[late, text_cols] = np.nan
+            if "has_text" in panel:
+                panel.loc[late, "has_text"] = 0.0
     return panel.reset_index(drop=True)

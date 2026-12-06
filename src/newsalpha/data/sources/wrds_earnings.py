@@ -6,7 +6,7 @@ Reads what `newsalpha prep-events` and `newsalpha pull-taq` wrote under <data.ro
     raw/taq/nbbo, raw/taq/trades        minute NBBO and consolidated trade bars (prep/taq.py)
     raw/daily_returns.parquet           CRSP daily (Compustat after 2025), for 20-day stats
 
-    raw/edgar/press_releases.parquet    optional: 8-K Exhibit 99.1 text (prep/press_release.py)
+    interim/press_releases.parquet      optional: 8-K Exhibit 99.1 text (prep/press_release_part1.py)
 
 Without the press-release file ARTICLES carry a headline only (the no-text rungs of the
 benchmark ladder read numbers, not words). With it, the text is in `body` and
@@ -74,7 +74,7 @@ class WrdsEarningsSource:
 
     # -------------------------------------------------------------- contracts
     def press_releases(self) -> pd.DataFrame | None:
-        p = self.root / "raw" / "edgar" / "press_releases.parquet"
+        p = self.root / "interim" / "press_releases.parquet"  # `newsalpha prep-text`
         if not p.exists():
             return None
         pr = pd.read_parquet(p)
@@ -154,6 +154,12 @@ class WrdsEarningsSource:
 
     def event_features(self) -> pd.DataFrame:
         f = self.events[["event_id", *EVENT_FEATURES]].copy()
+        # text features of the press release (known at tau), keyed by the raw event_id
+        for name in self.cfg.event_feature_files:
+            t = pd.read_parquet(self.root / "interim" / name)
+            f = f.merge(t, on="event_id", how="left", validate="one_to_one")
+        if self.cfg.event_feature_files:
+            f["has_text"] = f.filter(regex="^(lm_|llm_)").notna().any(axis=1).astype(float)
         # align.build_events keys events as "<article_id>:<symbol>"
         f["event_id"] = (
             self.events["event_id"].astype(str) + ":" + self.events["symbol"].astype(str)

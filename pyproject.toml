@@ -21,6 +21,8 @@ dependencies = [
 databento = ["databento>=0.40"]
 ml = ["torch>=2.3", "transformers>=4.45", "peft>=0.12", "sentence-transformers>=3", "tokenizers>=0.19"]
 wrds = ["wrds>=3.2"]  # prep-events / pull-taq (WRDS account, ~/.pgpass)
+text = ["beautifulsoup4>=4.12", "pysentiment2>=0.1"]  # prep-text (EDGAR press releases, LM tone)
+# the press-release reader on Apple silicon runs in its own arm64 env: pip install mlx-lm
 dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-requests", "types-PyYAML"]
 
 [project.scripts]
