@@ -1,7 +1,7 @@
 """Tables, figures and numbers of report/report.tex, computed from the team's data.
 
 Usage (from the repo root, 230P environment plus matplotlib):
-    python report/build_report.py <handoff folder with data/event_panel.parquet> [results/data]
+    python report/build_report.py <handoff folder with data/event_panel.parquet> [results/data] [--lang zh]
 
 Writes report/tables/*.tex, report/figures/*.pdf and report/numbers.json. Nothing here is typed by
 hand into the report: every table is \\input and every figure is drawn from these numbers.
@@ -32,10 +32,67 @@ from newsalpha.evaluation.metrics import deflated_sharpe  # noqa: E402
 HERE = Path(__file__).resolve().parent
 TAB, FIG = HERE / "tables", HERE / "figures"
 TEST, VAL = pd.Timestamp("2024-04-01"), pd.Timestamp("2020-01-01")
-GROUPS = {"prepared remarks": "d_tone_prep", "answers": "d_tone_ans", "analyst questions": "d_tone_q"}
+GROUPS = {
+    "prepared remarks": "d_tone_prep",
+    "answers": "d_tone_ans",
+    "analyst questions": "d_tone_q",
+}
 N_TRIALS = 30  # signal x horizon x period combinations tried in the first write-up, see section 3.5
-BLUE, ORANGE, AQUA, INK, GREY, LIGHT = "#257de0", "#f47230", "#00b894", "#191919", "#666666", "#e5e5ea"
+BLUE, ORANGE, AQUA, INK, GREY, LIGHT = (
+    "#257de0",
+    "#f47230",
+    "#00b894",
+    "#191919",
+    "#666666",
+    "#e5e5ea",
+)
 NUM: dict = {}
+LANG = "en"
+# Chinese labels for report_zh.tex (python report/build_report.py <handoff> --lang zh). Numbers are identical.
+ZH = {
+    "Specification": "设定", "2020-01 to 2024-03": "2020-01 至 2024-03", "2024-04 to 2026-11": "2024-04 至 2026-11", "All": "全期",
+    "Break-even": "盈亏平衡", "As first reported": "初稿原样", "Raw returns (P\\&L not winsorised)": "原始收益（盈亏不缩尾）",
+    "Signal scaled on the trailing 90 days": "信号用过去 90 天标准化", "Entry only once the scored transcript exists": "打分所用文字稿出现后才入场",
+    "Legs matched on call timing": "多空两边按电话会时段配对", "Call timing": "电话会时段", "Calls": "场数", "Prelim.": "初稿", "Final": "终稿",
+    "Lag (h)": "滞后（时）", "Hold (h)": "持有（时）", "Entry $+15$ min": "会后 15 分钟入场", "Strict entry": "严格入场",
+    "Before the open": "盘前", "During the session": "盘中", "After the close": "盘后", "Year": "年份", "Days": "天数", "Clock": "入场时钟",
+    "Long leg": "多头", "Short leg": "空头", "Signal built from": "信号来源", "Strict, without this group": "严格入场，去掉该组",
+    "Prepared remarks": "管理层陈述", "Answers": "管理层回答", "Analyst questions": "分析师提问", "Average of the three": "三组平均",
+    "Sorted first on": "先按此变量分组", "Low third": "低三分之一", "Middle third": "中三分之一", "High third": "高三分之一",
+    "Reaction before entry": "入场前的价格反应", "Earnings surprise (to 2025)": "盈利意外（至 2025 年）", "Stock": "股票", "Side": "方向",
+    "Signal $s$": "信号 $s$", "Reaction so far (\\%)": "已有反应（\\%）", "Position return (\\%)": "仓位收益（\\%）", "Short": "空", "Long": "多",
+    "Score": "读数", "Release reaction $d^{LS}$": "公告反应 $d^{LS}$", "After the call $r^{A}$": "会后 $r^{A}$",
+    "FinBERT, narrative": "FinBERT，叙述部分", "FinBERT, management quotes": "FinBERT，管理层引语", "Dictionary (LM) tone": "词典（LM）语气",
+    "Qwen, good minus negative": "Qwen，利好减利空", "Qwen, P(beat)": "Qwen，P(超预期)", "Qwen, guidance raised minus lowered": "Qwen，指引上调减下调",
+    "Earnings surprise (SUE)": "盈利意外（SUE）", "$d^{LS}$: release to call start": "$d^{LS}$：公告至会议开始", "$d^{SA}$: during call": "$d^{SA}$：会议期间",
+    "$r^{A}$: after call": "$r^{A}$：会后", "$+5$ days": "$+5$ 日", "$+20$ days": "$+20$ 日", "Press release: narrative tone": "新闻稿：叙述语气",
+    "Press release: quote tone": "新闻稿：引语语气", "Call: prepared-remarks tone": "电话会：陈述语气", "Call: answers tone": "电话会：回答语气",
+    "Call: analyst-question tone": "电话会：提问语气", "Change in prepared-remarks tone": "陈述语气的变化", "Change in answers tone": "回答语气的变化",
+    "Change in question tone": "提问语气的变化", "Call minus press-release tone": "电话会减新闻稿语气", "Model": "模型", "Press narrative": "新闻稿叙述",
+    "Press quotes": "新闻稿引语", "Prepared tone": "陈述语气", "$\\Delta$ prepared": "$\\Delta$ 陈述", "$\\Delta$ answers": "$\\Delta$ 回答",
+    "$\\Delta$ questions": "$\\Delta$ 提问", "M1: numbers, reaction, controls": "M1：数字、已有反应、控制变量", "M2: + press-release tone": "M2：+ 新闻稿语气",
+    "M3: + call tone": "M3：+ 电话会语气", "M4: + change in call tone": "M4：+ 电话会语气变化", "Sample": "样本", "Events": "事件数",
+    "$\\Delta$ prepared-remarks tone": "$\\Delta$ 陈述语气", "All events": "全部事件", "Strict clock: entry after the final transcript": "严格时钟：终稿出现后入场",
+    "Press release filed before entry": "入场前新闻稿已报备", "2020 onward": "2020 年起", "April 2024 onward": "2024 年 4 月起",
+    "Calls before the open": "盘前电话会", "Calls after the close": "盘后电话会", "All events, 2018--2025": "全部事件，2018--2025",
+    "Test period, April 2024 on": "测试期，2024 年 4 月起",
+    # figures
+    "long-short return, bps per day": "多空收益（基点/天）", "0  as first\nreported": "0  初稿\n原样", "1  raw\nreturns": "1  原始\n收益",
+    "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\ntranscript clock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
+    "cumulative long-short return, %": "累计多空收益（%）", "  test period": "  测试期", "  entry 15 min\n  after the call": "  会后 15 分钟\n  入场",
+    "  entry once the scored\n  transcript exists": "  打分所用文字稿\n  出现后入场", "entry 15 min after the call": "会后 15 分钟入场",
+    "entry once the scored transcript exists": "打分所用文字稿出现后入场", "1\nmost negative\ntone change": "1\n语气变化\n最负",
+    "5\nmost positive\ntone change": "5\n语气变化\n最正", "post-call return minus the\nsame-day average, bps": "会后收益减当日平均（基点）",
+    "FinBERT narrative": "FinBERT 叙述", "FinBERT quotes": "FinBERT 引语", "Dictionary tone": "词典语气", "Qwen good - neg.": "Qwen 利好减利空",
+    "Qwen P(beat)": "Qwen P(超预期)", "Qwen guidance": "Qwen 指引", "No information\n(drift only)": "无信息\n（仅漂移）", "B0\nprices": "B0\n价格",
+    "B1\n+ surprise": "B1\n+ 盈利意外", "B2\n+ dictionary": "B2\n+ 词典", "B3\n+ LLM": "B3\n+ 语言模型", "shorts": "空头",
+    "longs (implied)": "多头（推算）", "return per trade at bid/ask, bps": "每笔收益（买卖价成交，基点）",
+}  # fmt: skip
+
+
+def tr(s):
+    return ZH.get(s, s) if LANG == "zh" and isinstance(s, str) else s
+
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
@@ -59,7 +116,10 @@ def trailing(df: pd.DataFrame, col: str, fn, days: int = 90, min_obs: int = 200)
     vals = v[col].to_numpy()
     out = {}
     for day in np.unique(df["call_date"].to_numpy()):
-        lo, hi = np.searchsorted(dates, day - np.timedelta64(days, "D")), np.searchsorted(dates, day)
+        lo, hi = (
+            np.searchsorted(dates, day - np.timedelta64(days, "D")),
+            np.searchsorted(dates, day),
+        )
         out[day] = fn(vals[lo:hi]) if hi - lo >= min_obs else np.nan
     return df["call_date"].map(out)
 
@@ -127,13 +187,28 @@ def bt(s: dict) -> str:
 
 
 def table(name: str, header: list[str], rows: list[list], align: str, pre: str = "") -> None:
-    lines = [f"\\begin{{tabular}}{{{align}}}", "\\toprule", *([pre] if pre else []), " & ".join(header) + " \\\\", "\\midrule"]
-    lines += [(" & ".join(str(c) for c in r) + " \\\\") if r != "mid" else "\\midrule" for r in rows]
+    for k, v in ZH.items():  # the group header line of a table is free text
+        pre = pre.replace(k, v) if LANG == "zh" and len(k) > 12 else pre
+    lines = [
+        f"\\begin{{tabular}}{{{align}}}",
+        "\\toprule",
+        *([pre] if pre else []),
+        " & ".join(tr(h) for h in header) + " \\\\",
+        "\\midrule",
+    ]
+    lines += [
+        (" & ".join(str(tr(c)) for c in r) + " \\\\") if r != "mid" else "\\midrule" for r in rows
+    ]
     lines += ["\\bottomrule", "\\end{tabular}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
 
 def save(fig, name: str) -> None:
+    if LANG == "zh":
+        fig.canvas.draw()
+        for t in fig.findobj(matplotlib.text.Text):
+            if t.get_text() in ZH:
+                t.set_text(ZH[t.get_text()])
     fig.savefig(FIG / f"{name}.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
@@ -178,7 +253,10 @@ def portfolio(df: pd.DataFrame) -> dict:
         ("3", "Entry only once the scored transcript exists", pr, "r_Af", False),
         ("4", "Legs matched on call timing", pr, "r_Af", True),
     ]
-    res = {k: {p: stats(daily_ls(df, m, pos, ret, mt)) for p, m in periods.items()} for k, _, pos, ret, mt in steps}
+    res = {
+        k: {p: stats(daily_ls(df, m, pos, ret, mt)) for p, m in periods.items()}
+        for k, _, pos, ret, mt in steps
+    }
     NUM["steps"] = res
     table("audit", ["", "Specification", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
           [[k, lab, bt(res[k]["val"]), bt(res[k]["test"]), bt(res[k]["all"]), f"{res[k]['all']['sr10']:.2f}",
@@ -187,12 +265,27 @@ def portfolio(df: pd.DataFrame) -> dict:
     # figure: the five specifications, validation next to test
     fig, ax = plt.subplots(figsize=(6.3, 2.5))
     x = np.arange(len(steps))
-    for off, p, col, lab in [(-0.19, "val", GREY, "2020-01 to 2024-03"), (0.19, "test", BLUE, "2024-04 to 2026-11")]:
+    for off, p, col, lab in [
+        (-0.19, "val", GREY, "2020-01 to 2024-03"),
+        (0.19, "test", BLUE, "2024-04 to 2026-11"),
+    ]:
         v = [res[k][p]["gross"] for k, *_ in steps]
         ax.bar(x + off, v, 0.34, color=col, label=lab)
         for xi, vi in zip(x + off, v, strict=True):
             ax.text(xi, vi + 2, f"{vi:.0f}", ha="center", va="bottom", fontsize=7.5, color=INK)
-    ax.set_xticks(x, ["0  as first\nreported", "1  raw\nreturns", "2  trailing\nscaling", "3  strict\ntranscript clock", "4  legs matched\non timing"])
+    ax.set_xticks(
+        x,
+        [
+            tr(v)
+            for v in (
+                "0  as first\nreported",
+                "1  raw\nreturns",
+                "2  trailing\nscaling",
+                "3  strict\ntranscript clock",
+                "4  legs matched\non timing",
+            )
+        ],
+    )
     ax.set_ylabel("long-short return, bps per day")
     ax.set_ylim(0, 122)
     ax.grid(axis="x", visible=False)
@@ -207,11 +300,27 @@ def portfolio(df: pd.DataFrame) -> dict:
     ax.plot(b.index, b.values, color=BLUE, lw=1.6)
     ax.axvline(TEST, color="#c7c7cc", lw=0.8)
     ax.text(TEST, ax.get_ylim()[1] * 0.97, "  test period", fontsize=7.5, color=GREY, va="top")
-    ax.text(a.index[-1], a.values[-1], "  entry 15 min\n  after the call", color=GREY, va="center", fontsize=7.5)
-    ax.text(b.index[-1], b.values[-1], "  entry once the scored\n  transcript exists", color=BLUE, va="center", fontsize=7.5)
+    ax.text(
+        a.index[-1],
+        a.values[-1],
+        "  entry 15 min\n  after the call",
+        color=GREY,
+        va="center",
+        fontsize=7.5,
+    )
+    ax.text(
+        b.index[-1],
+        b.values[-1],
+        "  entry once the scored\n  transcript exists",
+        color=BLUE,
+        va="center",
+        fontsize=7.5,
+    )
     ax.set_ylabel("cumulative long-short return, %")
     ax.set_xlim(a.index[0], a.index[-1] + pd.Timedelta(days=620))
-    ax.set_xticks([pd.Timestamp(f"{y}-01-01") for y in range(2021, 2027)], [str(y) for y in range(2021, 2027)])
+    ax.set_xticks(
+        [pd.Timestamp(f"{y}-01-01") for y in range(2021, 2027)], [str(y) for y in range(2021, 2027)]
+    )
     ax.grid(axis="x", visible=False)
     save(fig, "cumulative")
     NUM["cum_end"] = {"loose": float(a.iloc[-1]), "strict": float(b.iloc[-1])}
@@ -222,11 +331,18 @@ def portfolio(df: pd.DataFrame) -> dict:
     prelim_before = (x["first_prelim_utc"] <= x["ts_A"]).groupby(x["timing"]).mean()
     hold = ((x["ts_E"] - x["ts_A"]).dt.total_seconds() / 3600).groupby(x["timing"]).median()
     lag = ((x["ts_Af"] - x["ts_A"]).dt.total_seconds() / 3600).groupby(x["timing"]).median()
-    names = {"before_open": "Before the open", "intraday": "During the session", "after_close": "After the close"}
+    names = {
+        "before_open": "Before the open",
+        "intraday": "During the session",
+        "after_close": "After the close",
+    }
     rows, tm_res = [], {}
     for tm, lab in names.items():
         m = periods["all"] & (df["timing"] == tm)
-        la, st = stats(daily_ls(df, m, pr, "r_A", min_calls=1)), stats(daily_ls(df, m, pr, "r_Af", min_calls=1))
+        la, st = (
+            stats(daily_ls(df, m, pr, "r_A", min_calls=1)),
+            stats(daily_ls(df, m, pr, "r_Af", min_calls=1)),
+        )
         tm_res[tm] = {"loose": la, "strict": st, "final_before": float(final_before[tm]), "prelim_before": float(prelim_before[tm]),
                       "hold_h": float(hold[tm]), "lag_h": float(lag[tm]), "calls": int((df["timing"] == tm).sum())}  # fmt: skip
         rows.append([lab, f"{tm_res[tm]['calls']:,}", f"{100 * prelim_before[tm]:.0f}\\%", f"{100 * final_before[tm]:.1f}\\%",
@@ -234,14 +350,31 @@ def portfolio(df: pd.DataFrame) -> dict:
     NUM["timing"] = tm_res
     NUM["final_before_all"] = float((x["first_final_utc"] <= x["ts_A"]).mean())
     NUM["prelim_before_all"] = float((x["first_prelim_utc"] <= x["ts_A"]).mean())
-    table("timing", ["Call timing", "Calls", "Prelim.", "Final", "Lag (h)", "Hold (h)", "Entry $+15$ min", "Strict entry", "Break-even"], rows, "lrrrrrrrr")
+    table(
+        "timing",
+        [
+            "Call timing",
+            "Calls",
+            "Prelim.",
+            "Final",
+            "Lag (h)",
+            "Hold (h)",
+            "Entry $+15$ min",
+            "Strict entry",
+            "Break-even",
+        ],
+        rows,
+        "lrrrrrrrr",
+    )
 
     # by year
     rows = []
     for y in range(2020, 2027):
         m = df["call_date"].dt.year == y
         la, st = daily_ls(df, m, pr, "r_A"), daily_ls(df, m, pr, "r_Af")
-        rows.append([y, len(st), f"{la.mean():.0f} ({tstat(la):.1f})", f"{st.mean():.0f} ({tstat(st):.1f})"])
+        rows.append(
+            [y, len(st), f"{la.mean():.0f} ({tstat(la):.1f})", f"{st.mean():.0f} ({tstat(st):.1f})"]
+        )
     NUM["years_strict_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
     table("years", ["Year", "Days", "Entry $+15$ min", "Strict entry"], rows, "rrrr")
     return periods
@@ -256,7 +389,9 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
     c["wait"] = c["r_A"] - c["r_Af"]
     mm = pd.Series(True, index=c.index)
     parts = {k: daily_ls(c, mm, pr[c.index], k) for k in ["r_A", "wait", "r_Af"]}
-    NUM["pieces"] = {k: {"bps": float(v.mean()), "t": tstat(v), "days": len(v)} for k, v in parts.items()}
+    NUM["pieces"] = {
+        k: {"bps": float(v.mean()), "t": tstat(v), "days": len(v)} for k, v in parts.items()
+    }
 
     # (b) legs against the same-day average of all calls
     rows = []
@@ -264,7 +399,13 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
         x = df[m & df[ret].notna()].copy()
         x["x"] = x[ret] - x.groupby("day1")[ret].transform("mean")
         g = x[pr[x.index] != 0].assign(pos=pr).groupby(["day1", "pos"])["x"].mean().unstack() * 100
-        rows.append([lab, f"{g[1.0].mean():+.1f} ({tstat(g[1.0].dropna()):.1f})", f"{g[-1.0].mean():+.1f} ({tstat(g[-1.0].dropna()):.1f})"])
+        rows.append(
+            [
+                lab,
+                f"{g[1.0].mean():+.1f} ({tstat(g[1.0].dropna()):.1f})",
+                f"{g[-1.0].mean():+.1f} ({tstat(g[-1.0].dropna()):.1f})",
+            ]
+        )
         NUM[f"legs_{ret}"] = {"long": float(g[1.0].mean()), "short": float(g[-1.0].mean()),
                               "t_long": tstat(g[1.0].dropna()), "t_short": tstat(g[-1.0].dropna())}  # fmt: skip
     table("legs", ["Clock", "Long leg", "Short leg"], rows, "lrr")
@@ -278,8 +419,21 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
         p2 = trailing_positions(df, "_loo")
         rows.append([lab.capitalize(), bt(stats(daily_ls(df, m, p1, "r_A"))), bt(stats(daily_ls(df, m, p1, "r_Af"))),
                      bt(stats(daily_ls(df, m, p2, "r_Af")))])  # fmt: skip
-    rows += ["mid", ["Average of the three", bt(stats(daily_ls(df, m, pr, "r_A"))), bt(stats(daily_ls(df, m, pr, "r_Af"))), "--"]]
-    table("groups", ["Signal built from", "Entry $+15$ min", "Strict entry", "Strict, without this group"], rows, "lrrr")
+    rows += [
+        "mid",
+        [
+            "Average of the three",
+            bt(stats(daily_ls(df, m, pr, "r_A"))),
+            bt(stats(daily_ls(df, m, pr, "r_Af"))),
+            "--",
+        ],
+    ]
+    table(
+        "groups",
+        ["Signal built from", "Entry $+15$ min", "Strict entry", "Strict, without this group"],
+        rows,
+        "lrrr",
+    )
     zs = ["z_" + k for k in GROUPS.values()]
     b, t, n = fe_ols(df[m], "r_Af", zs)
     NUM["joint_groups"] = {k: [float(b[k]), float(t[k])] for k in zs} | {"n": n}
@@ -290,17 +444,40 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
     bucket[df["sig"].isna() | qs[0].isna()] = np.nan
     fig, ax = plt.subplots(figsize=(6.3, 2.4))
     out = {}
-    for off, ret, col, lab in [(-0.19, "r_A", GREY, "entry 15 min after the call"), (0.19, "r_Af", BLUE, "entry once the scored transcript exists")]:
+    for off, ret, col, lab in [
+        (-0.19, "r_A", GREY, "entry 15 min after the call"),
+        (0.19, "r_Af", BLUE, "entry once the scored transcript exists"),
+    ]:
         x = df[m & df[ret].notna()].copy()
         x = x[x.groupby("day1")[ret].transform("count") >= 5]
         x["x"] = (x[ret] - x.groupby("day1")[ret].transform("mean")) * 100
         g = x.assign(b=bucket).dropna(subset=["b"]).groupby(["day1", "b"])["x"].mean().unstack()
         mean, se = g.mean(), g.std(ddof=1) / np.sqrt(g.count())
-        ax.bar(np.arange(1, 6) + off, mean.values, 0.34, color=col, label=lab, yerr=se.values, error_kw={"lw": 0.8, "ecolor": INK, "capsize": 1.5})
+        ax.bar(
+            np.arange(1, 6) + off,
+            mean.values,
+            0.34,
+            color=col,
+            label=lab,
+            yerr=se.values,
+            error_kw={"lw": 0.8, "ecolor": INK, "capsize": 1.5},
+        )
         out[ret] = {"mean": [float(v) for v in mean.values], "se": [float(v) for v in se.values]}
     NUM["quintiles"] = out
     ax.axhline(0, color=INK, lw=0.6)
-    ax.set_xticks(range(1, 6), ["1\nmost negative\ntone change", "2", "3", "4", "5\nmost positive\ntone change"])
+    ax.set_xticks(
+        range(1, 6),
+        [
+            tr(v)
+            for v in (
+                "1\nmost negative\ntone change",
+                "2",
+                "3",
+                "4",
+                "5\nmost positive\ntone change",
+            )
+        ],
+    )
     ax.set_ylabel("post-call return minus the\nsame-day average, bps")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper left", fontsize=7.5)
@@ -308,27 +485,50 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
 
     # (e) is it the reaction so far in disguise? spread within terciles of the pre-entry reaction and of SUE
     rows = []
-    for var, lab in [("pre_A", "Reaction before entry"), ("sue_std", "Earnings surprise (to 2025)")]:
-        terc = df.groupby("q")[var].transform(lambda s: pd.qcut(s.rank(method="first"), 3, labels=False) if s.notna().sum() >= 30 else np.nan)
+    for var, lab in [
+        ("pre_A", "Reaction before entry"),
+        ("sue_std", "Earnings surprise (to 2025)"),
+    ]:
+        terc = df.groupby("q")[var].transform(
+            lambda s: (
+                pd.qcut(s.rank(method="first"), 3, labels=False)
+                if s.notna().sum() >= 30
+                else np.nan
+            )
+        )
         cells = []
         for k in (0, 1, 2):
             ls = daily_ls(df, m & (terc == k), pr, "r_Af", min_calls=1)
             cells.append(f"{ls.mean():.0f} ({tstat(ls):.1f})")
         rows.append([lab, *cells])
-    table("double_sort", ["Sorted first on", "Low third", "Middle third", "High third"], rows, "lrrr")
+    table(
+        "double_sort", ["Sorted first on", "Low third", "Middle third", "High third"], rows, "lrrr"
+    )
     # how much of the signal do numbers and the reaction explain?
     d = df[m].dropna(subset=["sig", "pre_A", "sue_std", "tone_prep"]).copy()
     for k in ["pre_A", "sue_std", "tone_prep"]:
-        d[k + "_z"] = d.groupby("q")[k].transform(lambda s: (winsor(s) - winsor(s).mean()) / winsor(s).std(ddof=0))
+        d[k + "_z"] = d.groupby("q")[k].transform(
+            lambda s: (winsor(s) - winsor(s).mean()) / winsor(s).std(ddof=0)
+        )
     xm = np.column_stack([np.ones(len(d)), d[["pre_A_z", "sue_std_z"]].to_numpy()])
     beta = np.linalg.lstsq(xm, d["sig"].to_numpy(), rcond=None)[0]
     resid = d["sig"].to_numpy() - xm @ beta
     NUM["signal_r2_numbers"] = float(1 - resid.var() / d["sig"].var(ddof=0))
-    NUM["signal_corr"] = {k: float(d["sig"].corr(d[k], method="spearman")) for k in ["pre_A", "sue_std", "tone_prep"]}
+    NUM["signal_corr"] = {
+        k: float(d["sig"].corr(d[k], method="spearman")) for k in ["pre_A", "sue_std", "tone_prep"]
+    }
     d["sig_resid"] = resid
-    b, t, n = fe_ols(d.assign(s=(d["sig"] - d["sig"].mean()) / d["sig"].std(), r=resid / resid.std()), "r_Af", ["r"])
+    b, t, n = fe_ols(
+        d.assign(s=(d["sig"] - d["sig"].mean()) / d["sig"].std(), r=resid / resid.std()),
+        "r_Af",
+        ["r"],
+    )
     b0, t0, _ = fe_ols(d.assign(s=(d["sig"] - d["sig"].mean()) / d["sig"].std()), "r_Af", ["s"])
-    NUM["resid_slope"] = {"raw": [float(b0.iloc[0]), float(t0.iloc[0])], "resid": [float(b.iloc[0]), float(t.iloc[0])], "n": n}
+    NUM["resid_slope"] = {
+        "raw": [float(b0.iloc[0]), float(t0.iloc[0])],
+        "resid": [float(b.iloc[0]), float(t.iloc[0])],
+        "n": n,
+    }
 
     # (f) reasons per position: the last exit day with at least three positions on each side
     x = df[(pr != 0) & df["r_Af"].notna()]
@@ -360,14 +560,44 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     NUM["agree"] = {"finbert_qwen": float(corr.loc["tone_prn", "qwen_net"]), "finbert_lm": float(corr.loc["tone_prn", "lm_tone"]),
                     "qwen_lm": float(corr.loc["qwen_net", "lm_tone"]), "quotes_qwen": float(corr.loc["tone_prq", "qwen_net"]),
                     "qwen_beat_sue": float(corr.loc["llm_p_beat", "sue_std"]), "finbert_sue": float(corr.loc["tone_prn", "sue_std"])}  # fmt: skip
-    short = ["FinBERT\nnarrative", "FinBERT\nquotes", "Dictionary\ntone", "Qwen\ngood - neg.", "Qwen\nP(beat)", "Qwen\nguidance", "SUE"]
+    short = [
+        "FinBERT\nnarrative",
+        "FinBERT\nquotes",
+        "Dictionary\ntone",
+        "Qwen\ngood - neg.",
+        "Qwen\nP(beat)",
+        "Qwen\nguidance",
+        "SUE",
+    ]
     fig, ax = plt.subplots(figsize=(4.9, 3.9))
-    im = ax.imshow(corr.values, cmap=matplotlib.colors.LinearSegmentedColormap.from_list("b", ["#ffffff", "#cce3fd", "#519ced", "#0e3d7e"]), vmin=0, vmax=1)
+    im = ax.imshow(
+        corr.values,
+        cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
+            "b", ["#ffffff", "#cce3fd", "#519ced", "#0e3d7e"]
+        ),
+        vmin=0,
+        vmax=1,
+    )
     for i in range(len(s)):
         for j in range(len(s)):
-            ax.text(j, i, f"{corr.values[i, j]:.2f}", ha="center", va="center", fontsize=7.5, color="white" if corr.values[i, j] > 0.6 else INK)
-    ax.set_xticks(range(len(s)), [x.replace("\n", " ") for x in short], fontsize=7, rotation=35, ha="right", rotation_mode="anchor")
-    ax.set_yticks(range(len(s)), [x.replace("\n", " ") for x in short], fontsize=7)
+            ax.text(
+                j,
+                i,
+                f"{corr.values[i, j]:.2f}",
+                ha="center",
+                va="center",
+                fontsize=7.5,
+                color="white" if corr.values[i, j] > 0.6 else INK,
+            )
+    ax.set_xticks(
+        range(len(s)),
+        [tr(x.replace("\n", " ")) for x in short],
+        fontsize=7,
+        rotation=35,
+        ha="right",
+        rotation_mode="anchor",
+    )
+    ax.set_yticks(range(len(s)), [tr(x.replace("\n", " ")) for x in short], fontsize=7)
     ax.grid(visible=False)
     for sp in ax.spines.values():
         sp.set_visible(False)
@@ -390,17 +620,37 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
         if lab.startswith("Qwen, guidance"):
             rows.append("mid")
     NUM["readers"] = out
-    table("readers", ["Score", "Release reaction $d^{LS}$", "After the call $r^{A}$", "Release reaction $d^{LS}$", "After the call $r^{A}$"], rows, "lrrrr",
-          pre="& \\multicolumn{2}{c}{All events, 2018--2025} & \\multicolumn{2}{c}{Test period, April 2024 on} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}")
-    b, t, n = fe_ols(c, "r_A", ["qwen_net_z", "tone_prq_z", "tone_prep_z", "d_tone_prep_z", "sue_std_z", "pre_A_z"])
+    table(
+        "readers",
+        [
+            "Score",
+            "Release reaction $d^{LS}$",
+            "After the call $r^{A}$",
+            "Release reaction $d^{LS}$",
+            "After the call $r^{A}$",
+        ],
+        rows,
+        "lrrrr",
+        pre="& \\multicolumn{2}{c}{All events, 2018--2025} & \\multicolumn{2}{c}{Test period, April 2024 on} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
+    )
+    b, t, n = fe_ols(
+        c,
+        "r_A",
+        ["qwen_net_z", "tone_prq_z", "tone_prep_z", "d_tone_prep_z", "sue_std_z", "pre_A_z"],
+    )
     NUM["press_vs_call"] = {k: [float(b[k]), float(t[k])] for k in b.index} | {"n": n}
-    b, t, n = fe_ols(c[c["call_date"] >= TEST], "r_A", ["qwen_net_z", "tone_prq_z", "tone_prep_z", "d_tone_prep_z", "sue_std_z", "pre_A_z"])
+    b, t, n = fe_ols(
+        c[c["call_date"] >= TEST],
+        "r_A",
+        ["qwen_net_z", "tone_prq_z", "tone_prep_z", "d_tone_prep_z", "sue_std_z", "pre_A_z"],
+    )
     NUM["press_vs_call_test"] = {k: [float(b[k]), float(t[k])] for k in b.index} | {"n": n}
 
 
 # ---------------------------------------------------------------------------------- first write-up
 def first_writeup(handoff: Path) -> None:
     """Sanket's association tables (results/assoc_*.csv), reformatted; no number is recomputed here."""
+
     def cell(v):
         if not isinstance(v, str):
             return "" if pd.isna(v) else str(v)
@@ -414,24 +664,69 @@ def first_writeup(handoff: Path) -> None:
              "gap_prep_minus_press": "Call minus press-release tone"}  # fmt: skip
     rows = []
     for k, lab in names.items():
-        rows.append([lab, *[cell(loc.loc[k, c]) for c in ["d_LS", "d_SA", "r_A", "car_5", "car_20"]]])
+        rows.append(
+            [lab, *[cell(loc.loc[k, c]) for c in ["d_LS", "d_SA", "r_A", "car_5", "car_20"]]]
+        )
         if k in ("sue_std", "tone_prq", "tone_q", "d_tone_q"):
             rows.append("mid")
-    table("localisation", ["Score", "$d^{LS}$: release to call start", "$d^{SA}$: during call", "$r^{A}$: after call", "$+5$ days", "$+20$ days"], rows, "lrrrrr")
-    NUM["localisation"] = {k: {c: loc.loc[k, c] for c in ["d_LS", "d_SA", "r_A", "car_5", "car_20"]} | {"n": int(loc.loc[k, "n"])} for k in names}
+    table(
+        "localisation",
+        [
+            "Score",
+            "$d^{LS}$: release to call start",
+            "$d^{SA}$: during call",
+            "$r^{A}$: after call",
+            "$+5$ days",
+            "$+20$ days",
+        ],
+        rows,
+        "lrrrrr",
+    )
+    NUM["localisation"] = {
+        k: {c: loc.loc[k, c] for c in ["d_LS", "d_SA", "r_A", "car_5", "car_20"]}
+        | {"n": int(loc.loc[k, "n"])}
+        for k in names
+    }
     lad = pd.read_csv(handoff / "results" / "assoc_ladder.csv")
     lad = lad[lad["target"] == "r_A"]
-    labs = ["M1: numbers, reaction, controls", "M2: + press-release tone", "M3: + call tone", "M4: + change in call tone"]
+    labs = [
+        "M1: numbers, reaction, controls",
+        "M2: + press-release tone",
+        "M3: + call tone",
+        "M4: + change in call tone",
+    ]
     rows = [[lab, f"{r['within_R2_%']:.2f}", *[cell(r[c]) for c in ["tone_prn", "tone_prq", "tone_prep", "d_tone_prep", "d_tone_ans", "d_tone_q"]]]
             for lab, (_, r) in zip(labs, lad.iterrows(), strict=True)]  # fmt: skip
     NUM["ladder_n"] = int(lad["n"].iloc[0])
-    table("ladder", ["Model", "$R^2$ (\\%)", "Press narrative", "Press quotes", "Prepared tone", "$\\Delta$ prepared", "$\\Delta$ answers", "$\\Delta$ questions"], rows, "lrrrrrrr")
+    table(
+        "ladder",
+        [
+            "Model",
+            "$R^2$ (\\%)",
+            "Press narrative",
+            "Press quotes",
+            "Prepared tone",
+            "$\\Delta$ prepared",
+            "$\\Delta$ answers",
+            "$\\Delta$ questions",
+        ],
+        rows,
+        "lrrrrrrr",
+    )
     rob = pd.read_csv(handoff / "results" / "assoc_robustness.csv").set_index("sample")
     keep = {"all, r_A": "All events", "strict clock (after final transcript), r_Af": "Strict clock: entry after the final transcript",
             "press filed before entry only, r_A": "Press release filed before entry", "2020+, r_A": "2020 onward",
             "test period >= 2024-04, r_A": "April 2024 onward", "pre-open calls, r_A": "Calls before the open",
             "after-close calls, r_A": "Calls after the close"}  # fmt: skip
-    table("robust", ["Sample", "Events", "$\\Delta$ prepared-remarks tone"], [[lab, f"{int(rob.loc[k, 'n']):,}", cell(rob.loc[k, "d_tone_prep"])] for k, lab in keep.items()], "lrr")
+    table(
+        "robust",
+        ["Sample", "Events", "$\\Delta$ prepared-remarks tone"],
+        [
+            [lab, f"{int(rob.loc[k, 'n']):,}", cell(rob.loc[k, "d_tone_prep"])]
+            for k, lab in keep.items()
+        ],
+        "lrr",
+    )
 
 
 # ---------------------------------------------------------------------------------- part 4
@@ -439,11 +734,21 @@ def release_study(run: Path) -> None:
     r = json.loads((run / "ablation.json").read_text())
     d = pd.DataFrame([{"block": b["block"], **x} for b in r["blocks"] for x in b["decay"]])
     order = [b["block"] for b in r["blocks"]]
-    sh = d[d["variant"] == "short_only_hedged"].pivot(index="delay_min", columns="block", values="gross_bps")[order]
-    ns = d[d["variant"] == "short_only_hedged"].pivot(index="delay_min", columns="block", values="n_trades")[order]
-    ls = d[d["variant"] == "long_short_hedged"].pivot(index="delay_min", columns="block", values="gross_bps")[order]
-    nl = d[d["variant"] == "long_short_hedged"].pivot(index="delay_min", columns="block", values="n_trades")[order]
-    lg = ((ls * nl) - (sh * ns)) / (nl - ns)  # the long leg, implied by the two variants sharing their shorts
+    sh = d[d["variant"] == "short_only_hedged"].pivot(
+        index="delay_min", columns="block", values="gross_bps"
+    )[order]
+    ns = d[d["variant"] == "short_only_hedged"].pivot(
+        index="delay_min", columns="block", values="n_trades"
+    )[order]
+    ls = d[d["variant"] == "long_short_hedged"].pivot(
+        index="delay_min", columns="block", values="gross_bps"
+    )[order]
+    nl = d[d["variant"] == "long_short_hedged"].pivot(
+        index="delay_min", columns="block", values="n_trades"
+    )[order]
+    lg = ((ls * nl) - (sh * ns)) / (
+        nl - ns
+    )  # the long leg, implied by the two variants sharing their shorts
     lg = lg.drop(columns=order[0])
     NUM["release"] = {"short_mean": {k: float(v) for k, v in sh.mean().items()}, "long_mean": {k: float(v) for k, v in lg.mean().items()},
                       "long_min": float(lg.min().min()), "long_max": float(lg.max().max()), "long_cells": int(lg.size), "long_neg": int((lg < 0).sum().sum())}  # fmt: skip
@@ -452,15 +757,42 @@ def release_study(run: Path) -> None:
     fig, ax = plt.subplots(figsize=(6.3, 2.7))
     for i, k in enumerate(order):
         ax.plot([i - 0.12] * 2, [sh[k].min(), sh[k].max()], color=BLUE, lw=1.2, alpha=0.45)
-        ax.plot(i - 0.12, sh[k].mean(), "o", color=BLUE, ms=6, mec="white", mew=1.2, label="shorts" if i == 0 else None)
-        ax.text(i - 0.12, sh[k].max() + 5, f"{sh[k].mean():+.0f}", ha="center", va="bottom", fontsize=7.5)
+        ax.plot(
+            i - 0.12,
+            sh[k].mean(),
+            "o",
+            color=BLUE,
+            ms=6,
+            mec="white",
+            mew=1.2,
+            label="shorts" if i == 0 else None,
+        )
+        ax.text(
+            i - 0.12,
+            sh[k].max() + 5,
+            f"{sh[k].mean():+.0f}",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+        )
         if k in lg:
             ax.plot([i + 0.12] * 2, [lg[k].min(), lg[k].max()], color=ORANGE, lw=1.2, alpha=0.45)
-            ax.plot(i + 0.12, lg[k].mean(), "s", color=ORANGE, ms=5.5, mec="white", mew=1.2, label="longs (implied)" if i == 1 else None)
-            ax.text(i + 0.2, lg[k].mean(), f"{lg[k].mean():+.0f}", ha="left", va="center", fontsize=7.5)
+            ax.plot(
+                i + 0.12,
+                lg[k].mean(),
+                "s",
+                color=ORANGE,
+                ms=5.5,
+                mec="white",
+                mew=1.2,
+                label="longs (implied)" if i == 1 else None,
+            )
+            ax.text(
+                i + 0.2, lg[k].mean(), f"{lg[k].mean():+.0f}", ha="left", va="center", fontsize=7.5
+            )
     ax.axhline(0, color=INK, lw=0.6)
     ax.set_ylim(top=62)
-    ax.set_xticks(range(len(order)), [names.get(k, k) for k in order])
+    ax.set_xticks(range(len(order)), [tr(names.get(k, k)) for k in order])
     ax.set_ylabel("return per trade at bid/ask, bps")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="lower left", fontsize=7.5)
@@ -468,8 +800,19 @@ def release_study(run: Path) -> None:
 
 
 def main() -> None:
-    handoff = Path(sys.argv[1])
-    qdir = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parent / "results" / "data"
+    global LANG, TAB, FIG
+    args = [a for a in sys.argv[1:] if not a.startswith("--") and a != "zh"]
+    if "--lang" in sys.argv and sys.argv[sys.argv.index("--lang") + 1] == "zh":
+        LANG, TAB, FIG = "zh", HERE / "tables_zh", HERE / "figures_zh"
+        plt.rcParams["font.family"] = [
+            "Noto Sans CJK SC",
+            "Noto Sans CJK JP",
+            "PingFang SC",
+            "DejaVu Sans",
+        ]
+        plt.rcParams["axes.unicode_minus"] = False
+    handoff = Path(args[0])
+    qdir = Path(args[1]) if len(args) > 1 else HERE.parent / "results" / "data"
     TAB.mkdir(exist_ok=True)
     FIG.mkdir(exist_ok=True)
     df = pd.read_parquet(handoff / "data" / "event_panel.parquet")
@@ -479,15 +822,19 @@ def main() -> None:
                     "first": str(df["call_date"].min().date()), "last": str(df["call_date"].max().date()),
                     "sd": {k: float(df[k].std()) for k in ["d_LS", "d_SA", "r_A", "r_Af"]}}  # fmt: skip
     periods = portfolio(df)
-    NUM["positions"] = {"all": int((df.loc[periods["all"], "pos"] != 0).sum()), "test": int((df.loc[periods["test"], "pos"] != 0).sum())}
+    NUM["positions"] = {
+        "all": int((df.loc[periods["all"], "pos"] != 0).sum()),
+        "test": int((df.loc[periods["test"], "pos"] != 0).sum()),
+    }
     explain(df, periods)
     readers(df, qdir)
     first_writeup(handoff)
     runs = sorted((HERE.parent / "results" / "runs").glob("wrds_earnings_baseline_*"))
     if runs:
         release_study(runs[-1])
-    (HERE / "numbers.json").write_text(json.dumps(NUM, indent=1, default=float))
-    print(json.dumps(NUM, indent=1, default=float))
+    if LANG == "en":
+        (HERE / "numbers.json").write_text(json.dumps(NUM, indent=1, default=float))
+    print(f"wrote {TAB.name}/ and {FIG.name}/")
 
 
 if __name__ == "__main__":

@@ -16,8 +16,19 @@ profit it adds over the simpler one below it.
 Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
 events, test period 2024-04 to 2026-08). Study 3 has no real-data result yet.
 
-**Report (draft):** [`report/report.pdf`](report/report.pdf). Source `report/report.tex`; every table and figure is
-written by `report/build_report.py` from the research panel (licensed data, not in git).
+**Report (draft):** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
+[`report/report.html`](report/report.html) (download and open; GitHub shows the source of an HTML file, not the page).
+Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report_zh.html`](report/report_zh.html).
+
+| To rebuild | Command | Needs |
+|---|---|---|
+| Tables, figures, `numbers.json` | `python report/build_report.py <handoff folder>` (add `--lang zh` for the Chinese labels) | the research panel (licensed data, not in git); `pip install -e ".[report]"` |
+| `report.pdf` | `cd report && latexmk -pdf report.tex` | LaTeX |
+| `report_zh.pdf` | `cd report && latexmk -xelatex report_zh.tex` | XeLaTeX and the font Noto Serif CJK SC |
+| `report.html`, `report_zh.html` | `python report/build_html.py report/report.tex` (or `report_zh.tex`) | pandoc 3, poppler (`pdftocairo`), LaTeX |
+
+The numbers are computed once, in `build_report.py`; the two languages and the two formats share them. When the
+English text changes, change `report_zh.tex` in the same commit.
 
 **Open items**
 
