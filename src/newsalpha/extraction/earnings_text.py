@@ -243,14 +243,35 @@ PROBES = {
 }  # fmt: skip
 
 
+# The same six questions about the prepared remarks of the call (read-llm --calls). Only the
+# probes are asked of a call: the JSON fields describe a press release.
+CALL_SYSTEM = "You are an equity analyst. You read the prepared remarks that management gave on one company's quarterly earnings call."
+CALL_PROBES = {
+    "good": "Are these remarks good news for the company's stock price over the next day?",
+    "beat": "Do the results described look better than investors were likely expecting?",
+    "raise": "Did the company raise its forward guidance compared with its previous guidance?",
+    "lower": "Did the company lower its forward guidance compared with its previous guidance?",
+    "margin": "Did the company's margins improve compared with a year ago?",
+    "negative": "Do the remarks disclose a material negative surprise, such as large charges, "
+    "impairments, an investigation, or weakening demand?",
+}  # fmt: skip
+
+
 class EarningsLLM:
     """The press release goes first and the task after it, so every request about one
-    release shares its prefix and the server's prompt cache reads the release once."""
+    release shares its prefix and the server's prompt cache reads the release once.
+
+    source="call" reads the prepared remarks of an earnings call instead: its own system
+    line and questions, probes only, and "_calls" in the version so nothing is mixed."""
 
     def __init__(self, base_url: str, model: str, prompt_version: str = "earnings_pr_v3",
                  temperature: float = 0.0, max_tokens: int = 200, timeout: int = 300,
-                 fields: bool = True):  # fmt: skip
+                 fields: bool = True, source: str = "release", max_chars: int = 5000):  # fmt: skip
+        if source not in ("release", "call"):
+            raise ValueError(f"source must be 'release' or 'call', not {source!r}")
         self.base_url, self.model = base_url.rstrip("/"), model
+        self.source, self.max_chars = source, max_chars
+        fields = fields and source == "release"
         self.fields = fields  # also generate the EarningsRead JSON (slow: ~60% of the time)
         self.prompt_version = prompt_version
         self.task = (PROMPTS / f"{prompt_version}.md").read_text()
@@ -260,7 +281,7 @@ class EarningsLLM:
     @property
     def version(self) -> str:
         tag = self.prompt_version if self.fields else "probes_v1"
-        return f"{self.model.split('/')[-1]}_{tag}"
+        return f"{self.model.split('/')[-1]}_{tag}" + ("_calls" if self.source == "call" else "")
 
     def _chat(self, release: str, task: str, max_tokens: int, logprobs: bool = False) -> dict:
         payload: dict = {
@@ -268,8 +289,11 @@ class EarningsLLM:
             "temperature": self.temperature,
             "max_tokens": max_tokens,
             "messages": [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": f"PRESS RELEASE:\n{release}\n\nTASK:\n{task}"},
+                {"role": "system", "content": CALL_SYSTEM if self.source == "call" else SYSTEM},
+                {
+                    "role": "user",
+                    "content": f"{'EARNINGS CALL, PREPARED REMARKS' if self.source == 'call' else 'PRESS RELEASE'}:\n{release}\n\nTASK:\n{task}",
+                },
             ],
         }
         if logprobs:
@@ -294,9 +318,10 @@ class EarningsLLM:
 
     def read(self, text: str) -> tuple[EarningsRead, str, float, dict[str, float]]:
         """(parsed answer, raw reply, seconds, P(Yes) per probe). Unparseable -> zeros."""
-        release = prose(text)
+        release = prose(text, max_chars=self.max_chars)
         t0 = time.time()
-        probs = {k: self.p_yes(release, q) for k, q in PROBES.items()}
+        probes = CALL_PROBES if self.source == "call" else PROBES
+        probs = {k: self.p_yes(release, q) for k, q in probes.items()}
         if not self.fields:
             return EarningsRead(), "", time.time() - t0, probs
         content = self._chat(release, self.task, self.max_tokens)["message"]["content"]
@@ -313,13 +338,17 @@ def _hash(text: str) -> str:
 
 
 def run_llm(root: str | Path, llm: EarningsLLM, limit: int | None = None,
-            event_ids: list[str] | None = None, seed: int = 0) -> pd.DataFrame:  # fmt: skip
+            event_ids: list[str] | None = None, seed: int = 0,
+            texts: pd.DataFrame | None = None) -> pd.DataFrame:  # fmt: skip
     """Read every press release (resumable), then write interim/text_llm_<version>.parquet.
 
     Releases are read in a random (seeded) order, so a partial run already covers every
-    year evenly and a preliminary ladder can be run before the reader has finished."""
+    year evenly and a preliminary ladder can be run before the reader has finished.
+    `texts` (event_id, text) replaces the press releases, e.g. call_text.prepared_text."""
     root = Path(root)
-    pr = pd.read_parquet(root / "interim" / "press_releases.parquet")
+    pr = (
+        texts if texts is not None else pd.read_parquet(root / "interim" / "press_releases.parquet")
+    )
     if event_ids is not None:
         pr = pr[pr["event_id"].isin(event_ids)]
     cache = root / "interim" / "llm_cache" / f"{llm.version}.jsonl"

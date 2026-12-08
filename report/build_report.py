@@ -10,7 +10,9 @@ The panel is licensed data and stays outside git; only aggregates are written.
 Part 1  the tone-change long-short portfolio, with one shortcut removed at a time
 Part 2  what the profit is made of (explainability): return pieces, legs, speaker groups, quintiles,
         double sorts on the reaction so far, example positions
-Part 3  FinBERT, the Loughran-McDonald dictionary and Qwen on the same press releases
+Part 3  FinBERT, the Loughran-McDonald dictionary and Qwen on the same press releases, alone and jointly
+Part 3b FinBERT and the dictionary on the same calls (needs data/dictionary_call_counts.parquet in the
+        handoff folder: `newsalpha call-dictionary --turns <interim/turns_clean> --out <that file>`)
 Part 4  the release study (results/runs/.../ablation.json): shorts and longs per rung
 """
 
@@ -76,6 +78,9 @@ ZH = {
     "Press release filed before entry": "入场前新闻稿已报备", "2020 onward": "2020 年起", "April 2024 onward": "2024 年 4 月起",
     "Calls before the open": "盘前电话会", "Calls after the close": "盘后电话会", "All events, 2018--2025": "全部事件，2018--2025",
     "Test period, April 2024 on": "测试期，2024 年 4 月起",
+    "Return piece": "收益分段", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
+    "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
+    "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
     # figures
     "long-short return, bps per day": "多空收益（基点/天）", "0  as first\nreported": "0  初稿\n原样", "1  raw\nreturns": "1  原始\n收益",
     "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\ntranscript clock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
@@ -633,6 +638,43 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
         "lrrrr",
         pre="& \\multicolumn{2}{c}{All events, 2018--2025} & \\multicolumn{2}{c}{Test period, April 2024 on} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
     )
+    # the two readers of the same release in one regression: does either add to the other?
+    F, Q, S = "tone_prn_z", "qwen_net_z", "sue_std_z"
+    specs = [[F], [Q], [F, Q], [F, Q, S]]
+    rows, joint = [], {}
+    for y, ylab in [("d_LS", "Release reaction $d^{LS}$"), ("r_A", "After the call $r^{A}$")]:
+        fits = [fe_ols(c, y, xs) for xs in specs]
+        for i, (x, xlab) in enumerate(
+            [
+                (F, "FinBERT, narrative"),
+                (Q, "Qwen, good minus negative"),
+                (S, "Earnings surprise (SUE)"),
+            ]
+        ):
+            rows.append(
+                [
+                    ylab if i == 0 else "",
+                    xlab,
+                    *[
+                        f"{round(b[x], 2) + 0.0:+.2f} ({round(t[x], 1) + 0.0:.1f})"
+                        if x in b.index
+                        else ""
+                        for b, t, _ in fits
+                    ],
+                ]
+            )
+        rows.append("mid")
+        joint[y] = {
+            "+".join(v[:-2] for v in xs): {v[:-2]: [float(b[v]), float(t[v])] for v in xs}
+            | {"n": n}
+            for xs, (b, t, n) in zip(specs, fits, strict=True)
+        }
+        bt_, tt_, nt_ = fe_ols(c[c["call_date"] >= TEST], y, [F, Q])
+        joint[y]["test"] = {v[:-2]: [float(bt_[v]), float(tt_[v])] for v in [F, Q]} | {"n": nt_}
+    NUM["readers_joint"] = joint
+    table(
+        "readers_joint", ["Return piece", "Score", "(1)", "(2)", "(3)", "(4)"], rows[:-1], "llrrrr"
+    )
     b, t, n = fe_ols(
         c,
         "r_A",
@@ -645,6 +687,114 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
         ["qwen_net_z", "tone_prq_z", "tone_prep_z", "d_tone_prep_z", "sue_std_z", "pre_A_z"],
     )
     NUM["press_vs_call_test"] = {k: [float(b[k]), float(t[k])] for k in b.index} | {"n": n}
+    # two readers of two different texts: FinBERT on the call, Qwen on the press release
+    cross = {"corr": float(c[["d_tone_prep", "qwen_net"]].corr(method="spearman").iloc[0, 1])}
+    for nm, sub in [("all", c), ("test", c[c["call_date"] >= TEST])]:
+        for y in ["r_A", "r_Af"]:
+            b, t, n = fe_ols(sub, y, ["d_tone_prep_z", "qwen_net_z"])
+            cross[f"{y}|{nm}"] = {k[:-2]: [float(b[k]), float(t[k])] for k in b.index} | {"n": n}
+    NUM["call_vs_press"] = cross
+
+
+# ---------------------------------------------------------------------------------- part 3b
+def change_from_previous(df: pd.DataFrame, col: str, days: int = 200) -> pd.Series:
+    """Level minus the level at the firm's previous call, if that call was at most `days` earlier.
+    Reproduces the d_tone_* columns of the panel exactly from its tone_* columns."""
+    d = df.sort_values(["permno", "call_date"])
+    by = d.groupby("permno")
+    return (d[col] - by[col].shift(1)).where(d["call_date"] - by["call_date"].shift(1) <= pd.Timedelta(days=days)).reindex(df.index)  # fmt: skip
+
+
+def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
+    """The dictionary as a second reader of the calls: same groups, same change, same portfolio rule."""
+    f = handoff / "data" / "dictionary_call_counts.parquet"
+    if not f.exists():
+        print(f"no {f.name}: tables/call_readers.tex is left as it is")
+        return
+    from newsalpha.extraction.call_text import dictionary_tone
+
+    g3 = ["prep", "ans", "q"]
+    for g in g3:  # the function must give back the panel's own FinBERT changes before it is trusted
+        mine = change_from_previous(df, f"tone_{g}")
+        assert mine.notna().equals(df[f"d_tone_{g}"].notna()) and np.allclose(
+            mine.dropna(), df[f"d_tone_{g}"].dropna()
+        )
+    d = df.merge(dictionary_tone(pd.read_parquet(f)), on="transcriptid", how="left")
+    d.index = df.index
+    out: dict = {"level_corr": {}, "change_corr": {}}
+    for kind in ["lm", "lmw"]:
+        for g in g3:
+            d[f"d_{kind}_{g}"] = change_from_previous(d, f"{kind}_{g}")
+            d[f"z_d_{kind}_{g}"] = trailing_z(d, f"d_{kind}_{g}")
+        d[f"sig_{kind}"] = d[[f"z_d_{kind}_{g}" for g in g3]].mean(axis=1, skipna=False)
+    for g in g3:
+        out["level_corr"][g] = float(d[[f"tone_{g}", f"lm_{g}"]].corr(method="spearman").iloc[0, 1])
+        out["change_corr"][g] = float(
+            d[[f"d_tone_{g}", f"d_lm_{g}"]].corr(method="spearman").iloc[0, 1]
+        )
+    common = d[["sig", "sig_lm", "sig_lmw"]].notna().all(axis=1)
+    d.loc[~common, ["sig", "sig_lm", "sig_lmw"]] = np.nan
+    out["calls"] = int((common & periods["all"]).sum())
+    out["signal_corr"] = float(d.loc[common, ["sig", "sig_lm"]].corr(method="spearman").iloc[0, 1])
+    r = d[common & periods["all"]].copy()
+    for k in ["sig", "sig_lm", "sig_lmw"]:
+        r[k + "_s"] = (r[k] - r[k].mean()) / r[k].std()
+    reg = {}
+    for y in ["r_A", "r_Af"]:
+        for nm, sub in [("all", r), ("test", r[r["call_date"] >= TEST])]:
+            for xs in [["sig_s"], ["sig_lm_s"], ["sig_lmw_s"], ["sig_s", "sig_lm_s"]]:
+                b, t, n = fe_ols(sub, y, xs)
+                reg[f"{y}|{nm}|{'+'.join(x[:-2] for x in xs)}"] = {
+                    x[:-2]: [float(b[x]), float(t[x])] for x in xs
+                } | {"n": n}
+    out["reg"] = reg
+    pos = {k: trailing_positions(d, k) for k in ["sig", "sig_lm", "sig_lmw"]}
+    pos["agree"] = pd.Series(0.0, index=d.index)
+    pos["agree"][(pos["sig"] == 1) & (pos["sig_lm"] == 1)] = 1.0
+    pos["agree"][(pos["sig"] == -1) & (pos["sig_lm"] == -1)] = -1.0
+    port = {
+        k: {
+            ret: {p: stats(daily_ls(d, m, v, ret)) for p, m in periods.items()}
+            for ret in ["r_A", "r_Af"]
+        }
+        for k, v in pos.items()
+    }
+    out["portfolio"] = port
+    m = common & periods["all"]
+    out["overlap"] = {"long": float(((pos["sig"] == 1) & (pos["sig_lm"] == 1))[m].sum() / (pos["sig"] == 1)[m].sum()),
+                      "short": float(((pos["sig"] == -1) & (pos["sig_lm"] == -1))[m].sum() / (pos["sig"] == -1)[m].sum()),
+                      "opposite": float(((pos["sig"] * pos["sig_lm"]) == -1)[m].sum() / (pos["sig"] != 0)[m].sum())}  # fmt: skip
+    for ret in ["r_A", "r_Af"]:
+        j = pd.concat(
+            [
+                daily_ls(d, periods["all"], pos["sig"], ret),
+                daily_ls(d, periods["all"], pos["sig_lm"], ret),
+            ],
+            axis=1,
+            keys=["f", "l"],
+        ).dropna()
+        out[f"diff_{ret}"] = {
+            "days": len(j),
+            "corr": float(j.corr().iloc[0, 1]),
+            "mean": float((j["l"] - j["f"]).mean()),
+            "t": float(tstat(j["l"] - j["f"])),
+        }
+    NUM["call_readers"] = out
+
+    def cell(key, x):
+        v = reg[key][x]
+        return f"{v[0]:+.2f} ({v[1]:.1f})"
+
+    def port_cells(a: dict) -> list[str]:
+        x = a["r_Af"]
+        return [bt(a["r_A"]["all"]), bt(x["val"]), bt(x["test"]), bt(x["all"]), f"{x['all']['sr10']:.2f}", f"{x['all']['dsr10']:.2f}", f"{x['all']['breakeven']:.0f}"]  # fmt: skip
+
+    rows = [[lab, cell(f"r_Af|all|{k}", k), cell("r_Af|all|sig+sig_lm", k), *port_cells(port[k])]
+            for lab, k in [("FinBERT sentence tone", "sig"), ("Dictionary (LM) tone", "sig_lm")]]  # fmt: skip
+    rows += ["mid", ["Both readers agree", "", "", *port_cells(port["agree"])]]
+    table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
+          rows, "lrrrrrrrrr",
+          pre="& \\multicolumn{2}{c}{Slope on $r^{A_f}$} & Entry $+15$ min & \\multicolumn{6}{c}{Strict entry: bp per day ($t$), then full-period ratios} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(lr){5-10}")  # fmt: skip
 
 
 # ---------------------------------------------------------------------------------- first write-up
@@ -828,6 +978,7 @@ def main() -> None:
     }
     explain(df, periods)
     readers(df, qdir)
+    call_readers(df, handoff, periods)
     first_writeup(handoff)
     runs = sorted((HERE.parent / "results" / "runs").glob("wrds_earnings_baseline_*"))
     if runs:

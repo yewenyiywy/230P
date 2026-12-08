@@ -51,6 +51,8 @@ figure { display: flex; flex-direction: column; }
 figure figcaption { order: -1; }
 figcaption, caption { font-size: 0.86rem; color: var(--ink); text-align: left; line-height: 1.45; margin-bottom: 8px; caption-side: top; }
 .tablewrap { overflow-x: auto; margin: 1.6em 0; }
+table:has(tr > :nth-child(9)) { font-size: 0.7rem; }
+table:has(tr > :nth-child(9)) th, table:has(tr > :nth-child(9)) td { padding: 4px 4px; }
 table { border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; margin: 0 auto; min-width: 60%;
   font-family: -apple-system, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; }
 thead tr:first-child th { border-top: 1.5px solid var(--ink); }

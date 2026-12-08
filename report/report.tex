@@ -58,7 +58,8 @@ predicts the return to the next close. A long-short portfolio on this signal ear
 ($t=4.6$) when entered 15 minutes after the call, but the transcript we scored exists at that moment for only 25\% of
 calls. Entering once it exists leaves 35\bp{} ($t=2.9$), a break-even cost of 18\bp{} per position, and a deflated
 Sharpe ratio of 0.21 at 10\bp. What remains sits in the short leg, in prepared remarks, and in calls held outside
-trading hours, and it is not explained by the surprise or by the market's reaction so far.
+trading hours, and it is not explained by the surprise or by the market's reaction so far. It does not depend on the
+reader: a plain word-count dictionary applied to the same calls gives 39\bp{} ($t=3.5$).
 \end{abstract}
 
 \noindent\textbf{Keywords:} earnings announcements, earnings calls, textual tone, FinBERT, large language models,
@@ -97,6 +98,8 @@ and the same clocks:
 \item A positive but small result for the call (Sections~\ref{sec:assoc}--\ref{sec:clock}): the change in tone
       predicts the post-call return, and we show that 46\% of the paper profit is earned before the scored transcript
       exists.
+\item A check that the result is not one model's reading (Sections~\ref{sec:readers}--\ref{sec:callreaders}): two
+      readers of the same press release and two readers of the same calls, each alone and both in one regression.
 \item An explainability section (Section~\ref{sec:explain}) that takes the remaining profit apart: which piece of
       the return, which leg, which speaker, which firms, and how much a simpler description already captures.
 \end{itemize}
@@ -197,7 +200,7 @@ T_{ig} \;=\; \frac{\#\{\text{positive}\} - \#\{\text{negative}\}}{n_{ig}} \in [-
 
 \textbf{Tone change.} Levels of tone are persistent within a firm and repeat the press release. The variable fixed
 before any result was seen is the change from the firm's previous call $i^{-}$ (at most 200 days earlier):
-\begin{equation}
+\begin{equation}\label{eq:change}
 \Delta T_{ig} \;=\; T_{ig}-T_{i^{-}g}.
 \end{equation}
 
@@ -206,7 +209,10 @@ weights dated 7 March 2024, reads the narrative of each release and answers six 
 guidance raised, guidance lowered, margins up, material negative surprise). The score is the probability of
 ``Yes'' read from the first output token, not a parsed rating: ratings from a model of this size barely varied.
 
-\textbf{Dictionary.} Loughran--McDonald tone and phrase flags for raised, lowered and reaffirmed guidance.
+\textbf{Dictionary.} Loughran--McDonald tone and phrase flags for raised, lowered and reaffirmed guidance. With
+$P$ positive and $N$ negative dictionary words in a text, tone is $(P-N)/(P+N)$. On calls we compute it for the same
+three speaker groups, from the same cleaned text that FinBERT read, and take its change from the previous call as in
+\eqref{eq:change}. This is the baseline reader: it needs no model at all.
 
 \subsection{Association tests}\label{sec:assocmethod}
 
@@ -462,11 +468,67 @@ effects. The language model cannot have seen the test period.}\label{tab:readers
 \input{tables/readers}
 \end{table}
 
+Agreement of 0.54 leaves open whether the two readers measure different things or the same thing with different
+noise. Table~\ref{tab:joint} puts both in one regression. For the release reaction, the language model's slope
+barely moves when FinBERT is added ($+0.81$ to $+0.72$), while FinBERT's falls from $+0.52$ to $+0.20$ and to
+$+0.12$ ($t=1.3$) once the surprise is included. In the test period the joint slopes are $+0.69$ ($t=2.4$) for the
+language model and $+0.29$ ($t=1.3$) for FinBERT. On the same text the two are substitutes, and the language model
+is the one that survives.
+
+\begin{table}[H]
+\caption{Two readers of the same press release in one regression. Slope per standard deviation ($t$), day fixed
+effects, all events 2018--2025. Columns: (1) FinBERT alone, (2) language model alone, (3) both, (4) both and the
+earnings surprise.}\label{tab:joint}
+\footnotesize\centering
+\input{tables/readers_joint}
+\end{table}
+
 \finding{For the release reaction the language model is the stronger reader of the two, comparable to the surprise
-itself, and equally so in the test period, so this is not memory of outcomes. For the post-call return its net
-probability is significant in the full sample ($+0.16$, $t=3.3$) and keeps the same size but not significance in
+itself, and equally so in the test period, so this is not memory of outcomes. Read jointly, FinBERT adds little to
+it. For the post-call return the language model's net probability is significant in the full sample ($+0.16$, $t=3.3$) and keeps the same size but not significance in
 the test period ($+0.14$, $t=1.3$). We treat the second as a lead, not a result: before April 2024 the model may
 have seen the outcomes it is asked about.}
+
+\subsection{A baseline reader of the calls: the dictionary}\label{sec:callreaders}
+
+The call result of Section~\ref{sec:clock} rests on one reader, FinBERT. The natural baseline is the simplest
+reader there is: count Loughran--McDonald words. We score the same cleaned call text, in the same three speaker
+groups, take the same change from the previous call, scale it on the same trailing 90 days and run
+Algorithm~\ref{alg:signal} unchanged. Only the scoring of a sentence differs. The two readers agree moderately:
+the rank correlation of the tone level is 0.67 for prepared remarks, 0.69 for answers and 0.47 for questions; for
+the change it is 0.55, 0.51 and 0.39; for the final signal $s_i$ it is 0.57.
+
+\begin{table}[H]
+\caption{Two readers of the same calls, 2020--2026, on the 13{,}151 calls where both signals exist (so the FinBERT
+row differs slightly from Table~\ref{tab:audit}). Slopes are per standard deviation of the signal, day fixed
+effects. Portfolios follow Algorithm~\ref{alg:signal}. The last row holds only positions on which both readers put
+the call in the same extreme fifth; it was not fixed in advance. Sub-periods split at 1 April 2024.}\label{tab:callreaders}
+\scriptsize\centering\setlength{\tabcolsep}{2.6pt}
+\input{tables/call_readers}
+\end{table}
+
+Three things follow from Table~\ref{tab:callreaders}.
+
+\textbf{The effect is not FinBERT's.} The dictionary signal predicts the strict post-call return on its own
+($+0.10$, $t=3.5$), and its portfolio earns 39\bp{} per day ($t=3.5$) under the strict clock against 34\bp{}
+($t=2.8$) for FinBERT. The two daily return series have a correlation of 0.52, and their difference is 10\bp{}
+($t=0.8$). About half of each reader's positions are also the other's (49\% of longs, 53\% of shorts), and they
+take opposite sides in 3\% of cases.
+
+\textbf{FinBERT is the more precise measurement of the same thing.} In one regression FinBERT keeps its slope
+($+0.15$, $t=4.6$) and the dictionary's falls to $+0.02$ ($t=0.5$). The dictionary carries no information that
+FinBERT lacks; it is a noisier reading of the same change in tone.
+
+\textbf{The dictionary is less stable.} Its strict-clock return is 20\bp{} ($t=1.5$) before April 2024 and 70\bp{}
+($t=3.7$) after; FinBERT's is 34 and 35\bp. A second dictionary definition, net words per word spoken, gives 39\bp{}
+($t=3.6$) over the full period with the same pattern. The intersection of the two readers earns more per day and
+has a higher break-even cost (28\bp), but all of it comes from the later period (19\bp, $t=0.9$, before; 109\bp,
+$t=3.4$, after) and the rule was chosen after seeing the two portfolios.
+
+\finding{A word count with no model finds the same post-call effect as FinBERT, at the same size, under the strict
+clock. The result is therefore a property of the calls and not of one classifier. It also sets the bar for a
+language model: reading the calls with one is worth doing only if it beats 39\bp{} per day and a break-even cost
+of 19\bp, which a dictionary delivers for free. Neither reader reaches a deflated Sharpe ratio of 0.95.}
 
 % ============================================================================================
 \section{Explainability: what the remaining profit is made of}\label{sec:explain}
@@ -587,9 +649,10 @@ stocks were chosen.
 \item \textbf{Inside the classifier.} We explain the signal in terms of its inputs (speaker groups) and outputs
       (returns). We have not attributed a call's tone to individual sentences, although the sentence scores exist;
       that would show whether a few guidance sentences drive the change.
-\item \textbf{Reliability of the measurement.} Section~\ref{sec:readers} shows that two readers of the same press
-      release agree at 0.54. We have one reader of the calls. Until a second model scores the same calls, the
-      tone change is one instrument's reading.
+\item \textbf{Reliability of the measurement.} Two readers of the same press release agree at 0.54
+      (Section~\ref{sec:readers}) and two readers of the same calls at 0.57 (Section~\ref{sec:callreaders}). The
+      calls have now been read by a classifier and by a dictionary, but not by a language model. The command for
+      it exists (\texttt{newsalpha read-llm --calls}); the run has not been made.
 \item \textbf{Why the short leg.} Short-sale constraints, slow reaction to bad news and analyst behaviour are all
       candidates. The splits that would separate them (size, analyst coverage, busy days) have not been run.
 \end{itemize}
@@ -606,7 +669,8 @@ stocks were chosen.
       at entry $A$ for 72\% of calls. Scoring that copy and entering when it appears would give the realistic
       number. It needs the minute bars and the preliminary text.
 \item \textbf{Search.} About 30 combinations were tried in the first call analysis, and this audit added its own
-      (two ways of scaling the signal, three clocks and variants). No configuration reaches a deflated Sharpe
+      (two ways of scaling the signal, three clocks and variants, two dictionary definitions and the intersection of
+      the two readers). The deflated Sharpe ratios in this report still use $N=30$, so they are slightly generous. No configuration reaches a deflated Sharpe
       ratio of 0.95 under the strict clock.
 \item \textbf{The release study has one reader and one run.} The drift-versus-selection split rests on a summary
       table until the run is repeated with per-trade attribution. Whether the drift itself is a property of the
@@ -633,16 +697,18 @@ for the number of things we tried. The honest summary is a real but small delay 
 of the call, concentrated in bad news and in the scripted part of the call.
 
 Three steps would settle what is still open: score the preliminary transcript and enter when it appears; replace
-assumed costs with quotes, starting with calls after the close; and have a second model read the calls so that the
-tone change is a measurement rather than one model's opinion.
+assumed costs with quotes, starting with calls after the close; and have a language model read the calls, now that a
+dictionary has shown the effect does not depend on the reader and has set the number such a model must beat.
 
 \section*{Reproducibility and division of work}
 Code: \texttt{github.com/yewenyiywy/230P} (private). The release study is run by \texttt{newsalpha ablate}; its
-reports are under \texttt{results/}. Every table and figure of the call study is written by
+reports are under \texttt{results/}. The dictionary reading of the calls is
+written by \texttt{newsalpha call-dictionary}. Every table and figure of the call study is written by
 \texttt{report/build\_report.py} from the research panel, which is licensed data (WRDS, Capital IQ, IBES) and is
 not in the repository. L.Q.: the release study, quote data and benchmark ladder. S.P.: the call data, the FinBERT
 scores, the research panel and the first association and portfolio tests. W.Y.: the pipeline architecture, the
-clock and reliability tools, the clock audit, the explainability analysis and the comparison of readers. An AI
+clock and reliability tools, the clock audit, the explainability analysis, the dictionary reading of the calls and
+the comparison of readers. An AI
 assistant (Claude) was used for code, checking and drafting; all numbers are computed by the scripts named above.
 
 \bibliographystyle{plainnat}

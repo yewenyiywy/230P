@@ -50,6 +50,24 @@ def main(argv: list[str] | None = None) -> None:
     rl.add_argument(
         "--panel", default=None, help="only events in this panel parquet (tradable ones)"
     )
+    rl.add_argument(
+        "--calls", default=None, metavar="TURNS_DIR",
+        help="read the prepared remarks of earnings calls (interim/turns_clean) instead of press releases",
+    )  # fmt: skip
+    rl.add_argument(
+        "--years", type=int, nargs="+", default=None, help="with --calls: only these years"
+    )
+    rl.add_argument(
+        "--max-chars", type=int, default=None, help="characters of narrative read per document"
+    )
+    cd = sub.add_parser(
+        "call-dictionary",
+        help="earnings calls: Loughran-McDonald word counts per call and speaker group",
+    )
+    cd.add_argument("--turns", required=True, help="interim/turns_clean (year=YYYY.parquet files)")
+    cd.add_argument(
+        "--out", required=True, help="parquet to write: transcriptid, group, pos, neg, tok, sent"
+    )
     e = sub.add_parser(
         "extract", help="stages 1-4 only: load, clean, align, extract (warms the cache)"
     )
@@ -133,14 +151,26 @@ def main(argv: list[str] | None = None) -> None:
                 f"{cfg.eval.test_start}: the model may have seen the test period"
             )
         llm = EarningsLLM(
-            t.base_url, t.model, t.prompt_version, max_tokens=t.max_tokens, fields=t.fields
-        )
-        ids = None
+            t.base_url, t.model, t.prompt_version, max_tokens=t.max_tokens, fields=t.fields,
+            source="call" if args.calls else "release",
+            max_chars=args.max_chars or (12000 if args.calls else 5000),
+        )  # fmt: skip
+        ids, texts = None, None
         if args.panel:
             ids = pd.read_parquet(args.panel, columns=["event_id"])["event_id"]
             ids = ids.str.rsplit(":", n=1).str[0].unique().tolist()
-        out = run_llm(cfg.data.root, llm, limit=args.limit, event_ids=ids)
+        if args.calls:
+            from newsalpha.extraction.call_text import prepared_text
+
+            texts = prepared_text(args.calls, args.years)
+        out = run_llm(cfg.data.root, llm, limit=args.limit, event_ids=ids, texts=texts)
         print(f"{len(out)} events with LLM features -> interim/text_llm_{llm.version}.parquet")
+    elif args.cmd == "call-dictionary":
+        from newsalpha.extraction.call_text import dictionary_counts
+
+        out = dictionary_counts(args.turns)
+        out.to_parquet(args.out, index=False)
+        print(f"{out['transcriptid'].nunique()} calls -> {args.out}")
     elif args.cmd == "extract":
         _, _, events, extractions, signals = run_extraction(load_config(args.config))
         print(
