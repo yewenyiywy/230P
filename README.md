@@ -16,6 +16,9 @@ profit it adds over the simpler one below it.
 Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
 events, test period 2024-04 to 2026-08). Study 3 has no real-data result yet.
 
+**Report (draft):** [`report/report.pdf`](report/report.pdf). Source `report/report.tex`; every table and figure is
+written by `report/build_report.py` from the research panel (licensed data, not in git).
+
 **Open items**
 
 0. Rerun the ladder (`newsalpha ablate --config configs/wrds_earnings.yaml`): it now reports
@@ -282,6 +285,7 @@ src/newsalpha/
                          reliability, metrics, report
   distill/               teacher labels -> LoRA student (optional)
 results/                 RESULTS.md, the run's reports and the small text-feature tables
+report/                  report.tex, report.pdf, build_report.py (tables, figures, numbers.json)
 tests/                   look-ahead, calendar, extraction, trading, end-to-end
 docs/ARCHITECTURE.md     data contracts, timing rules, extension points
 docs/EXPLAINABILITY.md   the checks and attributions planned for every result
