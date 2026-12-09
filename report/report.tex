@@ -621,6 +621,34 @@ Each cell has a third of the events, so single cells are noisy.}\label{tab:doubl
 \input{tables/double_sort}
 \end{table}
 
+\subsection{Strong news, weak reaction}
+
+The hypothesis the project started from is that news with a strong direction and a weak immediate price reaction
+drifts afterwards. It was never tested directly above, so we test it here, with the design fixed before the
+numbers were computed. The reaction is everything the price did from the previous close to the strict entry. Calls
+are sorted into thirds of the tone-change signal and, independently, thirds of the reaction, both on trailing
+breakpoints (Table~\ref{tab:underreaction}).
+
+\begin{table}[h]
+\caption{Strict post-call return minus the same-day average of all calls, bp ($t$), by third of the tone-change
+signal and third of the price reaction before entry. 13{,}137 calls, 2020--2026.}\label{tab:underreaction}
+\small\centering
+\input{tables/underreaction}
+\end{table}
+
+The hypothesis holds on one side only. After the most positive tone changes the drift is largest when the price
+had reacted least ($+26$\bp, $t=3.1$) and falls to $+7$\bp{} when it had reacted most, as predicted. After the most
+negative tone changes there is no such order: the largest fall follows a middling reaction ($-29$\bp, $t=-4.3$).
+In a regression of the strict post-call return on the signal and the reaction, the reaction enters with the
+predicted negative sign but is not significant ($-0.07$, $t=-1.5$), the signal's slope rises slightly ($+0.15$ to
+$+0.17$), and their product adds nothing ($t=-1.6$). A portfolio on the gap, signal minus reaction, earns 41\bp{}
+per day ($t=3.3$) against 35\bp{} for the signal alone; the difference of 13\bp{} on common days has $t=0.9$. Trading
+against the reaction alone earns 9\bp{} ($t=0.7$), so this is not a reversal effect.
+
+\finding{The reaction so far sharpens the signal a little and in the predicted direction, but not by an amount the
+data can distinguish from zero. The tone change predicts the post-call return mostly on its own, not through its
+disagreement with the price.}
+
 \subsection{What each position is betting on}
 
 Because the signal is a plain average, every position has reasons that can be read off a row.

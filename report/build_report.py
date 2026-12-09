@@ -78,7 +78,8 @@ ZH = {
     "Press release filed before entry": "入场前新闻稿已报备", "2020 onward": "2020 年起", "April 2024 onward": "2024 年 4 月起",
     "Calls before the open": "盘前电话会", "Calls after the close": "盘后电话会", "All events, 2018--2025": "全部事件，2018--2025",
     "Test period, April 2024 on": "测试期，2024 年 4 月起",
-    "Return piece": "收益分段", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
+    "Return piece": "收益分段", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
+    "Tone change: lowest third": "语气变化：最低三分之一", "Tone change: highest third": "语气变化：最高三分之一", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
     "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
     # figures
@@ -696,6 +697,68 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     NUM["call_vs_press"] = cross
 
 
+# ---------------------------------------------------------------------------------- part 2b
+def underreaction(df: pd.DataFrame, periods: dict) -> None:
+    """The proposal's hypothesis: strong news with a weak price reaction drifts. Fixed before it was run:
+    the reaction is everything the price did before the strict entry; cells are signal third by reaction
+    third on trailing breakpoints; the gap signal is z(signal) - z(reaction)."""
+    d = df.copy()
+    d["pre_f"] = d["r_L"] - d["r_Af"]
+    d["z_pre"], d["z_sig"] = trailing_z(d, "pre_f"), trailing_z(d, "sig")
+    d["gap"] = d["z_sig"] - d["z_pre"]
+    m = periods["all"] & d[["sig", "z_pre", "z_sig", "r_Af"]].notna().all(axis=1)
+    r = d[m].copy()
+    r["x"] = r["z_sig"] * r["z_pre"]
+    out: dict = {
+        "calls": int(m.sum()),
+        "corr": float(r[["z_sig", "z_pre"]].corr(method="spearman").iloc[0, 1]),
+        "reg": {},
+    }
+    for nm, sub in [("all", r), ("test", r[r["call_date"] >= TEST])]:
+        for xs in [["z_sig"], ["z_sig", "z_pre"], ["z_sig", "z_pre", "x"]]:
+            b, t, n = fe_ols(sub, "r_Af", xs)
+            out["reg"][f"{nm}|{'+'.join(xs)}"] = {k: [float(b[k]), float(t[k])] for k in xs} | {
+                "n": n
+            }
+
+    def third(col: str) -> pd.Series:
+        lo = trailing(d, col, lambda x: np.quantile(x, 1 / 3))
+        hi = trailing(d, col, lambda x: np.quantile(x, 2 / 3))
+        return pd.Series(
+            np.where(d[col] <= lo, 0, np.where(d[col] >= hi, 2, 1)), index=d.index
+        ).where(d[col].notna() & lo.notna())
+
+    d["ts"], d["tp"] = third("sig"), third("z_pre")
+    c = d[m & d["ts"].notna() & d["tp"].notna()].copy()
+    c["adj"] = (c["r_Af"] - c.groupby("day1")["r_Af"].transform("mean")) * 100
+    cell = c.groupby(["ts", "tp"])["adj"].agg(["mean", "sem", "size"])
+    out["cells"] = {
+        f"{int(a)}{int(b)}": [float(v["mean"]), float(v["mean"] / v["sem"]), int(v["size"])]
+        for (a, b), v in cell.iterrows()
+    }
+    labs = ["Tone change: lowest third", "Middle third", "Tone change: highest third"]
+    table("underreaction", ["", "Weakest reaction", "Middle", "Strongest reaction"],
+          [[labs[a], *[f"{cell.loc[(a, b), 'mean']:+.0f} ({cell.loc[(a, b), 'mean'] / cell.loc[(a, b), 'sem']:.1f})" for b in range(3)]] for a in range(3)], "lrrr")  # fmt: skip
+    pg, ps = trailing_positions(d, "gap"), trailing_positions(d, "sig")
+    out["gap"] = {p: stats(daily_ls(d, mm, pg, "r_Af")) for p, mm in periods.items()}
+    j = pd.concat(
+        [daily_ls(d, periods["all"], pg, "r_Af"), daily_ls(d, periods["all"], ps, "r_Af")],
+        axis=1,
+        keys=["g", "s"],
+    ).dropna()
+    out["gap_minus_signal"] = {
+        "mean": float((j["g"] - j["s"]).mean()),
+        "t": float(tstat(j["g"] - j["s"])),
+        "days": len(j),
+    }
+    d["neg_pre"] = -d["z_pre"]
+    out["against_reaction"] = {
+        p: stats(daily_ls(d, mm, trailing_positions(d, "neg_pre"), "r_Af"))
+        for p, mm in periods.items()
+    }
+    NUM["underreaction"] = out
+
+
 # ---------------------------------------------------------------------------------- part 3b
 def change_from_previous(df: pd.DataFrame, col: str, days: int = 200) -> pd.Series:
     """Level minus the level at the firm's previous call, if that call was at most `days` earlier.
@@ -977,6 +1040,7 @@ def main() -> None:
         "test": int((df.loc[periods["test"], "pos"] != 0).sum()),
     }
     explain(df, periods)
+    underreaction(df, periods)
     readers(df, qdir)
     call_readers(df, handoff, periods)
     first_writeup(handoff)
