@@ -11,13 +11,40 @@ profit it adds over the simpler one below it.
 |---|---|---|---|---|
 | 1 | Is there a tradable move after an earnings release, from prices and the surprise alone? | none | WRDS: IBES, TAQ quotes, CRSP | **Run** (2026-12-01). Shorts earn what shorting every release earns; longs lose; nothing survives the deflated Sharpe |
 | 2 | Does reading the press release add profit on top of study 1? | 8-K Exhibit 99.1 | + SEC EDGAR | **Run** with a dictionary and one small local LLM: no. Three follow-up runs are configured |
-| 3 | Does the earnings call add profit on top of studies 1-2? | call transcript | Drive: 17,472 calls, FinBERT tone, minute trades | Two pre-checks built (clock card, reliability). Not yet in the backtest |
+| 3 | Does the earnings call add profit on top of studies 1-2? | call transcript | Drive: 17,472 calls, FinBERT tone, minute trades | **Run** as a research panel (Sanket) and audited: the change in call tone predicts the return to the next close; 56 bp per day once entry waits for a first transcript (72 bp and a Sharpe ratio of 1.5 at 10 bp cost in the test period), 35 bp if it waits for the final copy that was scored; deflated Sharpe 0.74 and 0.21. A dictionary reading of the same calls finds the same effect; forty alternative designs chosen on earlier data do not improve the test period; a language-model reading of the calls (22% done) adds nothing so far. Not yet run: an LLM reading of the calls, the preliminary-transcript clock, quotes |
 
 Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
-events, test period 2024-04 to 2026-08). Study 3 has no real-data result yet.
+events, test period 2024-04 to 2026-08). Results of study 3: the report below (its tables are rebuilt by `report/build_report.py`).
 
-**Report (draft):** [`report/report.pdf`](report/report.pdf). Source `report/report.tex`; every table and figure is
-written by `report/build_report.py` from the research panel (licensed data, not in git).
+**Report (draft):** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
+[`report/report.html`](report/report.html) (download and open; GitHub shows the source of an HTML file, not the page).
+Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report_zh.html`](report/report_zh.html).
+
+| To rebuild | Command | Needs |
+|---|---|---|
+| Tables, figures, `numbers.json` | `python report/build_report.py <handoff folder>` (add `--lang zh` for the Chinese labels) | the research panel (licensed data, not in git); `pip install -e ".[report]"` |
+| `report.pdf` | `cd report && latexmk -pdf report.tex` | LaTeX |
+| `report_zh.pdf` | `cd report && latexmk -xelatex report_zh.tex` | XeLaTeX and the font Noto Serif CJK SC |
+| `report.html`, `report_zh.html` | `python report/build_html.py report/report.tex` (or `report_zh.tex`) | pandoc 3, poppler (`pdftocairo`), LaTeX |
+
+**Readers of the text.** A reader turns a text into a number; it does not trade. Each one is compared on the same
+text and the same events before its score goes into a trading rule.
+
+| Reader | Press releases | Earnings calls |
+|---|---|---|
+| Loughran-McDonald dictionary (baseline, no model) | run: `newsalpha prep-text` | run: `newsalpha call-dictionary --turns <root>/interim/turns_clean --out <handoff>/data/dictionary_call_counts.parquet` |
+| FinBERT sentence tone | run (Sanket's scripts) | run (Sanket's scripts) |
+| Local LLM, P(Yes) to six questions | run: `newsalpha read-llm --config configs/wrds_earnings.yaml` | **not run**: `newsalpha read-llm --config configs/wrds_earnings.yaml --calls <root>/interim/turns_clean --years 2023 2024 2025 2026` |
+
+Without the local server, the same reading runs on a Colab GPU: `notebooks/qwen_calls_colab.ipynb` (its input file is built by
+`notebooks/build_qwen_inputs.py` and holds licensed text, so it is not in git). The notebook states, before any call is read, how its result will be used.
+
+The call run reads the prepared remarks (12,000 characters by default), asks the same six questions worded for a
+call, and writes `interim/text_llm_<model>_probes_v1_calls.parquet` keyed by transcript id. It needs the local model
+server of study 2 and takes the years from mid-2023 so that every call in the test period has a previous call.
+
+The numbers are computed once, in `build_report.py`; the two languages and the two formats share them. When the
+English text changes, change `report_zh.tex` in the same commit.
 
 **Open items**
 
