@@ -36,6 +36,9 @@ text and the same events before its score goes into a trading rule.
 | FinBERT sentence tone | run (Sanket's scripts) | run (Sanket's scripts) |
 | Local LLM, P(Yes) to six questions | run: `newsalpha read-llm --config configs/wrds_earnings.yaml` | **not run**: `newsalpha read-llm --config configs/wrds_earnings.yaml --calls <root>/interim/turns_clean --years 2023 2024 2025 2026` |
 
+Without the local server, the same reading runs on a Colab GPU: `notebooks/qwen_calls_colab.ipynb` (its input file is built by
+`notebooks/build_qwen_inputs.py` and holds licensed text, so it is not in git). The notebook states, before any call is read, how its result will be used.
+
 The call run reads the prepared remarks (12,000 characters by default), asks the same six questions worded for a
 call, and writes `interim/text_llm_<model>_probes_v1_calls.parquet` keyed by transcript id. It needs the local model
 server of study 2 and takes the years from mid-2023 so that every call in the test period has a previous call.
