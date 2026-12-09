@@ -70,7 +70,7 @@ point-in-time evaluation, deflated Sharpe ratio, explainability.
 % ============================================================================================
 \section{Introduction}
 
-An earnings announcement consists of four moments in sequence: the press release; the start of the conference call, about two hours later; the end of the call, about an hour after that; and the publication of the transcript. The claim that ``text predicts the return after earnings'' is therefore testable only once three things are specified: which text, when it is available, and when the return starts.
+An earnings announcement consists of four moments in sequence: the press release, the start of the conference call, the end of the call, and the publication of the transcript. We use the actual time stamp of each moment for each event, not fixed intervals. The claim that ``text predicts the return after earnings'' is therefore testable only once three things are specified: which text, when it is available, and when the return starts.
 
 Prior work shows that the answer changes with the clock. \citet{ma2026postcall} move the start of the return from the start of the call to its end; the label changes sign for 9.4\% of calls, and a language-model score has no association with the return after the call has begun. \citet{yu2026fastslow} find that the earnings surprise is priced within minutes, while call sentiment is still being priced at the next open. \citet{koijen2026agentic} find that a frontier model reading the transcript explains 14.3\% of the variance of the announcement-day return (5\% for the surprise alone), but they test no strategy, no costs and no return after the text is available. This report tests the last of these.
 

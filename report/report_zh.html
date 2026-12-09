@@ -159,7 +159,7 @@ figure[id="fig:quint"] img { width: 90%; }
 </nav>
 <p><strong>关键词：</strong>财报公告，财报电话会，文本语气，FinBERT，大语言模型，时点（point-in-time）评估，折减夏普比率，可解释性。</p>
 <h1 data-number="1" id="引言"><span class="header-section-number">1</span> 引言</h1>
-<p>一次财报公告包含四个先后发生的时刻：新闻稿发布；约两小时后电话会开始；约一小时后电话会结束；之后文字稿发布。因此，“文本能预测财报后收益”这一命题，只有在指明用的是哪段文本、文本何时可得、收益从何时起算之后，才是可检验的。</p>
+<p>一次财报公告包含四个先后发生的时刻：新闻稿发布、电话会开始、电话会结束、文字稿发布。本文对每个事件分别使用这四个时刻的实际时间戳，不使用固定间隔。因此，“文本能预测财报后收益”这一命题，只有在指明用的是哪段文本、文本何时可得、收益从何时起算之后，才是可检验的。</p>
 <p>已有研究表明结论随时钟而变。<span class="citation" data-cites="ma2026postcall">Ma 等 (<a href="#ref-ma2026postcall" role="doc-biblioref">2026</a>)</span> 把收益起点从电话会开始移到电话会结束，9.4% 的电话会标签变号，语言模型分数在电话会开始之后与收益不再相关。<span class="citation" data-cites="yu2026fastslow">Yu 等 (<a href="#ref-yu2026fastslow" role="doc-biblioref">2026</a>)</span> 发现盈利意外在几分钟内被定价，而电话会情绪到次日开盘仍在被定价。<span class="citation" data-cites="koijen2026agentic">Koijen 和 Levy (<a href="#ref-koijen2026agentic" role="doc-biblioref">2026</a>)</span> 发现前沿模型阅读文字稿后能解释公告日收益方差的 14.3%（只用盈利意外为 5%），但没有检验策略、成本，也没有检验文本可得之后的收益。本报告检验的正是最后这一点。</p>
 <p>样本为 2018 年 1 月至 2026 年 11 月 S&amp;P 500 公司的财报公告。我们用同一批事件、同一套时钟回答三个问题：</p>
 <ol>
