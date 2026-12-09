@@ -233,7 +233,7 @@ def main() -> None:
         body,
         "finding",
         lambda a: (
-            f"\\begin{{finding}}\\textbf{{{'发现。' if zh else 'Finding.'}}} {a}\\end{{finding}}"
+            f"\\begin{{finding}}\\textbf{{{'结论。' if zh else 'Conclusion.'}}} {a}\\end{{finding}}"
         ),
     )
     body = re.sub(r"\\cmidrule(\([lr]+\))?\{[^}]*\}", "", body)
