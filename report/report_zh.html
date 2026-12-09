@@ -113,7 +113,7 @@ figure[id="fig:quint"] img { width: 90%; }
 
 <div class="abstractbox">
 <p><strong>摘要</strong></p>
-<p>我们研究财报公告里的信息何时进入价格，以及一个靠读文本做交易的人还剩下什么可赚。样本是 2018 年至 2026 年 11 月的 S&amp;P 500 公司。我们给每次公告的四个时刻（新闻稿发布、电话会开始、电话会结束、文字稿发布）打上时间戳，并把事件收益拆成可以相加的几段。盈利意外和大部分语言信息在电话会开始之前就已经被定价。在新闻稿发布后几分钟内交易时，一个使用价格、盈利意外、词典和 70 亿参数语言模型的滚动向前模型没有表现出选股能力：它的空头赚到的，就是“每份新闻稿都做空”能赚到的（每笔 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>15.5</mn></mrow><annotation encoding="application/x-tex">+15.5</annotation></semantics></math> bp），而它的多头在全部 24 个“模型 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>×</mo><annotation encoding="application/x-tex">\times</annotation></semantics></math> 延迟”组合里都亏损。电话会之后，管理层语气相对于该公司上一次电话会的变化，能预测到下一个收盘为止的收益。按这个信号构建的多空组合，如果在会后 15 分钟入场，每个有持仓的交易日赚 66 bp （<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.6</mn></mrow><annotation encoding="application/x-tex">t=4.6</annotation></semantics></math>）；但在那一刻，我们打分所用的文字稿只对 25% 的电话会已经存在。等它存在之后再入场，剩下 35 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>），盈亏平衡成本为每个仓位 18 bp，在 10 bp 成本下折减夏普比率为 0.21。剩下的这部分集中在空头、管理层陈述和交易时段以外举行的电话会上，并且不能由盈利意外或市场已有的反应来解释。它也不取决于用哪个读者：把最简单的词典数词法用在同样的电话会上，得到 39 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">t=3.5</annotation></semantics></math>）。</p>
+<p>我们研究财报公告里的信息何时进入价格，以及一个靠读文本做交易的人还剩下什么可赚。样本是 2018 年至 2026 年 11 月的 S&amp;P 500 公司。我们给每次公告的四个时刻（新闻稿发布、电话会开始、电话会结束、文字稿发布）打上时间戳，并把事件收益拆成可以相加的几段。盈利意外和大部分语言信息在电话会开始之前就已经被定价。在新闻稿发布后几分钟内交易时，一个使用价格、盈利意外、词典和 70 亿参数语言模型的滚动向前模型没有表现出选股能力：它的空头赚到的，就是“每份新闻稿都做空”能赚到的（每笔 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>15.5</mn></mrow><annotation encoding="application/x-tex">+15.5</annotation></semantics></math> bp），而它的多头在全部 24 个“模型 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>×</mo><annotation encoding="application/x-tex">\times</annotation></semantics></math> 延迟”组合里都亏损。电话会之后，管理层语气相对于该公司上一次电话会的变化，能预测到下一个收盘为止的收益。按这个信号构建的多空组合，如果在会后 15 分钟入场，每个有持仓的交易日赚 66 bp （<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.6</mn></mrow><annotation encoding="application/x-tex">t=4.6</annotation></semantics></math>）；但在那一刻，只有 72% 的电话会已经有文字稿，我们打分所用的终稿只有 25%。等第一份文字稿出现后再入场，剩下 56 bp （<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>；测试期为 72 bp，10 bp 成本下夏普比率为 1.5）；等终稿出现后再入场，剩下 35 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>）。两者的折减夏普比率分别为 0.74 和 0.21。在更早数据上选出的四十种其他设计都没有改进测试期的表现。剩下的这部分集中在空头、管理层陈述和交易时段以外举行的电话会上，并且不能由盈利意外或市场已有的反应来解释。它也不取决于用哪个读者：把最简单的词典数词法用在同样的电话会上，得到 39 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">t=3.5</annotation></semantics></math>）。</p>
 </div>
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">目录</h2>
@@ -136,6 +136,7 @@ figure[id="fig:quint"] img { width: 90%; }
 <li><a href="#sec:clock" id="toc-sec:clock"><span class="toc-section-number">4.3</span> 组合，以及把它砍掉一半的那只时钟</a></li>
 <li><a href="#sec:readers" id="toc-sec:readers"><span class="toc-section-number">4.4</span> 同一份新闻稿的不同读者</a></li>
 <li><a href="#sec:callreaders" id="toc-sec:callreaders"><span class="toc-section-number">4.5</span> 电话会的基准读者：词典</a></li>
+<li><a href="#sec:search" id="toc-sec:search"><span class="toc-section-number">4.6</span> 另外四十种设计并没有改进它</a></li>
 </ul></li>
 <li><a href="#sec:explain" id="toc-sec:explain"><span class="toc-section-number">5</span> 可解释性：剩下的利润由什么构成</a>
 <ul>
@@ -149,7 +150,7 @@ figure[id="fig:quint"] img { width: 90%; }
 <li><a href="#新闻稿模型是因为什么赚到钱的" id="toc-新闻稿模型是因为什么赚到钱的"><span class="toc-section-number">5.8</span> 新闻稿模型是因为什么赚到钱的</a></li>
 <li><a href="#我们没能打开的部分" id="toc-我们没能打开的部分"><span class="toc-section-number">5.9</span> 我们没能打开的部分</a></li>
 </ul></li>
-<li><a href="#局限" id="toc-局限"><span class="toc-section-number">6</span> 局限</a></li>
+<li><a href="#sec:limits" id="toc-sec:limits"><span class="toc-section-number">6</span> 局限</a></li>
 <li><a href="#结论" id="toc-结论"><span class="toc-section-number">7</span> 结论</a></li>
 <li><a href="#可复现性与分工" id="toc-可复现性与分工">可复现性与分工</a></li>
 <li><a href="#参考文献" id="toc-参考文献">参考文献</a></li>
@@ -471,7 +472,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </tbody>
 </table></div>
 </div>
-<p>电话会的语言相对于已经公开的信息有没有增量？表 <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> 在同样的 9<span>,</span>946 个事件上，向会后收益的模型里逐组加入变量。新闻稿语气单独看是显著的，电话会语气进入后就不再显著。管理层陈述语气的变化在加入全部控制变量后仍为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.12</mn></mrow><annotation encoding="application/x-tex">+0.12</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=3.1</annotation></semantics></math>），在严格时钟下为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">+0.09</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>）（附录表 <a href="#tab:robust" data-reference-type="ref" data-reference="tab:robust">15</a>）。</p>
+<p>电话会的语言相对于已经公开的信息有没有增量？表 <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> 在同样的 9<span>,</span>946 个事件上，向会后收益的模型里逐组加入变量。新闻稿语气单独看是显著的，电话会语气进入后就不再显著。管理层陈述语气的变化在加入全部控制变量后仍为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.12</mn></mrow><annotation encoding="application/x-tex">+0.12</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=3.1</annotation></semantics></math>），在严格时钟下为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">+0.09</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>）（附录表 <a href="#tab:robust" data-reference-type="ref" data-reference="tab:robust">16</a>）。</p>
 <div id="tab:ladder">
 <div class="tablewrap"><table>
 <caption><strong>表 4　</strong> 电话会语言对会后收益 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mi>A</mi></msup><annotation encoding="application/x-tex">r^{A}</annotation></semantics></math> 的增量。每一行加入一组变量；所有行都包含盈利意外、已有的反应和公司控制变量。 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math> 为日内（within-day）。</caption>
@@ -602,6 +603,16 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <td style="text-align: right;">0.41</td>
 <td style="text-align: right;">23</td>
 </tr>
+<tr class="even">
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">第一份文字稿出现后入场</td>
+<td style="text-align: right;">47 (2.8)</td>
+<td style="text-align: right;">72 (3.3)</td>
+<td style="text-align: right;">56 (4.2)</td>
+<td style="text-align: right;">1.04</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: right;">28</td>
+</tr>
 </tbody>
 </table></div>
 </div>
@@ -663,8 +674,9 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </tbody>
 </table></div>
 </div>
+<p>第 5 行是有文字稿数据源的交易者实际能做到的入场方式。入场时刻 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> 时，72% 的电话会已经有初稿文字稿（盘后电话会为 99.8%，其余为 63%）。对这些电话会在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> 入场，其余的等终稿出现后入场，全样本期每天赚 56 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>），测试期为 72 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.3</mn></mrow><annotation encoding="application/x-tex">t=3.3</annotation></semantics></math>）；测试期的夏普比率在每仓位 10 bp 成本下为 1.47，在 5 bp 下为 1.75。全样本期夏普比率为 1.04，折减夏普比率为 0.74，盈亏平衡成本为 28 bp。语气分数仍然是用终稿算的；第 <a href="#sec:limits" data-reference-type="ref" data-reference="sec:limits">6</a> 节说明了这一点所依赖的假设。我们把这一行作为结果报告，把第 3 行作为它的下界。</p>
 <div class="finding">
-<p><strong>发现。</strong> 在严格时钟下，组合每个有持仓的交易日赚 35 到 45 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≈</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">t\approx3</annotation></semantics></math>），2020 到 2026 年每一年都为正，盈亏平衡成本为每个仓位 18 到 23 bp。在 10 bp 成本下夏普比率为 0.5 到 0.7，折减夏普比率为 0.21 到 0.41：这个效应在统计上存在，但太小，经不住我们做过的搜索。宽松时钟是一个上界，它假设电话会可以一边进行一边被转写和打分；实盘系统的真实水平介于第 2 行和第 3 行之间。</p>
+<p><strong>发现。</strong> 答案取决于入场等的是哪一份文字稿。等第一份出现后入场，组合每个有持仓的交易日赚 56 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>），10 bp 成本下全样本期夏普比率为 1.04，测试期为 1.47，盈亏平衡成本为每个仓位 28 bp。等到我们打分所用的终稿出现后入场，为 35 到 45 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≈</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">t\approx3</annotation></semantics></math>），2020 到 2026 年每一年都为正，夏普比率 0.5 到 0.7，盈亏平衡成本 18 到 23 bp。折减夏普比率前者为 0.74，后者为 0.21 到 0.41：都没有达到 0.95。第 0 到 2 行那种“每场电话会都在会后 15 分钟入场”的做法，谁也做不到。</p>
 </div>
 <p>盘后电话会给出最干净的检验，因为入场在第二天早上，文字稿那时已经有了：两只时钟下分别为 84 和 82 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.8</mn></mrow><annotation encoding="application/x-tex">t=2.8</annotation></semantics></math>）。盘中电话会在严格时钟下什么都不剩（6 bp）。</p>
 <figure id="fig:cum">
@@ -884,6 +896,81 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <div class="finding">
 <p><strong>发现。</strong> 一个不用任何模型的数词方法，在严格时钟下找到了与 FinBERT 同样大小的会后效应。因此这个结果是电话会本身的性质，而不是某一个分类器的性质。它同时给语言模型定了门槛：只有当语言模型读电话会能超过每天 39 bp、盈亏平衡成本 19 bp 时才值得做，因为这是词典不花成本就能给出的。两位读者的折减夏普比率都没有达到 0.95。</p>
 </div>
+<p><strong>语言模型读电话会：目前的进度。</strong> 读新闻稿的那个语言模型正在读 2023 年 7 月以来电话会的管理层陈述，结果的用法在读任何一场电话会之前就已定好：“利好概率减利空概率”相对上一场电话会的变化，只看测试期。目前已读完 121 家公司的 1<span>,</span>476 场电话会（公司按随机顺序读取），其中测试期有变化值的为 1<span>,</span>145 场。它重读的 300 份新闻稿与此前那次运行的答案吻合（秩相关 0.96 到 0.99），所以是同一台仪器。但在电话会上这台仪器几乎是平的：它认为管理层陈述是利好的平均概率为 0.97，88% 的变化小于 0.01。这个变化不能预测会后收益（严格时钟下 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>0.08</mn></mrow><annotation encoding="application/x-tex">-0.08</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">t=-1.0</annotation></semantics></math>；第一份文字稿时钟下 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.10</mn></mrow><annotation encoding="application/x-tex">+0.10</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.1</mn></mrow><annotation encoding="application/x-tex">t=1.1</annotation></semantics></math>），而在同样的电话会上 FinBERT 的变化可以（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.22</mn></mrow><annotation encoding="application/x-tex">+0.22</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">t=2.0</annotation></semantics></math>；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.40</mn></mrow><annotation encoding="application/x-tex">+0.40</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.0</mn></mrow><annotation encoding="application/x-tex">t=3.0</annotation></semantics></math>），词典也可以（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.19</mn></mrow><annotation encoding="application/x-tex">+0.19</annotation></semantics></math> 和 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.38</mn></mrow><annotation encoding="application/x-tex">+0.38</annotation></semantics></math>）。剩下的部分读完后才能知道这一点是否对全部公司成立。</p>
+<h2 data-number="4.6" id="sec:search"><span class="header-section-number">4.6</span> 另外四十种设计并没有改进它</h2>
+<p>不看测试期，能不能找到更好的设计？我们事先定了四十种：五种信号（报告中的信号；三位读者取平均再减去已有的价格反应；按过去与收益的秩相关给发言者组加权，依据 <span class="citation" data-cites="sidhu2026voices">Sidhu, Fan, 和 Pishgar (<a href="#ref-sidhu2026voices" role="doc-biblioref">2026</a>)</span>；三位读者加上不确定性词汇的变化，依据 <span class="citation" data-cites="matera2025calls">Matera (<a href="#ref-matera2025calls" role="doc-biblioref">2025</a>)</span>；FinBERT 加上电话会相对新闻稿的语气，依据 <span class="citation" data-cites="wu2026novel">Wu 等 (<a href="#ref-wu2026novel" role="doc-biblioref">2026</a>)</span>），是否去掉盘中电话会，等权或按波动率倒数加权，持有到下一个收盘或再多持有五天。每一种都在第一份文字稿时钟下，按 2021 年 1 月至 2024 年 3 月的 10 bp 成本夏普比率排名，只有报告中的设计和排名第一的设计在测试期上打分（表 <a href="#tab:search" data-reference-type="ref" data-reference="tab:search">10</a>）。</p>
+<div id="tab:search">
+<div class="tablewrap"><table>
+<caption><strong>表 10　</strong> 其他设计的夏普比率。验证期：2021 年 1 月至 2024 年 3 月。测试期：2024 年 4 月至 2026 年 11 月，只对报告中的设计和验证期排名第一的设计给出；后者去掉了盘中电话会并按波动率倒数加权。</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">设计（每行相对报告中的设计只改一处）</th>
+<th style="text-align: right;">验证期，10 bp</th>
+<th style="text-align: right;">测试期，10 bp</th>
+<th style="text-align: right;">测试期，5 bp</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">报告中的设计</td>
+<td style="text-align: right;">0.50</td>
+<td style="text-align: right;">1.47</td>
+<td style="text-align: right;">1.75</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">去掉盘中电话会</td>
+<td style="text-align: right;">0.78</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">按波动率倒数加权</td>
+<td style="text-align: right;">0.69</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">多持有五天</td>
+<td style="text-align: right;">0.42</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">三位读者，减去已有的价格反应</td>
+<td style="text-align: right;">0.54</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">按过去的秩相关给发言者组加权</td>
+<td style="text-align: right;">0.30</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">三位读者加不确定性词汇，减去反应</td>
+<td style="text-align: right;">0.14</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FinBERT 加电话会减新闻稿语气</td>
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">验证期 40 种里最好的</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">1.25</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="finding">
+<p><strong>发现。</strong> 在更早的数据上看起来最好的设计，在测试期反而不如简单规则（1.03 对 1.47）；取自近期论文的三个信号，连验证期都没有超过它。这个结果不是调出来的，继续调也不应指望能再提高。加上这四十种，尝试过的设计总数达到 97；按这个数目计算，报告中的设计在测试期的折减夏普比率，10 bp 成本下为 0.43，5 bp 下为 0.61。</p>
+</div>
 <h1 data-number="5" id="sec:explain"><span class="header-section-number">5</span> 可解释性：剩下的利润由什么构成</h1>
 <p>一个回测数字说的是某条规则赚了钱，它没有说这条规则是因为什么被付钱的。本节把第 <a href="#sec:clock" data-reference-type="ref" data-reference="sec:clock">4.3</a> 节的 35 bp 沿着可以相加、或者可以直接核对的维度拆开，顺序是：收益的哪一段，多空哪一边，电话会的哪一部分，关系有多规则，一个更简单的变量能不能解释它，以及每个仓位押的是什么。这里的一切都用滚动窗口信号在 2020–2026 年上计算。</p>
 <h2 data-number="5.1" id="收益的哪一段"><span class="header-section-number">5.1</span> 收益的哪一段</h2>
@@ -891,10 +978,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 \underbrace{30.3\text{ bp}}_{w:\ \text{文字稿存在之前}\ (t=4.6)} \;+\;
 \underbrace{35.5\text{ bp}}_{r^{A_f}:\ \text{之后}\ (t=2.9)} .</annotation></semantics></math> 也就是说，账面利润的 46% 是在中位数两到三个小时里赚到的，而那段时间里打分所用的文本并不存在。这一部分赚得又快又稳，这正是“听了电话会的投资者立刻按语气交易”时应有的样子。它是读文字稿的人拿不到的那一部分。</p>
 <h2 data-number="5.2" id="多空哪一边"><span class="header-section-number">5.2</span> 多空哪一边</h2>
-<p>以同一天结束的全部电话会的平均收益为基准（表 <a href="#tab:legs" data-reference-type="ref" data-reference="tab:legs">10</a>），在严格时钟下撑起结果的是空头：管理层听起来比上次更差的股票继续下跌（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>17.9</mn></mrow><annotation encoding="application/x-tex">-17.9</annotation></semantics></math> bp，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=-3.1</annotation></semantics></math>），而多头与平均水平无法区分（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>8.5</mn></mrow><annotation encoding="application/x-tex">+8.5</annotation></semantics></math> bp，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">t=1.4</annotation></semantics></math>）。坏语气被定价得比好语气慢。这也意味着只做多的版本赚不到多少。</p>
+<p>以同一天结束的全部电话会的平均收益为基准（表 <a href="#tab:legs" data-reference-type="ref" data-reference="tab:legs">11</a>），在严格时钟下撑起结果的是空头：管理层听起来比上次更差的股票继续下跌（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>17.9</mn></mrow><annotation encoding="application/x-tex">-17.9</annotation></semantics></math> bp，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=-3.1</annotation></semantics></math>），而多头与平均水平无法区分（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>8.5</mn></mrow><annotation encoding="application/x-tex">+8.5</annotation></semantics></math> bp，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">t=1.4</annotation></semantics></math>）。坏语气被定价得比好语气慢。这也意味着只做多的版本赚不到多少。</p>
 <div id="tab:legs">
 <div class="tablewrap"><table>
-<caption><strong>表 10　</strong> 多空两边各自相对于当天全部电话会平均收益的表现，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），全样本期。</caption>
+<caption><strong>表 11　</strong> 多空两边各自相对于当天全部电话会平均收益的表现，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），全样本期。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">入场时钟</th>
@@ -917,10 +1004,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </table></div>
 </div>
 <h2 data-number="5.3" id="电话会的哪一部分"><span class="header-section-number">5.3</span> 电话会的哪一部分</h2>
-<p>信号 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> 是三个标准化变化的平均，所以可以用其中任意子集重新构造（表 <a href="#tab:groups" data-reference-type="ref" data-reference="tab:groups">11</a>）。在严格时钟下，仅用管理层陈述就有 57 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>）；回答和提问各约 21 bp；去掉管理层陈述后剩 20 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">t=1.8</annotation></semantics></math>）。把 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> 对三个分量做联合回归，斜率分别为：管理层陈述 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.144</mn></mrow><annotation encoding="application/x-tex">+0.144</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.9</mn></mrow><annotation encoding="application/x-tex">t=4.9</annotation></semantics></math>），回答 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.034</mn></mrow><annotation encoding="application/x-tex">+0.034</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.3</mn></mrow><annotation encoding="application/x-tex">t=1.3</annotation></semantics></math>），提问 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.045</mn></mrow><annotation encoding="application/x-tex">+0.045</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.9</mn></mrow><annotation encoding="application/x-tex">t=1.9</annotation></semantics></math>）。</p>
+<p>信号 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> 是三个标准化变化的平均，所以可以用其中任意子集重新构造（表 <a href="#tab:groups" data-reference-type="ref" data-reference="tab:groups">12</a>）。在严格时钟下，仅用管理层陈述就有 57 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>）；回答和提问各约 21 bp；去掉管理层陈述后剩 20 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">t=1.8</annotation></semantics></math>）。把 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> 对三个分量做联合回归，斜率分别为：管理层陈述 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.144</mn></mrow><annotation encoding="application/x-tex">+0.144</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.9</mn></mrow><annotation encoding="application/x-tex">t=4.9</annotation></semantics></math>），回答 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.034</mn></mrow><annotation encoding="application/x-tex">+0.034</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.3</mn></mrow><annotation encoding="application/x-tex">t=1.3</annotation></semantics></math>），提问 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.045</mn></mrow><annotation encoding="application/x-tex">+0.045</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.9</mn></mrow><annotation encoding="application/x-tex">t=1.9</annotation></semantics></math>）。</p>
 <div id="tab:groups">
 <div class="tablewrap"><table>
-<caption><strong>表 11　</strong> 用每一类发言者重新构造的组合，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），全样本期。最后一列是从平均中去掉该组后的结果。</caption>
+<caption><strong>表 12　</strong> 用每一类发言者重新构造的组合，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），全样本期。最后一列是从平均中去掉该组后的结果。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">信号来源</th>
@@ -969,11 +1056,11 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <ul>
 <li><p><strong>更简单的描述能解释多少。</strong> 盈利意外和已有反应的线性规则只能解释 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> 方差的 7.0%（秩相关分别为 0.14 和 0.24；事件截至 2025 年，即有盈利意外数据的部分）。</p></li>
 <li><p><strong>去掉它之后还剩什么。</strong> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> 中这条规则解释不了的部分，对 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> 的预测力与 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> 本身一样强：每个标准差 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.156</mn></mrow><annotation encoding="application/x-tex">+0.156</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.4</mn></mrow><annotation encoding="application/x-tex">t=5.4</annotation></semantics></math>），对比 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.149</mn></mrow><annotation encoding="application/x-tex">+0.149</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>）。预测内容在残差里，不在重叠的部分里。</p></li>
-<li><p><strong>分组内部。</strong> 先按入场前的反应分组，多空价差在三个三分位里都为正（表 <a href="#tab:double" data-reference-type="ref" data-reference="tab:double">12</a>）。先按盈利意外分组，在意外偏低和居中时为正，在意外偏高时消失，这与“空头在起作用”一致。</p></li>
+<li><p><strong>分组内部。</strong> 先按入场前的反应分组，多空价差在三个三分位里都为正（表 <a href="#tab:double" data-reference-type="ref" data-reference="tab:double">13</a>）。先按盈利意外分组，在意外偏低和居中时为正，在意外偏高时消失，这与“空头在起作用”一致。</p></li>
 </ul>
 <div id="tab:double">
 <div class="tablewrap"><table>
-<caption><strong>表 12　</strong> 严格时钟下，在条件变量三分位内部的多空收益，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>）。每格只有三分之一的事件，所以单格噪声较大。</caption>
+<caption><strong>表 13　</strong> 严格时钟下，在条件变量三分位内部的多空收益，bp/天（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>）。每格只有三分之一的事件，所以单格噪声较大。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">先按此变量分组</th>
@@ -999,10 +1086,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </table></div>
 </div>
 <h2 data-number="5.6" id="强消息弱反应"><span class="header-section-number">5.6</span> 强消息、弱反应</h2>
-<p>这个项目最初的假说是：方向明确而即时价格反应偏弱的消息，之后会漂移。前文一直没有直接检验它，所以在这里检验，设计在计算数字之前就已定好。价格反应指从前一个收盘到严格入场时刻之间价格的全部变动。把电话会按语气变化信号三等分，再独立地按价格反应三等分，分界点都用滚动窗口（表 <a href="#tab:underreaction" data-reference-type="ref" data-reference="tab:underreaction">13</a>）。</p>
+<p>这个项目最初的假说是：方向明确而即时价格反应偏弱的消息，之后会漂移。前文一直没有直接检验它，所以在这里检验，设计在计算数字之前就已定好。价格反应指从前一个收盘到严格入场时刻之间价格的全部变动。把电话会按语气变化信号三等分，再独立地按价格反应三等分，分界点都用滚动窗口（表 <a href="#tab:underreaction" data-reference-type="ref" data-reference="tab:underreaction">14</a>）。</p>
 <div id="tab:underreaction">
 <div class="tablewrap"><table>
-<caption><strong>表 13　</strong> 严格口径的会后收益减去当日全部电话会的平均，bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），按语气变化信号的三分位和入场前价格反应的三分位分组。13<span>,</span>137 场电话会，2020–2026 年。</caption>
+<caption><strong>表 14　</strong> 严格口径的会后收益减去当日全部电话会的平均，bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>），按语气变化信号的三分位和入场前价格反应的三分位分组。13<span>,</span>137 场电话会，2020–2026 年。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;"></th>
@@ -1038,10 +1125,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <p><strong>发现。</strong> 已有的价格反应让信号略微变锐，方向也与预测一致，但幅度小到数据无法把它和零区分开。语气变化主要是靠它自己预测会后收益，而不是靠它与价格的背离。</p>
 </div>
 <h2 data-number="5.7" id="每个仓位押的是什么"><span class="header-section-number">5.7</span> 每个仓位押的是什么</h2>
-<p>因为信号只是一个简单平均，每个仓位的理由都可以从一行数据里直接读出来。表 <a href="#tab:reasons" data-reference-type="ref" data-reference="tab:reasons">14</a> 列出最近某一天结束的电话会里，信号最负的三个和最正的三个。读者可以用三个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math> 列重新算出每个信号，用收益列核对每个结果。三个空头里两个赚钱，三个多头里两个赚钱；这六个仓位合起来，空头赚了钱，多头没有。</p>
+<p>因为信号只是一个简单平均，每个仓位的理由都可以从一行数据里直接读出来。表 <a href="#tab:reasons" data-reference-type="ref" data-reference="tab:reasons">15</a> 列出最近某一天结束的电话会里，信号最负的三个和最正的三个。读者可以用三个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math> 列重新算出每个信号，用收益列核对每个结果。三个空头里两个赚钱，三个多头里两个赚钱；这六个仓位合起来，空头赚了钱，多头没有。</p>
 <div id="tab:reasons">
 <div class="tablewrap"><table>
-<caption><strong>表 14　</strong> 2026 年 11 月 6 日出场的仓位（每边最极端的三个）。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>：各类发言者的标准化语气变化；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>：三者的平均。</caption>
+<caption><strong>表 15　</strong> 2026 年 11 月 6 日出场的仓位（每边最极端的三个）。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>：各类发言者的标准化语气变化；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>：三者的平均。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">股票</th>
@@ -1133,10 +1220,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <li><p><strong>测量的可靠性。</strong> 同一份新闻稿的两位读者一致程度为 0.54（第 <a href="#sec:readers" data-reference-type="ref" data-reference="sec:readers">4.4</a> 节），同样的电话会的两位读者为 0.57（第 <a href="#sec:callreaders" data-reference-type="ref" data-reference="sec:callreaders">4.5</a> 节）。电话会现在有分类器和词典两位读者，但还没有被语言模型读过。命令已经写好（<code>newsalpha read-llm –calls</code>），还没有运行。</p></li>
 <li><p><strong>为什么是空头。</strong> 卖空约束、对坏消息反应迟缓、分析师行为都是候选解释。能把它们区分开的分组（市值、分析师覆盖、财报密集日）还没有做。</p></li>
 </ul>
-<h1 data-number="6" id="局限"><span class="header-section-number">6</span> 局限</h1>
+<h1 data-number="6" id="sec:limits"><span class="header-section-number">6</span> 局限</h1>
 <ol>
 <li><p><strong>电话会研究的成本是假设的。</strong> 收益用的是成交价。对盘后电话会，入场是下一个交易日的第一分钟，那时价差最宽。表 <a href="#tab:audit" data-reference-type="ref" data-reference="tab:audit">5</a> 和表 <a href="#tab:timing" data-reference-type="ref" data-reference="tab:timing">6</a> 里的盈亏平衡成本说明真实成本必须低于多少；要知道是否真的低于，需要报价数据。</p></li>
-<li><p><strong>严格时钟是下界，宽松时钟是上界。</strong> 在入场时刻 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>，72% 的电话会已经有初稿文字稿。给初稿打分并在它出现时入场，才是现实的数字。这需要分钟 K 线和初稿文本。</p></li>
+<li><p><strong>报告所用的时钟，打分用的是后来才出现的版本。</strong> 表 <a href="#tab:audit" data-reference-type="ref" data-reference="tab:audit">5</a> 第 5 行在初稿文字稿出现时入场，但语气用的是终稿的，因为我们只收集了终稿。它假设两个版本给出的语气几乎相同。这很可能成立，因为两者记录的是同一场电话会，但本文没有检验；如果两者有差别，可交易的收益介于第 3 行和第 5 行之间。盘后电话会不依赖这个假设（入场时 98.5% 已有终稿），每天赚 82 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.8</mn></mrow><annotation encoding="application/x-tex">t=2.8</annotation></semantics></math>）。</p></li>
 <li><p><strong>搜索。</strong> 第一轮电话会分析试了大约 30 种组合，本次审计又加上了自己的（两种信号标准化方式、三只时钟及其变体、两种词典定义以及两位读者的交集）。本报告中的折减夏普比率仍按 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">N=30</annotation></semantics></math> 计算，因此略偏乐观。在严格时钟下，没有任何设定的折减夏普比率达到 0.95。</p></li>
 <li><p><strong>新闻稿研究只有一位读者、一次运行。</strong> 在带逐笔归因重跑之前，“漂移还是选股”的拆分依据的是一张汇总表。漂移本身是市场的性质，还是盘前盘后报价的性质，仍未确定。</p></li>
 <li><p><strong>电话会面板缺 2026 年的盈利意外。</strong> 带控制变量的电话会回归止于 2025 年 12 月。组合不使用盈利意外，一直算到 2026 年 11 月。</p></li>
@@ -1144,7 +1231,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </ol>
 <h1 data-number="7" id="结论"><span class="header-section-number">7</span> 结论</h1>
 <p>财报信息按它到达的先后顺序被定价，而且很快。数字和新闻稿在几分钟内就进入价格；一个在发布后交易的模型阶梯，不管带不带语言模型，赚到的都只是平均漂移，它的选择本身不值钱。电话会增加了一样经得起控制变量检验的东西：当管理层听起来比上个季度更差时，股票会继续下跌，直到下一个收盘。</p>
-<p>这能不能交易，取决于一个容易被忽略的细节。用终稿文字稿打分、会后 15 分钟入场，这个策略看上去非常好。等那份文字稿存在之后再入场，它每个有持仓的交易日赚约 35 bp，盈亏平衡成本接近每个仓位 18 bp，并且经不住对我们尝试次数的校正。如实的总结是：市场对电话会语气的定价存在一个真实但很小的延迟，集中在坏消息和电话会里有稿子的那一部分。</p>
+<p>这能不能交易，取决于一个容易被忽略的细节：文本什么时候存在。如果每场电话会都在会后 15 分钟入场，其中四分之一用的是当时还不存在的文本。等第一份文字稿出现后入场，每个有持仓的交易日赚 56 bp，测试期为 72 bp，扣除每仓位 10 bp 成本后夏普比率约为 1.5；等终稿出现后才入场，为 35 bp。在更早数据上选出的四十种其他设计在样本外都没有超过这条简单规则，一个普通的词典也能找到同样的效应。我们报告的是市场对电话会语气的定价存在几个小时的延迟，集中在坏消息和电话会里有稿子的那一部分。它还经不住对尝试次数的校正。</p>
 <p>有三步可以回答还没确定的问题：给初稿文字稿打分，并在它出现时入场；用报价替换假设的成本，从盘后电话会开始；让语言模型来读电话会。词典已经表明这个效应不取决于读者，也给出了语言模型必须超过的数字。</p>
 <h1 class="unnumbered" id="可复现性与分工">可复现性与分工</h1>
 <p>代码：<code>github.com/yewenyiywy/230P</code>（私有）。新闻稿研究由 <code>newsalpha ablate</code> 运行，报告在 <code>results/</code> 下。电话会的词典读数由 <code>newsalpha call-dictionary</code> 生成。电话会研究的每一张表和图都由 <code>report/build_report.py</code> 从研究面板生成；研究面板是授权数据（WRDS、Capital IQ、IBES），不在仓库里。L.Q.：新闻稿研究、报价数据和基准阶梯。S.P.：电话会数据、FinBERT 分数、研究面板，以及最初的相关性检验和组合检验。 W.Y.：管线架构、时钟与可靠性工具、时钟审计、可解释性分析、电话会的词典读数和不同读者的比较。写代码、核对和起草时使用了 AI 助手（Claude）；所有数字都由上述脚本计算得出。</p>
@@ -1152,7 +1239,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <h1 class="unnumbered" id="附录-a-补充表格">附录 A　补充表格</h1>
 <div id="tab:robust">
 <div class="tablewrap"><table>
-<caption><strong>表 15　</strong> 完整模型（表 <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> 的 M4）中管理层陈述语气变化的稳健性。</caption>
+<caption><strong>表 16　</strong> 完整模型（表 <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> 的 M4）中管理层陈述语气变化的稳健性。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">样本</th>
@@ -1201,7 +1288,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </div>
 <div id="tab:years">
 <div class="tablewrap"><table>
-<caption><strong>表 16　</strong> 分年度的组合收益，单位为每个有持仓交易日的 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>）。</caption>
+<caption><strong>表 17　</strong> 分年度的组合收益，单位为每个有持仓交易日的 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>）。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: right;">年份</th>
@@ -1258,7 +1345,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </div>
 <div id="tab:notation">
 <div class="tablewrap"><table>
-<caption><strong>表 17　</strong> 符号表。</caption>
+<caption><strong>表 18　</strong> 符号表。</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">符号</th>
@@ -1339,11 +1426,20 @@ Loughran, Tim, 和 Bill McDonald. 2011. <span>《When Is a Liability Not a Liabi
 <div id="ref-ma2026postcall" class="csl-entry" role="listitem">
 Ma, Xiaoyu, Kelvin J. L. Koa, Yuncong Liu, 和 Ke-Wei Huang. 2026. <span>《When Does <span>〈Post-Call〉</span> Begin? <span>A</span>n Availability Contract for Earnings-Call <span>NLP</span> Benchmarks》</span>. 收入 <em>Proceedings of the 7th ACM International Conference on AI in Finance (ICAIF ’26)</em>.
 </div>
+<div id="ref-matera2025calls" class="csl-entry" role="listitem">
+Matera, Giuseppe. 2025. <span>《Corporate Earnings Calls and Analyst Beliefs》</span>. arXiv:2511.15214.
+</div>
 <div id="ref-matsumoto2011calls" class="csl-entry" role="listitem">
 Matsumoto, Dawn, Maarten Pronk, 和 Erik Roelofsen. 2011. <span>《What Makes Conference Calls Useful? <span>T</span>he Information Content of Managers’ Presentations and Analysts’ Discussion Sessions》</span>. <em>The Accounting Review</em> 86 (4): 1383–1414.
 </div>
 <div id="ref-price2012calls" class="csl-entry" role="listitem">
 Price, S. McKay, James S. Doran, David R. Peterson, 和 Barbara A. Bliss. 2012. <span>《Earnings Conference Calls and Stock Returns: The Incremental Informativeness of Textual Tone》</span>. <em>Journal of Banking &amp; Finance</em> 36 (4): 992–1011.
+</div>
+<div id="ref-sidhu2026voices" class="csl-entry" role="listitem">
+Sidhu, Karmanpartap Singh, Junyi Fan, 和 Maryam Pishgar. 2026. <span>《Which Voices Move Markets? Speaker Identity and the Cross-Section of Post-Earnings Returns》</span>. arXiv:2604.13260.
+</div>
+<div id="ref-wu2026novel" class="csl-entry" role="listitem">
+Wu, Yuntao, Lynn Tao, Charles Martineau, Vincent Grégoire, 和 Andreas Veneris. 2026. <span>《Measuring What is Repeated and Novel in Earnings Disclosures Using Optimal Transport》</span>. arXiv:2610.04094.
 </div>
 <div id="ref-yu2026fastslow" class="csl-entry" role="listitem">
 Yu, Ding, Zhuo Liu, Hao Zhang, 和 Hangfeng He. 2026. <span>《Fast Numbers, Slow Language: Bridging Quantitative and Qualitative Earnings Signals》</span>. arXiv:2606.29734.

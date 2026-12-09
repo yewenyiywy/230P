@@ -55,9 +55,11 @@ release, a walk-forward model with prices, the surprise, a dictionary and a 7-bi
 no stock-picking skill: its shorts earn what shorting every release earns ($+15.5$\bp{} per trade) and its longs lose
 in all 24 model-by-delay cells. After the call, the change in management's tone relative to the firm's previous call
 predicts the return to the next close. A long-short portfolio on this signal earns 66\bp{} per day with positions
-($t=4.6$) when entered 15 minutes after the call, but the transcript we scored exists at that moment for only 25\% of
-calls. Entering once it exists leaves 35\bp{} ($t=2.9$), a break-even cost of 18\bp{} per position, and a deflated
-Sharpe ratio of 0.21 at 10\bp. What remains sits in the short leg, in prepared remarks, and in calls held outside
+($t=4.6$) when entered 15 minutes after the call, but at that moment a transcript exists for only 72\% of calls
+and the final copy we score for 25\%. Entering once a first transcript exists leaves 56\bp{} ($t=4.2$; 72\bp{} and
+a Sharpe ratio of 1.5 at 10\bp{} in the test period); waiting for the final copy leaves 35\bp{} ($t=2.9$). The
+deflated Sharpe ratios are 0.74 and 0.21. Forty alternative designs chosen on earlier data do not improve the test
+period. What remains sits in the short leg, in prepared remarks, and in calls held outside
 trading hours, and it is not explained by the surprise or by the market's reaction so far. It does not depend on the
 reader: a plain word-count dictionary applied to the same calls gives 39\bp{} ($t=3.5$).
 \end{abstract}
@@ -433,11 +435,19 @@ to the end price.}\label{tab:timing}
 \input{tables/timing}
 \end{table}
 
-\finding{With the strict clock the portfolio earns 35 to 45\bp{} per day with positions ($t\approx3$), in every
-year from 2020 to 2026, with a break-even cost of 18 to 23\bp{} per position. At 10\bp{} the Sharpe ratio is 0.5 to
-0.7 and the deflated Sharpe ratio 0.21 to 0.41: an effect that is statistically present and too small to survive
-the search we ran. The loose clock is an upper bound that assumes the call can be transcribed and scored as it is
-spoken; the truth for a live system lies between rows 2 and 3.}
+Row 5 is the entry a trader with a transcript feed has. A preliminary transcript is out at entry $A$ for 72\% of
+calls (99.8\% after the close, 63\% otherwise). Entering at $A$ for those calls and at the final transcript for the
+rest earns 56\bp{} per day ($t=4.2$) over the full period and 72\bp{} ($t=3.3$) in the test period, where the Sharpe
+ratio is 1.47 at a cost of 10\bp{} per position and 1.75 at 5\bp. The full-period Sharpe ratio is 1.04, the deflated
+Sharpe ratio 0.74 and the break-even cost 28\bp. The tone is still scored on the final copy; Section~\ref{sec:limits}
+states what that assumes. We report this row as the result and row 3 as its lower bound.
+
+\finding{The answer depends on which transcript the entry waits for. Waiting for the first one, the portfolio earns
+56\bp{} per day with positions ($t=4.2$), a Sharpe ratio of 1.04 at 10\bp{} over the full period and 1.47 in the
+test period, with a break-even cost of 28\bp{} per position. Waiting for the final copy that we score, it earns 35
+to 45\bp{} ($t\approx3$), positive in every year from 2020 to 2026, a Sharpe ratio of 0.5 to 0.7 and a break-even
+cost of 18 to 23\bp. The deflated Sharpe ratio is 0.74 in the first case and 0.21 to 0.41 in the second: neither
+reaches 0.95. Entry 15 minutes after every call, rows 0 to 2, is not available to anyone.}
 
 Calls after the close give the cleanest test, because entry is the next morning and the transcript is already
 there: 84 and 82\bp{} ($t=2.8$) under the two clocks. Calls during the session lose everything under the strict clock (6\bp).
@@ -529,6 +539,42 @@ $t=3.4$, after) and the rule was chosen after seeing the two portfolios.
 clock. The result is therefore a property of the calls and not of one classifier. It also sets the bar for a
 language model: reading the calls with one is worth doing only if it beats 39\bp{} per day and a break-even cost
 of 19\bp, which a dictionary delivers for free. Neither reader reaches a deflated Sharpe ratio of 0.95.}
+
+\textbf{A language model on the calls, so far.} The same language model that read the press releases is reading
+the prepared remarks of the calls from July 2023, with the use of its answers fixed before any call was read: the
+change in P(good) minus P(negative), test period only. The run has covered 1{,}476 calls of 121 firms, taken in a
+random order of firms, which leaves 1{,}145 test-period calls with a change. On the 300 press releases it re-read,
+its answers match the earlier run (rank correlations of 0.96 to 0.99), so it is the same instrument. On calls the
+instrument is nearly flat: it answers that the remarks are good news with an average probability of 0.97, and
+88\% of the changes are smaller than 0.01. The change does not predict the post-call return ($-0.08$, $t=-1.0$
+under the strict clock; $+0.10$, $t=1.1$ under the first-transcript clock), while on the same calls the FinBERT
+change does ($+0.22$, $t=2.0$; $+0.40$, $t=3.0$) and so does the dictionary ($+0.19$ and $+0.38$). The rest of the
+run will show whether this holds on all firms.
+
+\subsection{Forty other designs do not improve it}\label{sec:search}
+
+Can a better design be found without looking at the test period? We fixed a list of forty: five signals (the
+reported one; the three readers averaged, minus the reaction so far; speaker groups weighted by their past rank
+correlation with returns, after \citet{sidhu2026voices}; the three readers with a change in hedging words, after
+\citet{matera2025calls}; and FinBERT with the tone of the call relative to the press release, after
+\citet{wu2026novel}), with or without calls held during the session, with equal or inverse-volatility weights,
+held to the next close or five days longer. Each was ranked by its Sharpe ratio at 10\bp{} on calls from January
+2021 to March 2024, under the first-transcript clock, and only the reported design and the winner were scored on
+the test period (Table~\ref{tab:search}).
+
+\begin{table}[H]
+\caption{Sharpe ratios of alternative designs. Validation: January 2021 to March 2024. Test: April 2024 to November
+2026, shown only for the reported design and for the design ranked first on validation, which drops intraday calls
+and weights by inverse volatility.}\label{tab:search}
+\small\centering
+\input{tables/design_search}
+\end{table}
+
+\finding{The design that looked best on earlier data does worse on the test period than the simple rule (1.03
+against 1.47), and none of the three signals taken from recent papers beats it even on validation. The result does
+not come from tuning, and further tuning should not be expected to raise it. With these forty the count of designs
+tried reaches 97; at that count the deflated Sharpe ratio of the reported design is 0.43 in the test period at
+10\bp{} and 0.61 at 5\bp.}
 
 % ============================================================================================
 \section{Explainability: what the remaining profit is made of}\label{sec:explain}
@@ -686,16 +732,18 @@ stocks were chosen.
 \end{itemize}
 
 % ============================================================================================
-\section{Limitations}
+\section{Limitations}\label{sec:limits}
 
 \begin{enumerate}
 \item \textbf{Costs in the call study are assumed.} Returns use trade prices. For calls after the close, entry is
       the first minute of the next session, when spreads are widest. The break-even costs in
       Tables~\ref{tab:audit} and \ref{tab:timing} say what real costs must stay below; quotes are needed to say
       whether they do.
-\item \textbf{The strict clock is a lower bound, the loose clock an upper bound.} A preliminary transcript exists
-      at entry $A$ for 72\% of calls. Scoring that copy and entering when it appears would give the realistic
-      number. It needs the minute bars and the preliminary text.
+\item \textbf{The reported clock scores a copy that came later.} Row 5 of Table~\ref{tab:audit} enters when a
+      preliminary transcript exists but uses the tone of the final copy, because only final copies were collected.
+      It assumes the two copies give nearly the same tone. That is likely, since they record the same call, but it
+      is not tested here; if they differ, the tradable return lies between rows 3 and 5. Calls after the close do
+      not depend on the assumption (the final copy exists at entry for 98.5\% of them) and earn 82\bp{} ($t=2.8$).
 \item \textbf{Search.} About 30 combinations were tried in the first call analysis, and this audit added its own
       (two ways of scaling the signal, three clocks and variants, two dictionary definitions and the intersection of
       the two readers). The deflated Sharpe ratios in this report still use $N=30$, so they are slightly generous. No configuration reaches a deflated Sharpe
@@ -718,11 +766,13 @@ in the price within minutes; a model ladder that trades after the release, with 
 the average drift and nothing for its choices. The call adds one thing that survives controls: when management
 sounds worse than it did last quarter, the stock keeps falling until the next close.
 
-Whether that can be traded depends on a detail that is easy to miss. Scored on the final transcript and entered
-15 minutes after the call, the strategy looks excellent. Entered when that transcript exists, it earns about
-35\bp{} per day with positions, a break-even cost near 18\bp{} per position, and it does not survive a correction
-for the number of things we tried. The honest summary is a real but small delay in how the market prices the tone
-of the call, concentrated in bad news and in the scripted part of the call.
+Whether that can be traded depends on a detail that is easy to miss: when the text exists. Entered 15 minutes
+after every call, the strategy uses text that is not there for a quarter of them. Entered once a first transcript
+exists, it earns 56\bp{} per day with positions and 72\bp{} in the test period, a Sharpe ratio of about 1.5 after a
+cost of 10\bp{} per position; entered only once the final copy exists, 35\bp. Forty alternative designs chosen on
+earlier data did not beat the simple rule out of sample, and a plain dictionary finds the same effect. What we
+report is a delay of hours in how the market prices the tone of a call, concentrated in bad news and in the
+scripted part of the call. It does not yet survive a correction for the number of designs tried.
 
 Three steps would settle what is still open: score the preliminary transcript and enter when it appears; replace
 assumed costs with quotes, starting with calls after the close; and have a language model read the calls, now that a

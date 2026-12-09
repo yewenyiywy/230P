@@ -78,7 +78,12 @@ ZH = {
     "Press release filed before entry": "入场前新闻稿已报备", "2020 onward": "2020 年起", "April 2024 onward": "2024 年 4 月起",
     "Calls before the open": "盘前电话会", "Calls after the close": "盘后电话会", "All events, 2018--2025": "全部事件，2018--2025",
     "Test period, April 2024 on": "测试期，2024 年 4 月起",
-    "Return piece": "收益分段", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
+    "Return piece": "收益分段", "Entry once a first transcript exists": "第一份文字稿出现后入场",
+    "Design (one change from the reported design per row)": "设计（每行相对报告中的设计只改一处）", "Validation, 10 bp": "验证期，10 bp", "Test, 10 bp": "测试期，10 bp", "Test, 5 bp": "测试期，5 bp",
+    "The reported design": "报告中的设计", "Drop calls held during the session": "去掉盘中电话会", "Weight positions by inverse volatility": "按波动率倒数加权",
+    "Hold five more days": "多持有五天", "FinBERT tone change (the reported design)": "FinBERT 语气变化（报告中的设计）", "Three readers, minus the reaction so far": "三位读者，减去已有的价格反应",
+    "Speaker groups weighted by past rank correlation": "按过去的秩相关给发言者组加权", "Three readers and hedging words, minus the reaction": "三位读者加不确定性词汇，减去反应",
+    "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
     "Tone change: lowest third": "语气变化：最低三分之一", "Tone change: highest third": "语气变化：最高三分之一", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
     "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
@@ -263,10 +268,24 @@ def portfolio(df: pd.DataFrame) -> dict:
         k: {p: stats(daily_ls(df, m, pos, ret, mt)) for p, m in periods.items()}
         for k, _, pos, ret, mt in steps
     }
+    # the entry a trader with a transcript feed has: 15 minutes after the call when a preliminary
+    # transcript was already out, otherwise when the final one appears. Scores are from the final copy.
+    df["r_P"] = np.where(df["first_prelim_utc"] <= df["ts_A"], df["r_A"], df["r_Af"])
+    res["P"] = {p: stats(daily_ls(df, m, pr, "r_P")) for p, m in periods.items()}
+    for p, m in periods.items():
+        ls = daily_ls(df, m, pr, "r_P")
+        yrs = (ls.index.max() - ls.index.min()).days / 365.25
+        res["P"][p]["sr5"] = float((ls - 10).mean() / ls.std(ddof=1) * np.sqrt(len(ls) / yrs))
+        res["P"][p]["sr10_period"] = float(
+            (ls - 20).mean() / ls.std(ddof=1) * np.sqrt(len(ls) / yrs)
+        )
+    NUM["prelim_share"] = float((df["first_prelim_utc"] <= df["ts_A"])[df["r_A"].notna()].mean())
     NUM["steps"] = res
     table("audit", ["", "Specification", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
           [[k, lab, bt(res[k]["val"]), bt(res[k]["test"]), bt(res[k]["all"]), f"{res[k]['all']['sr10']:.2f}",
-            f"{res[k]['all']['dsr10']:.2f}", f"{res[k]['all']['breakeven']:.0f}"] for k, lab, *_ in steps], "clrrrrrr")  # fmt: skip
+            f"{res[k]['all']['dsr10']:.2f}", f"{res[k]['all']['breakeven']:.0f}"] for k, lab, *_ in steps]
+          + ["mid", ["5", "Entry once a first transcript exists", bt(res["P"]["val"]), bt(res["P"]["test"]), bt(res["P"]["all"]),
+                     f"{res['P']['all']['sr10']:.2f}", f"{res['P']['all']['dsr10']:.2f}", f"{res['P']['all']['breakeven']:.0f}"]], "clrrrrrr")  # fmt: skip
 
     # figure: the five specifications, validation next to test
     fig, ax = plt.subplots(figsize=(6.3, 2.5))
@@ -759,6 +778,214 @@ def underreaction(df: pd.DataFrame, periods: dict) -> None:
     NUM["underreaction"] = out
 
 
+# ---------------------------------------------------------------------------------- part 2c
+def design_search(df: pd.DataFrame, handoff: Path) -> None:
+    """A fixed list of 40 designs under the first-transcript clock, ranked on 2021-01..2024-03 and
+    scored once on the test period: signal x drop intraday calls x inverse-volatility weights x holding
+    period. Needs the dictionary counts, the hedging-word shares and the call embeddings."""
+    from sklearn.decomposition import PCA
+    from sklearn.linear_model import RidgeCV
+
+    from newsalpha.evaluation.metrics import deflated_sharpe
+    from newsalpha.extraction.call_text import dictionary_tone
+
+    need = [
+        handoff / "data" / f
+        for f in (
+            "dictionary_call_counts.parquet",
+            "call_uncertainty.parquet",
+            "finbert_call_embeddings.parquet",
+        )
+    ]
+    if not all(f.exists() for f in need):
+        print("design search skipped: needs", [f.name for f in need if not f.exists()])
+        return
+    d = df.merge(dictionary_tone(pd.read_parquet(need[0])), on="transcriptid", how="left").merge(
+        pd.read_parquet(need[1]), on="transcriptid", how="left"
+    )
+    d.index = df.index
+    g3 = ["prep", "ans", "q"]
+    d["r_P5"], d["pre_p"] = d["r_P"] + d["car_5"], d["r_L"] - d["r_P"]
+    for g in g3:
+        d[f"zf_{g}"] = trailing_z(d, f"d_tone_{g}")
+        d["_x"] = change_from_previous(d, f"lm_{g}")
+        d[f"zl_{g}"] = trailing_z(d, "_x")
+    d["s_fin"] = d[[f"zf_{g}" for g in g3]].mean(axis=1, skipna=False)
+    d["s_lm"] = d[[f"zl_{g}" for g in g3]].mean(axis=1, skipna=False)
+    emb = pd.read_parquet(need[2])
+    emb = (
+        emb[emb["group"] == "mgmt_prepared"]
+        .drop(columns=["group", "n_sent"])
+        .set_index("transcriptid")
+    )
+    x = emb.reindex(d["transcriptid"]).to_numpy(float)
+    o = d.sort_values(["permno", "call_date"]).index
+    xd = pd.DataFrame(x, index=d.index).loc[o]
+    near = (
+        d.loc[o, "call_date"] - d.loc[o].groupby("permno")["call_date"].shift(1)
+    ) <= pd.Timedelta(days=200)
+    dx = (
+        (xd - xd.groupby(d.loc[o, "permno"]).shift(1))
+        .where(near, np.nan)
+        .reindex(d.index)
+        .to_numpy(float)
+    )
+    y = (d["r_Af"] - d.groupby("day1")["r_Af"].transform("mean")).clip(-10, 10)
+    ok = ~np.isnan(x).any(1) & ~np.isnan(dx).any(1) & y.notna().to_numpy()
+    d["s_emb"], d["s_spk"] = np.nan, np.nan
+    for qs in pd.period_range(
+        "2021Q1", "2026Q4", freq="Q"
+    ):  # everything fitted on calls that had ended before the quarter
+        past = (d["day1"] < qs.start_time - pd.Timedelta(days=5)).to_numpy()
+        te = (d["call_date"].dt.to_period("Q") == qs).to_numpy()
+        tr_ = ok & past
+        if tr_.sum() >= 3000 and (ok & te).sum():
+            p1, p2 = PCA(40, random_state=0).fit(x[tr_]), PCA(40, random_state=0).fit(dx[tr_])
+            feats = lambda m, p1=p1, p2=p2: np.hstack([p1.transform(x[m]), p2.transform(dx[m])])  # noqa: E731
+            f = feats(tr_)
+            mu, sd = f.mean(0), f.std(0)
+            d.loc[ok & te, "s_emb"] = (
+                RidgeCV(alphas=np.logspace(1, 5, 9))
+                .fit((f - mu) / sd, y[tr_])
+                .predict((feats(ok & te) - mu) / sd)
+            )
+        h = d[past & (d["call_date"] >= VAL)]
+        if len(h) >= 2000:
+            ic = np.array(
+                [max(h[[f"zf_{g}", "r_Af"]].corr(method="spearman").iloc[0, 1], 0) for g in g3]
+            )
+            if ic.sum() > 0:
+                d.loc[te, "s_spk"] = (
+                    d.loc[te, [f"zf_{g}" for g in g3]].to_numpy() * (ic / ic.sum())
+                ).sum(1)
+    d["_u"] = (change_from_previous(d, "unc_prep") + change_from_previous(d, "unc_ans")) / 2
+    zp, zu, zn = trailing_z(d, "pre_p"), trailing_z(d, "_u"), trailing_z(d, "gap_prep_minus_press")
+    z = {k: trailing_z(d, k) for k in ["s_fin", "s_lm", "s_emb", "s_spk"]}
+    d["S0"] = d["s_fin"]
+    d["S1"] = (z["s_fin"] + z["s_lm"] + z["s_emb"]) / 3 - zp
+    d["S2"] = d["s_spk"]
+    d["S3"] = (z["s_fin"] + z["s_lm"] + z["s_emb"] - zu) / 4 - zp
+    d["S4"] = (z["s_fin"] + zn) / 2
+    names = {"S0": "FinBERT tone change (the reported design)", "S1": "Three readers, minus the reaction so far", "S2": "Speaker groups weighted by past rank correlation",
+             "S3": "Three readers and hedging words, minus the reaction", "S4": "FinBERT and call-minus-press-release tone"}  # fmt: skip
+
+    def pct(col: str) -> pd.Series:  # where the signal sits in the trailing 90-day distribution
+        v = d[["call_date", col]].dropna().sort_values("call_date")
+        dates, vals = v["call_date"].to_numpy(), v[col].to_numpy()
+        out = pd.Series(np.nan, index=d.index)
+        for day, idx in d[d[col].notna()].groupby("call_date").groups.items():
+            lo = np.searchsorted(dates, np.datetime64(day) - np.timedelta64(90, "D"))
+            hi = np.searchsorted(dates, np.datetime64(day))
+            if hi - lo >= 200:
+                out.loc[idx] = np.searchsorted(
+                    np.sort(vals[lo:hi]), d.loc[idx, col].to_numpy(), side="right"
+                ) / (hi - lo)
+        return out
+
+    u = {k: pct(k) for k in names}
+
+    def daily(sig: str, ret: str, mask: pd.Series, no_intraday: bool, invvol: bool) -> pd.Series:
+        pos = (u[sig] >= 0.8).astype(float) - (u[sig] <= 0.2).astype(float)
+        s = d[mask & u[sig].notna() & d[ret].notna() & d["vol_20d"].notna()].assign(pos=pos)
+        s = s[s["timing"] != "intraday"] if no_intraday else s
+        s = s[s.groupby("day1")[ret].transform("count") >= 5]
+        s = s[s["pos"] != 0].copy()
+        s["w"] = 1 / s["vol_20d"].clip(lower=s["vol_20d"].quantile(0.05)) if invvol else 1.0
+        leg = lambda a: (a["w"] * a[ret]).groupby(a["day1"]).sum() / a["w"].groupby(a["day1"]).sum()  # noqa: E731
+        return ((leg(s[s["pos"] > 0]) - leg(s[s["pos"] < 0])) * 100).dropna()
+
+    def st(ls: pd.Series, n: int, cost: float = 10) -> dict:
+        yrs = (ls.index.max() - ls.index.min()).days / 365.25
+        return {"bp": float(ls.mean()), "t": float(tstat(ls)), "sr": float((ls - 2 * cost).mean() / ls.std(ddof=1) * np.sqrt(len(ls) / yrs)),
+                "dsr": float(deflated_sharpe(ls - 2 * cost, n)), "days": len(ls)}  # fmt: skip
+
+    val, test = (d["call_date"] >= "2021-01-01") & (d["call_date"] < TEST), d["call_date"] >= TEST
+    grid = [
+        (s, a, b, r)
+        for s in names
+        for a in (False, True)
+        for b in (False, True)
+        for r in ("r_P", "r_P5")
+    ]
+    n_trials = N_TRIALS + 3 + 24 + len(grid)
+    ranked = sorted(
+        ((st(daily(s, r, val, a, b), 1), (s, a, b, r)) for s, a, b, r in grid),
+        key=lambda q: -q[0]["sr"],
+    )
+    v = {k: s for s, k in ranked}
+    base, best = ("S0", False, False, "r_P"), ranked[0][1]
+    out = {
+        "designs": len(grid),
+        "trials": n_trials,
+        "chosen": list(best),
+        "validation": {"|".join(map(str, k)): s for k, s in v.items()},
+    }
+    for tag, k in [("baseline", base), ("chosen", best)]:
+        s, a, b, r = k
+        out[tag] = {"test10": st(daily(s, r, test, a, b), n_trials), "test5": st(daily(s, r, test, a, b), n_trials, 5),
+                    "all10": st(daily(s, r, val | test, a, b), n_trials), "all5": st(daily(s, r, val | test, a, b), n_trials, 5)}  # fmt: skip
+    NUM["design_search"] = out
+    one = lambda k: f"{v[k]['sr']:.2f}"  # noqa: E731
+    rows = [["The reported design", one(base), f"{out['baseline']['test10']['sr']:.2f}", f"{out['baseline']['test5']['sr']:.2f}"], "mid",
+            ["Drop calls held during the session", one(("S0", True, False, "r_P")), "", ""],
+            ["Weight positions by inverse volatility", one(("S0", False, True, "r_P")), "", ""],
+            ["Hold five more days", one(("S0", False, False, "r_P5")), "", ""],
+            *[[names[s], one((s, False, False, "r_P")), "", ""] for s in ["S1", "S2", "S3", "S4"]], "mid",
+            ["Best of the 40 on validation", f"{ranked[0][0]['sr']:.2f}", f"{out['chosen']['test10']['sr']:.2f}", f"{out['chosen']['test5']['sr']:.2f}"]]  # fmt: skip
+    table(
+        "design_search",
+        [
+            "Design (one change from the reported design per row)",
+            "Validation, 10 bp",
+            "Test, 10 bp",
+            "Test, 5 bp",
+        ],
+        rows,
+        "lrrr",
+    )
+
+
+def qwen_calls(df: pd.DataFrame, handoff: Path) -> None:
+    """The language model's reading of the prepared remarks, as far as the Colab run has got.
+    Use fixed before any call was read: change in P(good) - P(negative), test period only."""
+    f = handoff / "data" / "qwen_calls_cache.jsonl"
+    if not f.exists():
+        return
+    from newsalpha.extraction.call_text import dictionary_tone
+
+    a = pd.DataFrame([json.loads(line) for line in f.open()])
+    rel, c = a[a["kind"] == "release"], a[a["kind"] == "call"].copy()
+    c["transcriptid"] = c["event_id"].astype(int)
+    c["q_net"], c["q_guid"] = c["p_good"] - c["p_negative"], c["p_raise"] - c["p_lower"]
+    d = df.merge(c[["transcriptid", "q_net", "q_guid"]], on="transcriptid", how="left").merge(
+        dictionary_tone(pd.read_parquet(handoff / "data" / "dictionary_call_counts.parquet")),
+        on="transcriptid",
+        how="left",
+    )
+    d.index = df.index
+    for k in ["q_net", "q_guid", "lm_prep"]:
+        d["d_" + k] = change_from_previous(d, k)
+    s = d[d["d_q_net"].notna() & (d["call_date"] >= TEST)].copy()
+    out = {"calls_read": len(c), "releases_read": len(rel), "seconds_per_call": float(c["seconds"].median()), "test_calls": len(s), "firms": int(s["permno"].nunique()),
+           "flat_share": float((s["d_q_net"].abs() < 0.01).mean()), "mean_p_good": float(c["p_good"].mean()),
+           "corr_finbert": float(s[["d_q_net", "d_tone_prep"]].corr(method="spearman").iloc[0, 1]), "reg": {}}  # fmt: skip
+    for k in ["d_q_net", "d_q_guid", "d_tone_prep", "d_lm_prep"]:
+        s[k + "_z"] = (s[k] - s[k].mean()) / s[k].std()
+    for yv in ["r_Af", "r_P"]:
+        for xs in [
+            ["d_q_net_z"],
+            ["d_q_guid_z"],
+            ["d_tone_prep_z"],
+            ["d_lm_prep_z"],
+            ["d_q_net_z", "d_tone_prep_z"],
+        ]:
+            b, t, n = fe_ols(s, yv, xs)
+            out["reg"][f"{yv}|{'+'.join(x[:-2] for x in xs)}"] = {
+                x[:-2]: [float(b[x]), float(t[x])] for x in xs
+            } | {"n": n}
+    NUM["qwen_calls"] = out
+
+
 # ---------------------------------------------------------------------------------- part 3b
 def change_from_previous(df: pd.DataFrame, col: str, days: int = 200) -> pd.Series:
     """Level minus the level at the firm's previous call, if that call was at most `days` earlier.
@@ -1041,6 +1268,8 @@ def main() -> None:
     }
     explain(df, periods)
     underreaction(df, periods)
+    design_search(df, handoff)
+    qwen_calls(df, handoff)
     readers(df, qdir)
     call_readers(df, handoff, periods)
     first_writeup(handoff)

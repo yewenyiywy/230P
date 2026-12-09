@@ -113,7 +113,7 @@ figure[id="fig:quint"] img { width: 90%; }
 
 <div class="abstractbox">
 <p><strong>Abstract</strong></p>
-<p>We ask when the information in an earnings announcement is priced, and whether anything is left for a trader who reads the text. For S&amp;P 500 firms from 2018 to November 2026 we time-stamp four moments of each announcement (press release, call start, call end, transcript publication) and split the event return into pieces that add up. The earnings surprise and most of the language are priced before the call starts. Trading within minutes of the release, a walk-forward model with prices, the surprise, a dictionary and a 7-billion-parameter language model shows no stock-picking skill: its shorts earn what shorting every release earns (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>15.5</mn></mrow><annotation encoding="application/x-tex">+15.5</annotation></semantics></math> bp per trade) and its longs lose in all 24 model-by-delay cells. After the call, the change in management’s tone relative to the firm’s previous call predicts the return to the next close. A long-short portfolio on this signal earns 66 bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.6</mn></mrow><annotation encoding="application/x-tex">t=4.6</annotation></semantics></math>) when entered 15 minutes after the call, but the transcript we scored exists at that moment for only 25% of calls. Entering once it exists leaves 35 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>), a break-even cost of 18 bp per position, and a deflated Sharpe ratio of 0.21 at 10 bp. What remains sits in the short leg, in prepared remarks, and in calls held outside trading hours, and it is not explained by the surprise or by the market’s reaction so far. It does not depend on the reader: a plain word-count dictionary applied to the same calls gives 39 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">t=3.5</annotation></semantics></math>).</p>
+<p>We ask when the information in an earnings announcement is priced, and whether anything is left for a trader who reads the text. For S&amp;P 500 firms from 2018 to November 2026 we time-stamp four moments of each announcement (press release, call start, call end, transcript publication) and split the event return into pieces that add up. The earnings surprise and most of the language are priced before the call starts. Trading within minutes of the release, a walk-forward model with prices, the surprise, a dictionary and a 7-billion-parameter language model shows no stock-picking skill: its shorts earn what shorting every release earns (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>15.5</mn></mrow><annotation encoding="application/x-tex">+15.5</annotation></semantics></math> bp per trade) and its longs lose in all 24 model-by-delay cells. After the call, the change in management’s tone relative to the firm’s previous call predicts the return to the next close. A long-short portfolio on this signal earns 66 bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.6</mn></mrow><annotation encoding="application/x-tex">t=4.6</annotation></semantics></math>) when entered 15 minutes after the call, but at that moment a transcript exists for only 72% of calls and the final copy we score for 25%. Entering once a first transcript exists leaves 56 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>; 72 bp and a Sharpe ratio of 1.5 at 10 bp in the test period); waiting for the final copy leaves 35 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>). The deflated Sharpe ratios are 0.74 and 0.21. Forty alternative designs chosen on earlier data do not improve the test period. What remains sits in the short leg, in prepared remarks, and in calls held outside trading hours, and it is not explained by the surprise or by the market’s reaction so far. It does not depend on the reader: a plain word-count dictionary applied to the same calls gives 39 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">t=3.5</annotation></semantics></math>).</p>
 </div>
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Contents</h2>
@@ -136,6 +136,7 @@ figure[id="fig:quint"] img { width: 90%; }
 <li><a href="#sec:clock" id="toc-sec:clock"><span class="toc-section-number">4.3</span> The portfolio, and the clock that halves it</a></li>
 <li><a href="#sec:readers" id="toc-sec:readers"><span class="toc-section-number">4.4</span> Different readers of the same press release</a></li>
 <li><a href="#sec:callreaders" id="toc-sec:callreaders"><span class="toc-section-number">4.5</span> A baseline reader of the calls: the dictionary</a></li>
+<li><a href="#sec:search" id="toc-sec:search"><span class="toc-section-number">4.6</span> Forty other designs do not improve it</a></li>
 </ul></li>
 <li><a href="#sec:explain" id="toc-sec:explain"><span class="toc-section-number">5</span> Explainability: what the remaining profit is made of</a>
 <ul>
@@ -149,7 +150,7 @@ figure[id="fig:quint"] img { width: 90%; }
 <li><a href="#what-the-release-models-were-paid-for" id="toc-what-the-release-models-were-paid-for"><span class="toc-section-number">5.8</span> What the release models were paid for</a></li>
 <li><a href="#what-we-could-not-open" id="toc-what-we-could-not-open"><span class="toc-section-number">5.9</span> What we could not open</a></li>
 </ul></li>
-<li><a href="#limitations" id="toc-limitations"><span class="toc-section-number">6</span> Limitations</a></li>
+<li><a href="#sec:limits" id="toc-sec:limits"><span class="toc-section-number">6</span> Limitations</a></li>
 <li><a href="#conclusion" id="toc-conclusion"><span class="toc-section-number">7</span> Conclusion</a></li>
 <li><a href="#reproducibility-and-division-of-work" id="toc-reproducibility-and-division-of-work">Reproducibility and division of work</a></li>
 <li><a href="#references" id="toc-references">References</a></li>
@@ -471,7 +472,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </tbody>
 </table></div>
 </div>
-<p>Does call language add to what was already public? Table <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> adds blocks to a model of the post-call return on the same 9<span>,</span>946 events. Press-release tone is significant on its own and loses significance once call tone enters. The change in prepared-remarks tone stays at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.12</mn></mrow><annotation encoding="application/x-tex">+0.12</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=3.1</annotation></semantics></math>) with every control, and at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">+0.09</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>) under the strict clock (Appendix Table <a href="#tab:robust" data-reference-type="ref" data-reference="tab:robust">15</a>).</p>
+<p>Does call language add to what was already public? Table <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a> adds blocks to a model of the post-call return on the same 9<span>,</span>946 events. Press-release tone is significant on its own and loses significance once call tone enters. The change in prepared-remarks tone stays at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.12</mn></mrow><annotation encoding="application/x-tex">+0.12</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=3.1</annotation></semantics></math>) with every control, and at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">+0.09</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>) under the strict clock (Appendix Table <a href="#tab:robust" data-reference-type="ref" data-reference="tab:robust">16</a>).</p>
 <div id="tab:ladder">
 <div class="tablewrap"><table>
 <caption><strong>Table 4.</strong> What call language adds for the post-call return <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mi>A</mi></msup><annotation encoding="application/x-tex">r^{A}</annotation></semantics></math>. Each row adds a block; all rows include the surprise, the reaction so far and firm controls. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math> is within-day.</caption>
@@ -602,6 +603,16 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <td style="text-align: right;">0.41</td>
 <td style="text-align: right;">23</td>
 </tr>
+<tr class="even">
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Entry once a first transcript exists</td>
+<td style="text-align: right;">47 (2.8)</td>
+<td style="text-align: right;">72 (3.3)</td>
+<td style="text-align: right;">56 (4.2)</td>
+<td style="text-align: right;">1.04</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: right;">28</td>
+</tr>
 </tbody>
 </table></div>
 </div>
@@ -663,8 +674,9 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </tbody>
 </table></div>
 </div>
+<p>Row 5 is the entry a trader with a transcript feed has. A preliminary transcript is out at entry <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> for 72% of calls (99.8% after the close, 63% otherwise). Entering at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> for those calls and at the final transcript for the rest earns 56 bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>) over the full period and 72 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.3</mn></mrow><annotation encoding="application/x-tex">t=3.3</annotation></semantics></math>) in the test period, where the Sharpe ratio is 1.47 at a cost of 10 bp per position and 1.75 at 5 bp. The full-period Sharpe ratio is 1.04, the deflated Sharpe ratio 0.74 and the break-even cost 28 bp. The tone is still scored on the final copy; Section <a href="#sec:limits" data-reference-type="ref" data-reference="sec:limits">6</a> states what that assumes. We report this row as the result and row 3 as its lower bound.</p>
 <div class="finding">
-<p><strong>Finding.</strong> With the strict clock the portfolio earns 35 to 45 bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≈</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">t\approx3</annotation></semantics></math>), in every year from 2020 to 2026, with a break-even cost of 18 to 23 bp per position. At 10 bp the Sharpe ratio is 0.5 to 0.7 and the deflated Sharpe ratio 0.21 to 0.41: an effect that is statistically present and too small to survive the search we ran. The loose clock is an upper bound that assumes the call can be transcribed and scored as it is spoken; the truth for a live system lies between rows 2 and 3.</p>
+<p><strong>Finding.</strong> The answer depends on which transcript the entry waits for. Waiting for the first one, the portfolio earns 56 bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>), a Sharpe ratio of 1.04 at 10 bp over the full period and 1.47 in the test period, with a break-even cost of 28 bp per position. Waiting for the final copy that we score, it earns 35 to 45 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≈</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">t\approx3</annotation></semantics></math>), positive in every year from 2020 to 2026, a Sharpe ratio of 0.5 to 0.7 and a break-even cost of 18 to 23 bp. The deflated Sharpe ratio is 0.74 in the first case and 0.21 to 0.41 in the second: neither reaches 0.95. Entry 15 minutes after every call, rows 0 to 2, is not available to anyone.</p>
 </div>
 <p>Calls after the close give the cleanest test, because entry is the next morning and the transcript is already there: 84 and 82 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.8</mn></mrow><annotation encoding="application/x-tex">t=2.8</annotation></semantics></math>) under the two clocks. Calls during the session lose everything under the strict clock (6 bp).</p>
 <figure id="fig:cum">
@@ -884,6 +896,81 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <div class="finding">
 <p><strong>Finding.</strong> A word count with no model finds the same post-call effect as FinBERT, at the same size, under the strict clock. The result is therefore a property of the calls and not of one classifier. It also sets the bar for a language model: reading the calls with one is worth doing only if it beats 39 bp per day and a break-even cost of 19 bp, which a dictionary delivers for free. Neither reader reaches a deflated Sharpe ratio of 0.95.</p>
 </div>
+<p><strong>A language model on the calls, so far.</strong> The same language model that read the press releases is reading the prepared remarks of the calls from July 2023, with the use of its answers fixed before any call was read: the change in P(good) minus P(negative), test period only. The run has covered 1<span>,</span>476 calls of 121 firms, taken in a random order of firms, which leaves 1<span>,</span>145 test-period calls with a change. On the 300 press releases it re-read, its answers match the earlier run (rank correlations of 0.96 to 0.99), so it is the same instrument. On calls the instrument is nearly flat: it answers that the remarks are good news with an average probability of 0.97, and 88% of the changes are smaller than 0.01. The change does not predict the post-call return (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>0.08</mn></mrow><annotation encoding="application/x-tex">-0.08</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">t=-1.0</annotation></semantics></math> under the strict clock; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.10</mn></mrow><annotation encoding="application/x-tex">+0.10</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.1</mn></mrow><annotation encoding="application/x-tex">t=1.1</annotation></semantics></math> under the first-transcript clock), while on the same calls the FinBERT change does (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.22</mn></mrow><annotation encoding="application/x-tex">+0.22</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">t=2.0</annotation></semantics></math>; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.40</mn></mrow><annotation encoding="application/x-tex">+0.40</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3.0</mn></mrow><annotation encoding="application/x-tex">t=3.0</annotation></semantics></math>) and so does the dictionary (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.19</mn></mrow><annotation encoding="application/x-tex">+0.19</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.38</mn></mrow><annotation encoding="application/x-tex">+0.38</annotation></semantics></math>). The rest of the run will show whether this holds on all firms.</p>
+<h2 data-number="4.6" id="sec:search"><span class="header-section-number">4.6</span> Forty other designs do not improve it</h2>
+<p>Can a better design be found without looking at the test period? We fixed a list of forty: five signals (the reported one; the three readers averaged, minus the reaction so far; speaker groups weighted by their past rank correlation with returns, after <span class="citation" data-cites="sidhu2026voices">Sidhu, Fan, and Pishgar (<a href="#ref-sidhu2026voices" role="doc-biblioref">2026</a>)</span>; the three readers with a change in hedging words, after <span class="citation" data-cites="matera2025calls">Matera (<a href="#ref-matera2025calls" role="doc-biblioref">2025</a>)</span>; and FinBERT with the tone of the call relative to the press release, after <span class="citation" data-cites="wu2026novel">Wu et al. (<a href="#ref-wu2026novel" role="doc-biblioref">2026</a>)</span>), with or without calls held during the session, with equal or inverse-volatility weights, held to the next close or five days longer. Each was ranked by its Sharpe ratio at 10 bp on calls from January 2021 to March 2024, under the first-transcript clock, and only the reported design and the winner were scored on the test period (Table <a href="#tab:search" data-reference-type="ref" data-reference="tab:search">10</a>).</p>
+<div id="tab:search">
+<div class="tablewrap"><table>
+<caption><strong>Table 10.</strong> Sharpe ratios of alternative designs. Validation: January 2021 to March 2024. Test: April 2024 to November 2026, shown only for the reported design and for the design ranked first on validation, which drops intraday calls and weights by inverse volatility.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Design (one change from the reported design per row)</th>
+<th style="text-align: right;">Validation, 10 bp</th>
+<th style="text-align: right;">Test, 10 bp</th>
+<th style="text-align: right;">Test, 5 bp</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">The reported design</td>
+<td style="text-align: right;">0.50</td>
+<td style="text-align: right;">1.47</td>
+<td style="text-align: right;">1.75</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Drop calls held during the session</td>
+<td style="text-align: right;">0.78</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Weight positions by inverse volatility</td>
+<td style="text-align: right;">0.69</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Hold five more days</td>
+<td style="text-align: right;">0.42</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Three readers, minus the reaction so far</td>
+<td style="text-align: right;">0.54</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Speaker groups weighted by past rank correlation</td>
+<td style="text-align: right;">0.30</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Three readers and hedging words, minus the reaction</td>
+<td style="text-align: right;">0.14</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FinBERT and call-minus-press-release tone</td>
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Best of the 40 on validation</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">1.25</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="finding">
+<p><strong>Finding.</strong> The design that looked best on earlier data does worse on the test period than the simple rule (1.03 against 1.47), and none of the three signals taken from recent papers beats it even on validation. The result does not come from tuning, and further tuning should not be expected to raise it. With these forty the count of designs tried reaches 97; at that count the deflated Sharpe ratio of the reported design is 0.43 in the test period at 10 bp and 0.61 at 5 bp.</p>
+</div>
 <h1 data-number="5" id="sec:explain"><span class="header-section-number">5</span> Explainability: what the remaining profit is made of</h1>
 <p>A backtest number says that a rule made money. It does not say what the rule was paid for. This section takes the 35 bp of Section <a href="#sec:clock" data-reference-type="ref" data-reference="sec:clock">4.3</a> apart along dimensions that add up or that can be checked directly, in the order: which piece of the return, which leg, which part of the call, how regular the relation is, whether a simpler variable explains it, and what each position was betting on. Everything here is computed with the trailing-window signal over 2020–2026.</p>
 <h2 data-number="5.1" id="which-piece-of-the-return"><span class="header-section-number">5.1</span> Which piece of the return</h2>
@@ -891,10 +978,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 \underbrace{30.3\text{ bp}}_{w:\ \text{before the transcript exists}\ (t=4.6)} \;+\;
 \underbrace{35.5\text{ bp}}_{r^{A_f}:\ \text{after}\ (t=2.9)} .</annotation></semantics></math> So 46% of the paper profit is earned in a median of two to three hours in which the scored text did not exist. That part is earned quickly and reliably, which is what one expects if investors who listened to the call trade on its tone at once. It is the part a reader of transcripts cannot have.</p>
 <h2 data-number="5.2" id="which-leg"><span class="header-section-number">5.2</span> Which leg</h2>
-<p>Measured against the average of all calls ending the same day (Table <a href="#tab:legs" data-reference-type="ref" data-reference="tab:legs">10</a>), the short leg carries the result under the strict clock: stocks whose management sounded worse than last time keep falling (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>17.9</mn></mrow><annotation encoding="application/x-tex">-17.9</annotation></semantics></math> bp, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=-3.1</annotation></semantics></math>), while the long leg is not distinguishable from the average (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>8.5</mn></mrow><annotation encoding="application/x-tex">+8.5</annotation></semantics></math> bp, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">t=1.4</annotation></semantics></math>). Bad tone is priced more slowly than good tone. This also means a long-only version of the strategy would have earned little.</p>
+<p>Measured against the average of all calls ending the same day (Table <a href="#tab:legs" data-reference-type="ref" data-reference="tab:legs">11</a>), the short leg carries the result under the strict clock: stocks whose management sounded worse than last time keep falling (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>17.9</mn></mrow><annotation encoding="application/x-tex">-17.9</annotation></semantics></math> bp, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo>−</mo><mn>3.1</mn></mrow><annotation encoding="application/x-tex">t=-3.1</annotation></semantics></math>), while the long leg is not distinguishable from the average (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>8.5</mn></mrow><annotation encoding="application/x-tex">+8.5</annotation></semantics></math> bp, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">t=1.4</annotation></semantics></math>). Bad tone is priced more slowly than good tone. This also means a long-only version of the strategy would have earned little.</p>
 <div id="tab:legs">
 <div class="tablewrap"><table>
-<caption><strong>Table 10.</strong> Each leg against the same-day average of all calls, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), full period.</caption>
+<caption><strong>Table 11.</strong> Each leg against the same-day average of all calls, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), full period.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Clock</th>
@@ -917,10 +1004,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </table></div>
 </div>
 <h2 data-number="5.3" id="which-part-of-the-call"><span class="header-section-number">5.3</span> Which part of the call</h2>
-<p>The signal <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> is an average of three standardised changes, so it can be rebuilt from any subset (Table <a href="#tab:groups" data-reference-type="ref" data-reference="tab:groups">11</a>). Prepared remarks alone give 57 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>) under the strict clock; answers and questions give about 21 bp each; and removing prepared remarks leaves 20 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">t=1.8</annotation></semantics></math>). In a joint regression of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> on the three components, the slopes are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.144</mn></mrow><annotation encoding="application/x-tex">+0.144</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.9</mn></mrow><annotation encoding="application/x-tex">t=4.9</annotation></semantics></math>) for prepared remarks, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.034</mn></mrow><annotation encoding="application/x-tex">+0.034</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.3</mn></mrow><annotation encoding="application/x-tex">t=1.3</annotation></semantics></math>) for answers and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.045</mn></mrow><annotation encoding="application/x-tex">+0.045</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.9</mn></mrow><annotation encoding="application/x-tex">t=1.9</annotation></semantics></math>) for questions.</p>
+<p>The signal <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> is an average of three standardised changes, so it can be rebuilt from any subset (Table <a href="#tab:groups" data-reference-type="ref" data-reference="tab:groups">12</a>). Prepared remarks alone give 57 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>) under the strict clock; answers and questions give about 21 bp each; and removing prepared remarks leaves 20 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">t=1.8</annotation></semantics></math>). In a joint regression of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> on the three components, the slopes are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.144</mn></mrow><annotation encoding="application/x-tex">+0.144</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.9</mn></mrow><annotation encoding="application/x-tex">t=4.9</annotation></semantics></math>) for prepared remarks, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.034</mn></mrow><annotation encoding="application/x-tex">+0.034</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.3</mn></mrow><annotation encoding="application/x-tex">t=1.3</annotation></semantics></math>) for answers and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.045</mn></mrow><annotation encoding="application/x-tex">+0.045</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.9</mn></mrow><annotation encoding="application/x-tex">t=1.9</annotation></semantics></math>) for questions.</p>
 <div id="tab:groups">
 <div class="tablewrap"><table>
-<caption><strong>Table 11.</strong> The portfolio rebuilt from each speaker group, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), full period. The last column removes that group from the average.</caption>
+<caption><strong>Table 12.</strong> The portfolio rebuilt from each speaker group, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), full period. The last column removes that group from the average.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Signal built from</th>
@@ -969,11 +1056,11 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <ul>
 <li><p><strong>How much a simpler description captures.</strong> A linear rule in the earnings surprise and the reaction so far explains 7.0% of the variance of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> (rank correlations 0.14 and 0.24; events to 2025, where the surprise is available).</p></li>
 <li><p><strong>What is left after removing it.</strong> The part of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> that this rule does not explain predicts <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><msub><mi>A</mi><mi>f</mi></msub></msup><annotation encoding="application/x-tex">r^{A_f}</annotation></semantics></math> as well as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math> itself: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.156</mn></mrow><annotation encoding="application/x-tex">+0.156</annotation></semantics></math> per standard deviation (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.4</mn></mrow><annotation encoding="application/x-tex">t=5.4</annotation></semantics></math>) against <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.149</mn></mrow><annotation encoding="application/x-tex">+0.149</annotation></semantics></math> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>5.0</mn></mrow><annotation encoding="application/x-tex">t=5.0</annotation></semantics></math>). The predictive content is in the residual, not in the overlap.</p></li>
-<li><p><strong>Within groups.</strong> Sorting first on the reaction before entry, the long-short spread is positive in all three thirds (Table <a href="#tab:double" data-reference-type="ref" data-reference="tab:double">12</a>). Sorting first on the surprise, it is positive after low and middle surprises and absent after high ones, consistent with the short leg doing the work.</p></li>
+<li><p><strong>Within groups.</strong> Sorting first on the reaction before entry, the long-short spread is positive in all three thirds (Table <a href="#tab:double" data-reference-type="ref" data-reference="tab:double">13</a>). Sorting first on the surprise, it is positive after low and middle surprises and absent after high ones, consistent with the short leg doing the work.</p></li>
 </ul>
 <div id="tab:double">
 <div class="tablewrap"><table>
-<caption><strong>Table 12.</strong> Long-short return under the strict clock within thirds of a conditioning variable, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>). Each cell has a third of the events, so single cells are noisy.</caption>
+<caption><strong>Table 13.</strong> Long-short return under the strict clock within thirds of a conditioning variable, bp per day (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>). Each cell has a third of the events, so single cells are noisy.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Sorted first on</th>
@@ -999,10 +1086,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </table></div>
 </div>
 <h2 data-number="5.6" id="strong-news-weak-reaction"><span class="header-section-number">5.6</span> Strong news, weak reaction</h2>
-<p>The hypothesis the project started from is that news with a strong direction and a weak immediate price reaction drifts afterwards. It was never tested directly above, so we test it here, with the design fixed before the numbers were computed. The reaction is everything the price did from the previous close to the strict entry. Calls are sorted into thirds of the tone-change signal and, independently, thirds of the reaction, both on trailing breakpoints (Table <a href="#tab:underreaction" data-reference-type="ref" data-reference="tab:underreaction">13</a>).</p>
+<p>The hypothesis the project started from is that news with a strong direction and a weak immediate price reaction drifts afterwards. It was never tested directly above, so we test it here, with the design fixed before the numbers were computed. The reaction is everything the price did from the previous close to the strict entry. Calls are sorted into thirds of the tone-change signal and, independently, thirds of the reaction, both on trailing breakpoints (Table <a href="#tab:underreaction" data-reference-type="ref" data-reference="tab:underreaction">14</a>).</p>
 <div id="tab:underreaction">
 <div class="tablewrap"><table>
-<caption><strong>Table 13.</strong> Strict post-call return minus the same-day average of all calls, bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), by third of the tone-change signal and third of the price reaction before entry. 13<span>,</span>137 calls, 2020–2026.</caption>
+<caption><strong>Table 14.</strong> Strict post-call return minus the same-day average of all calls, bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>), by third of the tone-change signal and third of the price reaction before entry. 13<span>,</span>137 calls, 2020–2026.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;"></th>
@@ -1038,10 +1125,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <p><strong>Finding.</strong> The reaction so far sharpens the signal a little and in the predicted direction, but not by an amount the data can distinguish from zero. The tone change predicts the post-call return mostly on its own, not through its disagreement with the price.</p>
 </div>
 <h2 data-number="5.7" id="what-each-position-is-betting-on"><span class="header-section-number">5.7</span> What each position is betting on</h2>
-<p>Because the signal is a plain average, every position has reasons that can be read off a row. Table <a href="#tab:reasons" data-reference-type="ref" data-reference="tab:reasons">14</a> lists the three most negative and three most positive signals among the calls that ended on one recent day. A reader can recompute each signal from the three <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math> columns and each outcome from the return. Two of the three shorts and two of the three longs paid; among these six, the shorts made money and the longs did not.</p>
+<p>Because the signal is a plain average, every position has reasons that can be read off a row. Table <a href="#tab:reasons" data-reference-type="ref" data-reference="tab:reasons">15</a> lists the three most negative and three most positive signals among the calls that ended on one recent day. A reader can recompute each signal from the three <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math> columns and each outcome from the return. Two of the three shorts and two of the three longs paid; among these six, the shorts made money and the longs did not.</p>
 <div id="tab:reasons">
 <div class="tablewrap"><table>
-<caption><strong>Table 14.</strong> Positions exiting on 6 November 2026 (three most extreme on each side). <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>: standardised tone change of each speaker group; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>: their average.</caption>
+<caption><strong>Table 15.</strong> Positions exiting on 6 November 2026 (three most extreme on each side). <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>: standardised tone change of each speaker group; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>: their average.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Stock</th>
@@ -1133,10 +1220,10 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <li><p><strong>Reliability of the measurement.</strong> Two readers of the same press release agree at 0.54 (Section <a href="#sec:readers" data-reference-type="ref" data-reference="sec:readers">4.4</a>) and two readers of the same calls at 0.57 (Section <a href="#sec:callreaders" data-reference-type="ref" data-reference="sec:callreaders">4.5</a>). The calls have now been read by a classifier and by a dictionary, but not by a language model. The command for it exists (<code>newsalpha read-llm –calls</code>); the run has not been made.</p></li>
 <li><p><strong>Why the short leg.</strong> Short-sale constraints, slow reaction to bad news and analyst behaviour are all candidates. The splits that would separate them (size, analyst coverage, busy days) have not been run.</p></li>
 </ul>
-<h1 data-number="6" id="limitations"><span class="header-section-number">6</span> Limitations</h1>
+<h1 data-number="6" id="sec:limits"><span class="header-section-number">6</span> Limitations</h1>
 <ol>
 <li><p><strong>Costs in the call study are assumed.</strong> Returns use trade prices. For calls after the close, entry is the first minute of the next session, when spreads are widest. The break-even costs in Tables <a href="#tab:audit" data-reference-type="ref" data-reference="tab:audit">5</a> and <a href="#tab:timing" data-reference-type="ref" data-reference="tab:timing">6</a> say what real costs must stay below; quotes are needed to say whether they do.</p></li>
-<li><p><strong>The strict clock is a lower bound, the loose clock an upper bound.</strong> A preliminary transcript exists at entry <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> for 72% of calls. Scoring that copy and entering when it appears would give the realistic number. It needs the minute bars and the preliminary text.</p></li>
+<li><p><strong>The reported clock scores a copy that came later.</strong> Row 5 of Table <a href="#tab:audit" data-reference-type="ref" data-reference="tab:audit">5</a> enters when a preliminary transcript exists but uses the tone of the final copy, because only final copies were collected. It assumes the two copies give nearly the same tone. That is likely, since they record the same call, but it is not tested here; if they differ, the tradable return lies between rows 3 and 5. Calls after the close do not depend on the assumption (the final copy exists at entry for 98.5% of them) and earn 82 bp (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.8</mn></mrow><annotation encoding="application/x-tex">t=2.8</annotation></semantics></math>).</p></li>
 <li><p><strong>Search.</strong> About 30 combinations were tried in the first call analysis, and this audit added its own (two ways of scaling the signal, three clocks and variants, two dictionary definitions and the intersection of the two readers). The deflated Sharpe ratios in this report still use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">N=30</annotation></semantics></math>, so they are slightly generous. No configuration reaches a deflated Sharpe ratio of 0.95 under the strict clock.</p></li>
 <li><p><strong>The release study has one reader and one run.</strong> The drift-versus-selection split rests on a summary table until the run is repeated with per-trade attribution. Whether the drift itself is a property of the market or of extended-hours quotes is open.</p></li>
 <li><p><strong>The surprise is missing for 2026 in the call panel.</strong> Call regressions with controls stop in December 2025. The portfolio does not use the surprise and runs to November 2026.</p></li>
@@ -1144,7 +1231,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </ol>
 <h1 data-number="7" id="conclusion"><span class="header-section-number">7</span> Conclusion</h1>
 <p>Earnings information is priced in the order in which it arrives, and fast. The numbers and the press release are in the price within minutes; a model ladder that trades after the release, with or without a language model, earns the average drift and nothing for its choices. The call adds one thing that survives controls: when management sounds worse than it did last quarter, the stock keeps falling until the next close.</p>
-<p>Whether that can be traded depends on a detail that is easy to miss. Scored on the final transcript and entered 15 minutes after the call, the strategy looks excellent. Entered when that transcript exists, it earns about 35 bp per day with positions, a break-even cost near 18 bp per position, and it does not survive a correction for the number of things we tried. The honest summary is a real but small delay in how the market prices the tone of the call, concentrated in bad news and in the scripted part of the call.</p>
+<p>Whether that can be traded depends on a detail that is easy to miss: when the text exists. Entered 15 minutes after every call, the strategy uses text that is not there for a quarter of them. Entered once a first transcript exists, it earns 56 bp per day with positions and 72 bp in the test period, a Sharpe ratio of about 1.5 after a cost of 10 bp per position; entered only once the final copy exists, 35 bp. Forty alternative designs chosen on earlier data did not beat the simple rule out of sample, and a plain dictionary finds the same effect. What we report is a delay of hours in how the market prices the tone of a call, concentrated in bad news and in the scripted part of the call. It does not yet survive a correction for the number of designs tried.</p>
 <p>Three steps would settle what is still open: score the preliminary transcript and enter when it appears; replace assumed costs with quotes, starting with calls after the close; and have a language model read the calls, now that a dictionary has shown the effect does not depend on the reader and has set the number such a model must beat.</p>
 <h1 class="unnumbered" id="reproducibility-and-division-of-work">Reproducibility and division of work</h1>
 <p>Code: <code>github.com/yewenyiywy/230P</code> (private). The release study is run by <code>newsalpha ablate</code>; its reports are under <code>results/</code>. The dictionary reading of the calls is written by <code>newsalpha call-dictionary</code>. Every table and figure of the call study is written by <code>report/build_report.py</code> from the research panel, which is licensed data (WRDS, Capital IQ, IBES) and is not in the repository. L.Q.: the release study, quote data and benchmark ladder. S.P.: the call data, the FinBERT scores, the research panel and the first association and portfolio tests. W.Y.: the pipeline architecture, the clock and reliability tools, the clock audit, the explainability analysis, the dictionary reading of the calls and the comparison of readers. An AI assistant (Claude) was used for code, checking and drafting; all numbers are computed by the scripts named above.</p>
@@ -1152,7 +1239,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <h1 class="unnumbered" id="appendix-a.-additional-tables">Appendix A. Additional tables</h1>
 <div id="tab:robust">
 <div class="tablewrap"><table>
-<caption><strong>Table 15.</strong> Robustness of the change in prepared-remarks tone in the full model (M4 of Table <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a>).</caption>
+<caption><strong>Table 16.</strong> Robustness of the change in prepared-remarks tone in the full model (M4 of Table <a href="#tab:ladder" data-reference-type="ref" data-reference="tab:ladder">4</a>).</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Sample</th>
@@ -1201,7 +1288,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </div>
 <div id="tab:years">
 <div class="tablewrap"><table>
-<caption><strong>Table 16.</strong> The portfolio by year, bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>).</caption>
+<caption><strong>Table 17.</strong> The portfolio by year, bp per day with positions (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>).</caption>
 <thead>
 <tr class="header">
 <th style="text-align: right;">Year</th>
@@ -1258,7 +1345,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 </div>
 <div id="tab:notation">
 <div class="tablewrap"><table>
-<caption><strong>Table 17.</strong> Notation.</caption>
+<caption><strong>Table 18.</strong> Notation.</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Symbol</th>
@@ -1339,11 +1426,20 @@ Loughran, Tim, and Bill McDonald. 2011. <span>“When Is a Liability Not a Liabi
 <div id="ref-ma2026postcall" class="csl-entry" role="listitem">
 Ma, Xiaoyu, Kelvin J. L. Koa, Yuncong Liu, and Ke-Wei Huang. 2026. <span>“When Does <span>‘Post-Call’</span> Begin? <span>A</span>n Availability Contract for Earnings-Call <span>NLP</span> Benchmarks.”</span> In <em>Proceedings of the 7th ACM International Conference on AI in Finance (ICAIF ’26)</em>.
 </div>
+<div id="ref-matera2025calls" class="csl-entry" role="listitem">
+Matera, Giuseppe. 2025. <span>“Corporate Earnings Calls and Analyst Beliefs.”</span> arXiv:2511.15214.
+</div>
 <div id="ref-matsumoto2011calls" class="csl-entry" role="listitem">
 Matsumoto, Dawn, Maarten Pronk, and Erik Roelofsen. 2011. <span>“What Makes Conference Calls Useful? <span>T</span>he Information Content of Managers’ Presentations and Analysts’ Discussion Sessions.”</span> <em>The Accounting Review</em> 86 (4): 1383–1414.
 </div>
 <div id="ref-price2012calls" class="csl-entry" role="listitem">
 Price, S. McKay, James S. Doran, David R. Peterson, and Barbara A. Bliss. 2012. <span>“Earnings Conference Calls and Stock Returns: The Incremental Informativeness of Textual Tone.”</span> <em>Journal of Banking &amp; Finance</em> 36 (4): 992–1011.
+</div>
+<div id="ref-sidhu2026voices" class="csl-entry" role="listitem">
+Sidhu, Karmanpartap Singh, Junyi Fan, and Maryam Pishgar. 2026. <span>“Which Voices Move Markets? Speaker Identity and the Cross-Section of Post-Earnings Returns.”</span> arXiv:2604.13260.
+</div>
+<div id="ref-wu2026novel" class="csl-entry" role="listitem">
+Wu, Yuntao, Lynn Tao, Charles Martineau, Vincent Grégoire, and Andreas Veneris. 2026. <span>“Measuring What Is Repeated and Novel in Earnings Disclosures Using Optimal Transport.”</span> arXiv:2610.04094.
 </div>
 <div id="ref-yu2026fastslow" class="csl-entry" role="listitem">
 Yu, Ding, Zhuo Liu, Hao Zhang, and Hangfeng He. 2026. <span>“Fast Numbers, Slow Language: Bridging Quantitative and Qualitative Earnings Signals.”</span> arXiv:2606.29734.
