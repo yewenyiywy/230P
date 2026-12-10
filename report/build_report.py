@@ -86,6 +86,9 @@ ZH = {
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
     "Tone change: lowest third": "语气变化：最低三分之一", "Tone change: highest third": "语气变化：最高三分之一", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
     "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
+    "Signal": "信号", "Daily rank IC": "日度秩 IC", "Long-short, bp/day": "多空，bp/天", "Sharpe, 10 bp": "夏普，10 bp", "Slope: model": "斜率：模型", "Slope: average": "斜率：简单平均",
+    "Plain average of three tone changes (the reported signal)": "三个语气变化的简单平均（报告中的信号）", "Ridge on FinBERT sentence embeddings": "岭回归，FinBERT 句向量",
+    "Ridge on nine call features": "岭回归，九个电话会特征", "Gradient-boosted trees on nine call features": "梯度提升树，九个电话会特征",
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
     # figures
     "long-short return, bps per day": "多空收益（基点/天）", "0  as first\nreported": "0  初稿\n原样", "1  raw\nreturns": "1  原始\n收益",
@@ -779,7 +782,7 @@ def underreaction(df: pd.DataFrame, periods: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------- part 2c
-def design_search(df: pd.DataFrame, handoff: Path) -> None:
+def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
     """A fixed list of 40 designs under the first-transcript clock, ranked on 2021-01..2024-03 and
     scored once on the test period: signal x drop intraday calls x inverse-volatility weights x holding
     period. Needs the dictionary counts, the hedging-word shares and the call embeddings."""
@@ -799,7 +802,7 @@ def design_search(df: pd.DataFrame, handoff: Path) -> None:
     ]
     if not all(f.exists() for f in need):
         print("design search skipped: needs", [f.name for f in need if not f.exists()])
-        return
+        return None
     d = df.merge(dictionary_tone(pd.read_parquet(need[0])), on="transcriptid", how="left").merge(
         pd.read_parquet(need[1]), on="transcriptid", how="left"
     )
@@ -942,6 +945,115 @@ def design_search(df: pd.DataFrame, handoff: Path) -> None:
         ],
         rows,
         "lrrr",
+    )
+    return {"d": d, "u": u, "pct": pct, "daily": daily, "st": st, "test": test, "n": n_trials}
+
+
+def ml_models(ctx: dict | None) -> None:
+    """Fitted combinations against the plain average, fixed before any was scored: ridge and
+    gradient-boosted trees on nine call features, and the ridge probe on FinBERT embeddings built in
+    design_search. Walk-forward by quarter; each is scored once on the test period."""
+    if ctx is None:
+        return
+    import lightgbm as lgb
+    from sklearn.linear_model import RidgeCV
+
+    d, u, st, test = ctx["d"], ctx["u"], ctx["st"], ctx["test"]
+    g3 = ["prep", "ans", "q"]
+    for g in ("prep", "ans"):
+        d["_x"] = change_from_previous(d, f"unc_{g}")
+        d[f"zu_{g}"] = trailing_z(d, "_x")
+    d["z_pre"] = trailing_z(d, "pre_p")
+    feats = [f"zf_{g}" for g in g3] + [f"zl_{g}" for g in g3] + ["zu_prep", "zu_ans", "z_pre"]
+    y = (d["r_P"] - d.groupby("day1")["r_P"].transform("mean")).clip(-10, 10)
+    ok = (d[feats].notna().all(axis=1) & y.notna()).to_numpy()
+    x = d[feats].to_numpy(float)
+    d["s_ridge"], d["s_gbm"] = np.nan, np.nan
+    for qs in pd.period_range("2021Q1", "2026Q4", freq="Q"):
+        past = (d["day1"] < qs.start_time - pd.Timedelta(days=5)).to_numpy()
+        te = ok & (d["call_date"].dt.to_period("Q") == qs).to_numpy()
+        tr_ = ok & past
+        if tr_.sum() < 3000 or not te.sum():
+            continue
+        mu, sd = x[tr_].mean(0), x[tr_].std(0)
+        ridge = RidgeCV(alphas=np.logspace(0, 5, 11)).fit((x[tr_] - mu) / sd, y[tr_])
+        d.loc[te, "s_ridge"] = ridge.predict((x[te] - mu) / sd)
+        coef = dict(zip(feats, map(float, ridge.coef_), strict=True))  # the last fold's is reported
+        d.loc[te, "s_gbm"] = np.mean(
+            [
+                lgb.LGBMRegressor(
+                    n_estimators=300,
+                    learning_rate=0.03,
+                    num_leaves=8,
+                    min_child_samples=100,
+                    subsample=0.8,
+                    subsample_freq=1,
+                    colsample_bytree=0.8,
+                    reg_lambda=10.0,
+                    random_state=seed,
+                    verbose=-1,
+                )  # fmt: skip
+                .fit(x[tr_], y[tr_])
+                .predict(x[te])
+                for seed in range(5)
+            ],
+            axis=0,
+        )
+    sigs = {"s_fin": "Plain average of three tone changes (the reported signal)", "s_emb": "Ridge on FinBERT sentence embeddings",
+            "s_ridge": "Ridge on nine call features", "s_gbm": "Gradient-boosted trees on nine call features"}  # fmt: skip
+    common = d[list(sigs)].notna().all(axis=1) & test
+    n_trials = ctx["n"] + 3
+    out: dict = {"calls": int(common.sum()), "trials": n_trials, "ridge_coef_last_fold": coef}
+    rows, base_ls = [], None
+    earlier = d[list(sigs)].notna().all(axis=1) & ~test
+    for k, name in sigs.items():
+        u[k] = ctx["pct"](k)
+        sub = d[common & d["r_P"].notna()]
+        ic = sub.groupby("day1").apply(lambda g, k=k: g[k].corr(g["r_P"], method="spearman") if len(g) >= 10 else np.nan).dropna()  # fmt: skip
+        ls = ctx["daily"](k, "r_P", common, False, False)
+        r = {
+            "ic": float(ic.mean()),
+            "ic_t": float(tstat(ic)),
+            **st(ls, n_trials),
+            "sr5": st(ls, n_trials, 5)["sr"],
+        }
+        r["before_test"] = st(ctx["daily"](k, "r_P", earlier, False, False), n_trials)
+        joint = ["—", "—"]
+        if k == "s_fin":
+            base_ls = ls
+        else:
+            gap = (ls - base_ls).dropna()
+            r["minus_average"] = {"bp": float(gap.mean()), "t": float(tstat(gap)), "days": len(gap)}
+            z = sub.assign(a=(sub[k] - sub[k].mean()) / sub[k].std(), b=(sub["s_fin"] - sub["s_fin"].mean()) / sub["s_fin"].std())  # fmt: skip
+            b, t, _ = fe_ols(z, "r_P", ["a", "b"])
+            r["joint"] = {
+                "model": [float(b["a"]), float(t["a"])],
+                "average": [float(b["b"]), float(t["b"])],
+            }
+            joint = [f"{b['a']:+.2f} ({t['a']:.1f})", f"{b['b']:+.2f} ({t['b']:.1f})"]
+        out[k] = r
+        rows.append(
+            [
+                name,
+                f"{r['ic']:+.3f} ({r['ic_t']:.1f})",
+                f"{r['bp']:.0f} ({r['t']:.1f})",
+                f"{r['sr']:.2f}",
+                *joint,
+            ]
+        )
+    NUM["ml_models"] = out
+    table(
+        "ml_models",
+        [
+            "Signal",
+            "Daily rank IC",
+            "Long-short, bp/day",
+            "Sharpe, 10 bp",
+            "Slope: model",
+            "Slope: average",
+        ],
+        rows,
+        "lrrrrr",
     )
 
 
@@ -1268,7 +1380,7 @@ def main() -> None:
     }
     explain(df, periods)
     underreaction(df, periods)
-    design_search(df, handoff)
+    ml_models(design_search(df, handoff))
     qwen_calls(df, handoff)
     readers(df, qdir)
     call_readers(df, handoff, periods)
