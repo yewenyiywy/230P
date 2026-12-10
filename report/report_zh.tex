@@ -646,8 +646,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 \section*{可复现性与分工}
 代码：\texttt{github.com/yewenyiywy/230P}（私有）。新闻稿研究由 \texttt{newsalpha ablate} 运行，报告在 \texttt{results/} 下。%
-电话会的词典读数由 \texttt{newsalpha call-dictionary} 生成。电话会研究的每一张表和图都由 \texttt{report/build\_report.py} 从研究面板生成；研究面板是授权数据（WRDS、Capital IQ、IBES），%
-不在仓库里。L.Q.：新闻稿研究、报价数据和基准阶梯。S.P.：电话会数据、FinBERT 分数、研究面板，以及最初的相关性检验和组合检验。
+电话会的词典读数由 \texttt{newsalpha call-dictionary} 生成。电话会研究的每一张表和图都由 \texttt{report/build\_report.py} 从研究面板生成；研究面板是授权数据（WRDS、Capital IQ、IBES），不在仓库里；仓库的 \texttt{README} 列出了本报告每一节对应的函数及其输入。语言模型对电话会的读取由 \texttt{notebooks/qwen\_calls\_colab.ipynb} 运行，第~\ref{sec:search} 节的设计搜索和第~\ref{sec:ml} 节的拟合模型都在 \texttt{build\_report.py} 里。L.Q.：新闻稿研究、报价数据和基准阶梯。S.P.：电话会数据、FinBERT 分数、研究面板，以及最初的相关性检验和组合检验。
 W.Y.：管线架构、时钟与可靠性工具、时钟审计、可解释性分析、电话会的词典读数和不同读者的比较。写代码、核对和起草时使用了 AI 助手（Claude）；%
 所有数字都由上述脚本计算得出。
 
