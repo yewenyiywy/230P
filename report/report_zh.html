@@ -152,7 +152,8 @@ figure[id="fig:quint"] img { width: 90%; }
 <li><a href="#尚未解释的部分" id="toc-尚未解释的部分"><span class="toc-section-number">5.9</span> 尚未解释的部分</a></li>
 </ul></li>
 <li><a href="#sec:limits" id="toc-sec:limits"><span class="toc-section-number">6</span> 局限</a></li>
-<li><a href="#结论" id="toc-结论"><span class="toc-section-number">7</span> 结论</a></li>
+<li><a href="#sec:future" id="toc-sec:future"><span class="toc-section-number">7</span> 后续研究方向</a></li>
+<li><a href="#结论" id="toc-结论"><span class="toc-section-number">8</span> 结论</a></li>
 <li><a href="#可复现性与分工" id="toc-可复现性与分工">可复现性与分工</a></li>
 <li><a href="#参考文献" id="toc-参考文献">参考文献</a></li>
 <li><a href="#附录-a-补充表格" id="toc-附录-a-补充表格">附录 A　补充表格</a></li>
@@ -1348,9 +1349,13 @@ s_i=\tfrac13\sum_{g} z_{ig}.</annotation></semantics></math><span class="eqno">(
 <p><strong>试过的设计很多。</strong> 测试的策略变体越多，其中最好的那个看起来就越比实际好。第一轮分析、本次审计、四十种其他设计和三个拟合模型合计试了约 100 种变体。折减夏普比率正是对此做校正，而所有变体的折减夏普比率都低于通常的门槛 0.95。因此，报告中的主要数字应理解为“存在这个效应”的证据，而不是“策略能盈利”的证明。正文中大多数折减夏普比率按 30 种变体计算，因此是偏乐观的。</p>
 <p><strong>新闻稿研究不如电话会研究完整。</strong> 它只用了一个语言模型、一次运行。“利润来自漂移而不是选股”这一结论依据的是汇总表里的均值，带逐笔统计量的版本还没有运行。我们也不知道这段漂移是市场本身的特征，还是交易时段以外报价稀薄造成的。</p>
 <p><strong>样本与模型的日期。</strong> 电话会样本的盈利意外数据止于 2025 年 12 月，所以控制盈利意外的回归到此为止；组合不需要盈利意外，算到 2026 年 11 月。语言模型如果在训练结束之前见过它被问到的结果，就可能“记住”答案。FinBERT 的训练文本约止于 2019 年，而所有组合结果从 2020 年开始，所以不受影响。语言模型的训练止于 2024 年 3 月，所以只有此后的结果不受这一问题影响。</p>
-<h1 data-number="7" id="结论"><span class="header-section-number">7</span> 结论</h1>
+<h1 data-number="7" id="sec:future"><span class="header-section-number">7</span> 后续研究方向</h1>
+<p><strong>相对于一致预期的语气。</strong> 本文的信号把语气与该公司上一场电话会比较，后者只是预期语气的代理。更直接的基准是市场在电话会之前所预期的语气。这样的一致预期没有现成数据，需要构造。可行的构造有三种：（i）电话会之前发布的分析师报告和会前前瞻的语气；（ii）用会前可得的信息（盈利意外、新闻稿语气、该公司此前的电话会，以及同行业公司当季已举行的电话会）预测电话会语气，以预测误差作为信号；（iii）把一致预期数字提供给语言模型，直接问这场电话会比预期更好还是更差。三者都是用预期替换“上一场电话会”这个基准，正如盈利意外的研究中分析师一致预期替换了季节性随机游走。检验的问题是：语气意外是否在本文的语气变化之外预测会后收益。</p>
+<p><strong>测量与执行。</strong> 有三步对应第 <a href="#sec:limits" data-reference-type="ref" data-reference="sec:limits">6</a> 节的局限：给初稿文字稿打分并在其出现时入场，以去掉报告所用时钟背后的假设；用报价数据替换假设的成本，从盘后电话会开始；让语言模型读完全部电话会，门槛是词典的每天 39 bp。</p>
+<p><strong>模型。</strong> 岭回归探针表明，句向量含有语气之外的信息，而固定的编码器加上目前的样本量提取不出来。用收益微调编码器，或改用更大语言模型的句向量，可以检验编码器容量是否是约束 <span class="citation" data-cites="lopezlira2023chatgpt">(<a href="#ref-lopezlira2023chatgpt" role="doc-biblioref">Lopez-Lira 和 Tang 2023</a>)</span>。</p>
+<h1 data-number="8" id="结论"><span class="header-section-number">8</span> 结论</h1>
 <p>本文研究财报公告中的信息何时被定价，以及文本可得之后还剩多少可以交易。我们对 2018 年至 2026 年 S&amp;P 500 公司的每次公告使用四个时刻的实际时间戳，把事件收益拆成可相加的几段，并只把文本存在之后的那一段计为可交易。新闻稿发布后，五级模型（含一个 70 亿参数的语言模型）的收益等于无信息做空的漂移，没有选股能力。电话会之后，管理层语气相对上一场电话会的变化能预测到下一个收盘为止的收益：在第一份文字稿出现后入场，多空组合每个有持仓的交易日赚 56 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>4.2</mn></mrow><annotation encoding="application/x-tex">t=4.2</annotation></semantics></math>），测试期在 10 bp 成本下夏普比率为 1.47；等终稿出现后入场为 35 bp（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>2.9</mn></mrow><annotation encoding="application/x-tex">t=2.9</annotation></semantics></math>）。该效应集中在空头和管理层陈述上，不能由盈利意外或已有价格反应解释，用词典计数也能得到（39 bp），四十种其他设计在测试期没有超过它。用岭回归或梯度提升树拟合权重，相对简单平均也没有显著改进（两者中较好的一个相差 17 bp，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1.2</mn></mrow><annotation encoding="application/x-tex">t=1.2</annotation></semantics></math>）。</p>
-<p>本文的结果有三点局限：折减夏普比率（0.74 和 0.21）低于 0.95，尚未通过对尝试次数的校正；电话会研究的交易成本是假设的；报告所用时钟在初稿出现时入场，但语气取自终稿。后续步骤见第 <a href="#sec:future" data-reference-type="ref" data-reference="sec:future">[sec:future]</a> 节，其中最直接的一步是把语气与一致预期比较，而不是与上一场电话会比较。</p>
+<p>本文的结果有三点局限：折减夏普比率（0.74 和 0.21）低于 0.95，尚未通过对尝试次数的校正；电话会研究的交易成本是假设的；报告所用时钟在初稿出现时入场，但语气取自终稿。后续步骤见第 <a href="#sec:future" data-reference-type="ref" data-reference="sec:future">7</a> 节，其中最直接的一步是把语气与一致预期比较，而不是与上一场电话会比较。</p>
 <h1 class="unnumbered" id="可复现性与分工">可复现性与分工</h1>
 <p>代码：<code>github.com/yewenyiywy/230P</code>（私有）。新闻稿研究由 <code>newsalpha ablate</code> 运行，报告在 <code>results/</code> 下。电话会的词典读数由 <code>newsalpha call-dictionary</code> 生成。电话会研究的每一张表和图都由 <code>report/build_report.py</code> 从研究面板生成；研究面板是授权数据（WRDS、Capital IQ、IBES），不在仓库里。L.Q.：新闻稿研究、报价数据和基准阶梯。S.P.：电话会数据、FinBERT 分数、研究面板，以及最初的相关性检验和组合检验。 W.Y.：管线架构、时钟与可靠性工具、时钟审计、可解释性分析、电话会的词典读数和不同读者的比较。写代码、核对和起草时使用了 AI 助手（Claude）；所有数字都由上述脚本计算得出。</p>
 <h1 class="unnumbered" id="参考文献">参考文献</h1>
