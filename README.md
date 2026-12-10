@@ -27,6 +27,28 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | `report_zh.pdf` | `cd report && latexmk -xelatex report_zh.tex` | XeLaTeX and the font Noto Serif CJK SC |
 | `report.html`, `report_zh.html` | `python report/build_html.py report/report.tex` (or `report_zh.tex`) | pandoc 3, poppler (`pdftocairo`), LaTeX |
 
+**Which code produces which result.** Every number in the report is written by one function of
+`report/build_report.py` into `report/numbers.json`, `report/tables/` and `report/figures/`.
+
+| Report section | Function in `build_report.py` | Inputs beyond the research panel |
+|---|---|---|
+| 4.1 release study, 5.8 | `release_study` | the run folder under `results/runs/` (written by `newsalpha ablate`) |
+| 4.2 where information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
+| 4.3 portfolio and entry clocks, appendix | `portfolio` | none |
+| 4.4 readers of the press release | `readers` | `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 4.5 dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 4.5 language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
+| 4.6 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 4.7 ridge, gradient-boosted trees, embedding probe | `ml_models` | same as 4.6 |
+| 5.1 to 5.5, 5.7 explainability | `explain` | none |
+| 5.6 strong news, weak reaction | `underreaction` | none |
+
+The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
+whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
+check that is not in the report: the embedding probe of Section 4.7 with 2 to 160 principal components per block.
+`notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
+has not been run.
+
 **Readers of the text.** A reader turns a text into a number; it does not trade. Each one is compared on the same
 text and the same events before its score goes into a trading rule.
 
@@ -34,7 +56,7 @@ text and the same events before its score goes into a trading rule.
 |---|---|---|
 | Loughran-McDonald dictionary (baseline, no model) | run: `newsalpha prep-text` | run: `newsalpha call-dictionary --turns <root>/interim/turns_clean --out <handoff>/data/dictionary_call_counts.parquet` |
 | FinBERT sentence tone | run (Sanket's scripts) | run (Sanket's scripts) |
-| Local LLM, P(Yes) to six questions | run: `newsalpha read-llm --config configs/wrds_earnings.yaml` | **not run**: `newsalpha read-llm --config configs/wrds_earnings.yaml --calls <root>/interim/turns_clean --years 2023 2024 2025 2026` |
+| Local LLM, P(Yes) to six questions | run: `newsalpha read-llm --config configs/wrds_earnings.yaml` | **partly run** on a Colab GPU (1,476 calls of 121 firms); local command: `newsalpha read-llm --config configs/wrds_earnings.yaml --calls <root>/interim/turns_clean --years 2023 2024 2025 2026` |
 
 Without the local server, the same reading runs on a Colab GPU: `notebooks/qwen_calls_colab.ipynb` (its input file is built by
 `notebooks/build_qwen_inputs.py` and holds licensed text, so it is not in git). The notebook states, before any call is read, how its result will be used.
