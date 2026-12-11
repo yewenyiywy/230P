@@ -123,7 +123,7 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 
 本报告检验：处理好这三个问题之后，财报文本是否仍然可以交易。针对时间问题，我们只在文字稿发布之后入场，所以我们报告为可交易的每一段收益都从文本可得之后起算。针对语言模型的问题，我们把测试期放在模型的权重日期之后。针对测量问题，我们用三种工具阅读同一段文本并比较结果：计数正面词和负面词的金融专用词典 \citep{loughran2011liability}；FinBERT \citep{huang2023finbert}，一个在金融文本上预训练、再经微调把每个句子分为正面、中性或负面的 Transformer 编码器 \citep{vaswani2017attention,devlin2019bert}；以及一个大语言模型。
 
-我们研究 2018 年 1 月至 2026 年 11 月 S\&P~500 公司的财报公告。第~\ref{sec:data} 节介绍数据。第~\ref{sec:method} 节介绍方法：把事件收益在四个带时间戳的时刻上拆分，只有文本存在之后赚到的那一段计为可交易。第~\ref{sec:clock} 节报告按电话会语气变化交易的收益：多空组合在第一份文字稿出现后入场，每个有持仓的交易日赚 56\bp{}（$t=4.2$），扣除 10\bp{} 成本后测试期夏普比率为 1.47。第~\ref{sec:assoc} 节表明大部分信息在电话会开始前已被定价。第~\ref{sec:models} 节把该信号与五类基准比较：词典、语言模型、由岭回归和梯度提升树拟合的权重、四十种其他设计，以及新闻稿发布后立即交易；没有一类显著更好。第~\ref{sec:explain} 节把收益按收益分段、多空两边和发言者类别拆分。第~\ref{sec:limits} 节讨论局限与后续研究方向，第~\ref{sec:conclusion} 节总结。
+我们研究 2018 年 1 月至 2026 年 11 月 S\&P~500 公司的财报公告。第~\ref{sec:data} 节介绍数据。第~\ref{sec:method} 节介绍方法：把事件收益在四个带时间戳的时刻上拆分，只有文本存在之后赚到的那一段计为可交易。第~\ref{sec:clock} 节报告按电话会语气变化交易的收益：多空组合在第一份文字稿出现后入场，每个有持仓的交易日赚 56\bp{}（$t=4.2$），扣除 10\bp{} 成本后测试期夏普比率为 1.47。第~\ref{sec:assoc} 节表明大部分信息在电话会开始前已被定价。第~\ref{sec:models} 节把该信号与五类基准比较：词典、语言模型、由岭回归和梯度提升树拟合的权重、四十种其他设计，以及新闻稿发布后立即交易；没有一类显著更好。第~\ref{sec:explain} 节把收益按多空两边和发言者类别拆分，并检验更简单的变量能否解释它。第~\ref{sec:limits} 节讨论局限与后续研究方向，第~\ref{sec:conclusion} 节总结。
 
 % ============================================================================================
 \FloatBarrier
@@ -159,7 +159,7 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 \FloatBarrier
 \section{方法}\label{sec:method}
 
-方法分为六个部分。第~\ref{sec:clocks} 节定义时钟：可以入场的各个时刻，以及这些时刻把公告前后的收益分成的几段。第~\ref{sec:scores} 节定义文本分数：三位读者（FinBERT、词典和语言模型）各自怎样把一段文本变成一个数字，以及我们为什么使用这个数字相对上一场电话会的变化。第~\ref{sec:assocmethod} 节说明把分数与某一段收益联系起来的回归。第~\ref{sec:portfolio} 节把分数变成交易信号和多空组合。第~\ref{sec:fitmethod} 节定义该信号的比较基准：另外两位读者、拟合的权重、其他设计，以及新闻稿发布后立即交易。每个流程都先以算法的形式给出，再加以说明。第~\ref{sec:inference} 节说明我们怎样判断一个结果是否可靠，包括对尝试过的设计数量所做的校正。表~\ref{tab:notation} 列出全文使用的符号。
+方法分为六个部分，按结果各节使用它们的顺序排列。第~\ref{sec:clocks} 节定义时钟：可以入场的各个时刻，以及这些时刻把公告前后的收益分成的几段。第~\ref{sec:scores} 节定义文本分数：三位读者（FinBERT、词典和语言模型）各自怎样把一段文本变成一个数字，以及我们为什么使用这个数字相对上一场电话会的变化。第~\ref{sec:portfolio} 节把 FinBERT 的分数变成交易信号和多空组合，第~\ref{sec:inference} 节说明怎样评判它的收益，包括对尝试过的设计数量所做的校正；这两节用于第~\ref{sec:clock} 节。第~\ref{sec:assocmethod} 节说明检验分数与某一段收益关系的四种方法，用于第~\ref{sec:assoc} 节。第~\ref{sec:fitmethod} 节定义第~\ref{sec:models} 节中与该信号比较的基准：另外两位读者、拟合的权重、其他设计，以及新闻稿发布后立即交易。每个流程都先用文字介绍，再以算法的形式给出。表~\ref{tab:notation} 列出全文使用的符号。
 
 \begin{table}[H]
 \caption{符号表。}\label{tab:notation}
@@ -232,12 +232,12 @@ r^{P}_i=\begin{cases} r^{A}_i & \text{若 } t^{\mathrm{pre}}_i\le \tau^{A}_i,\\ 
 
 文本分数由\emph{读者}给出：读者是把一段文本变成一个数字的程序。我们对同一份清洗后的文本使用三位读者。FinBERT 是报告中信号所用的读者；词典和语言模型作为基准（第~\ref{sec:fitmethod} 节）。在任何读者处理之前，先去掉套话、免责声明和数字表格。电话会分成三个发言者组 $g$：管理层陈述、管理层回答和分析师提问。新闻稿分成叙述部分和管理层引语。
 
-\textbf{读者一：FinBERT 句子语气。} 算法~\ref{alg:finbert} 给出流程。分类器为 \texttt{finbert-tone} \citep{huang2023finbert}。FinBERT 采用 BERT 结构 \citep{devlin2019bert}：一个 Transformer 编码器 \citep{vaswani2017attention}，其自注意力机制使每个词的表示取决于句中其他所有词。因此它能处理否定和上下文，而数词方法不能。该模型在公司公告、财报电话会文字稿和分析师报告上预训练，再在人工标注的句子上微调；预训练文本大约止于 2019 年。对文档 $i$ 的第 $g$ 组（共 $n_{ig}$ 句），分数为
+\textbf{读者一：FinBERT 句子语气。} 算法~\ref{alg:finbert} 给出流程。分类器为 \texttt{finbert-tone} \citep{huang2023finbert}；模型本身的工作方式在算法之后说明。对文档 $i$ 的第 $g$ 组（共 $n_{ig}$ 句），分数为
 \begin{equation}
 T_{ig} \;=\; \frac{\#\{\text{正面}\} - \#\{\text{负面}\}}{n_{ig}} \in [-1,1].
 \end{equation}
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{读者一：FinBERT 句子语气}\label{alg:finbert}
 \begin{algorithmic}[1]
 \Require 文档 $i$ 清洗后的文本，已按组 $g$ 划分；句子分类器 $f$（\texttt{finbert-tone}）
@@ -250,9 +250,11 @@ T_{ig} \;=\; \frac{\#\{\text{正面}\} - \#\{\text{负面}\}}{n_{ig}} \in [-1,1]
 \end{algorithmic}
 \end{algorithm}
 
+\textbf{FinBERT 是怎样工作的。} FinBERT 是一个采用 BERT 结构 \citep{devlin2019bert} 的神经网络，即一个 Transformer 编码器 \citep{vaswani2017attention}，约有 1.1 亿个参数。它分四步处理一个句子。第一步，把句子拆成词片段，每个片段对应一个向量。第二步，十二层自注意力依次更新这些向量：在每一层里，每个词片段都会参考其他所有片段，于是一个词的向量逐渐反映出它的上下文，比如“strong”前面有没有“not”。第三步，句首一个特殊标记的向量概括整句话。第四步，最后一层把这个概括变成三个概率，分别对应正面、中性和负面，句子取概率最高的那个标签。这个网络分两个阶段训练。预训练阶段，它通过预测公司公告、财报电话会文字稿和分析师报告中被遮住的词来学习金融语言；这些文本大约止于 2019 年。微调阶段，它从人工分类的句子中学习这三个标签。我们直接使用公开发布的模型，不再训练。
+
 \textbf{读者二：词典。} 算法~\ref{alg:dict} 计数 Loughran--McDonald 金融词典 \citep{loughran2011liability} 中的正面词和负面词。它完全不需要模型，因此是最简单的基准。对新闻稿，词典读法还包括指引上调、下调和重申的短语标记。
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{读者二：词典语气}\label{alg:dict}
 \begin{algorithmic}[1]
 \Require 同一份清洗后的文本及分组；正面词表和负面词表
@@ -264,9 +266,9 @@ T_{ig} \;=\; \frac{\#\{\text{正面}\} - \#\{\text{负面}\}}{n_{ig}} \in [-1,1]
 \end{algorithmic}
 \end{algorithm}
 
-\textbf{读者三：语言模型探针。} 算法~\ref{alg:llm} 就文本向语言模型提出六个是非题，并记录回答“Yes”的概率。模型为本地运行的 \texttt{Qwen1.5-7B-Chat}（4-bit 量化），权重日期为 2024 年 3 月 7 日。六个问题是：是否利好、业绩是否好于预期、指引是否上调、指引是否下调、利润率是否上升、是否有重大负面意外。我们使用“Yes”的概率而不是解析出来的评级，因为这种规模的模型给出的评级几乎没有变化。对新闻稿，模型阅读叙述部分。对电话会，模型阅读 2023 年 7 月以来电话会的管理层陈述，问题改写为针对电话会；所用变量在读取任何电话会之前已定，即 $p_{\text{利好}}-p_{\text{负面}}$ 相对上一场电话会的变化，只在测试期评估。
+\textbf{读者三：语言模型探针。} 算法~\ref{alg:llm} 就文本向语言模型提出六个是非题，并记录回答“Yes”的概率。所用模型 \texttt{Qwen1.5-7B-Chat} 在算法之后说明。六个问题是：是否利好、业绩是否好于预期、指引是否上调、指引是否下调、利润率是否上升、是否有重大负面意外。我们使用“Yes”的概率而不是解析出来的评级，因为这种规模的模型给出的评级几乎没有变化。对新闻稿，模型阅读叙述部分。对电话会，模型阅读 2023 年 7 月以来电话会的管理层陈述，问题改写为针对电话会；所用变量在读取任何电话会之前已定，即 $p_{\text{利好}}-p_{\text{负面}}$ 相对上一场电话会的变化，只在测试期评估。
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{读者三：语言模型探针}\label{alg:llm}
 \begin{algorithmic}[1]
 \Require 文本的开头部分（新闻稿取 5{,}000 个字符，电话会的管理层陈述取 12{,}000 个字符）；语言模型 $M$；问题 $q_1,\ldots,q_6$
@@ -279,45 +281,12 @@ T_{ig} \;=\; \frac{\#\{\text{正面}\} - \#\{\text{负面}\}}{n_{ig}} \in [-1,1]
 \end{algorithmic}
 \end{algorithm}
 
+\textbf{语言模型是怎样工作的。} \texttt{Qwen1.5-7B-Chat} 是另一类 Transformer，即解码器。FinBERT 把一个句子变成三个标签之一。解码器则从左到右阅读文本，在每个位置给所有可能出现的下一个词片段各一个概率；它写作时就是从中逐个选择。该模型约有 70 亿个参数，大约是 FinBERT 的七十倍。它先在大规模通用语料上训练“续写文本”，再训练在对话中按指令回答。因此，就一段文本向它提问时，它给出的不是标签，而是回答的第一个词的概率分布；算法~\ref{alg:llm} 从这个分布中读出“Yes”的概率。我们在本地以 4-bit 形式运行该模型，即每个权重只用四个比特存储，使模型能放进一台机器。它的权重日期为 2024 年 3 月 7 日，这就是测试期从 2024 年 4 月开始的原因。
+
 \textbf{语气变化。} 每位读者的分数都做同样的这一步处理。语气正面本身不算消息：有些管理层一向说得很乐观，市场也知道这一点。推动价格的，是语气与预期不同。盈利的预期是分析师的预测；语气没有这样的预测，所以我们把该公司自己的上一场电话会当作基准。这一场比上一场更正面，就算好消息；不如上一场正面，就算坏消息。因此，所用变量是语气相对该公司上一场电话会 $i^{-}$（最多相隔 200 天）的变化；这一变量在看到任何结果之前就已确定：
 \begin{equation}\label{eq:change}
 \Delta T_{ig} \;=\; T_{ig}-T_{i^{-}g}.
 \end{equation}
-
-\subsection{相关性检验}\label{sec:assocmethod}
-
-我们用四种方法检验一个分数是否与某一段收益相关。四种检验回答的是同一个问题，只是所依赖的假设不同；在四种检验下都成立的结果，就不依赖其中任何一种。
-
-\textbf{（i）合并回归。} 对某一段收益 $y^{p}\in\{d^{LS},d^{SA},r^{A},r^{A_f},\ldots\}$ 和一个标准化为单位方差的分数 $z$，
-\begin{equation}\label{eq:reg}
-y^{p}_i \;=\; \alpha_{d(i)} + \beta^{p} z_i + \bm{\gamma}^{\top}\mathbf{x}_i + \varepsilon_i ,
-\end{equation}
-其中 $\alpha_{d(i)}$ 是终点价格所在交易日的固定效应，它吸收了大盘以及当天共同的冲击；$\mathbf{x}_i$ 在注明时包含控制变量（盈利意外的三种度量、已有的价格反应、市值、账面市值比、动量、一个月收益、波动率、分析师人数和分歧度）。斜率 $\beta^{p}$ 的单位是“分数每变动一个标准差，收益变动多少个百分点”。标准误按公司和交易日双向聚类 \citep{cameron2011multiway}。这种检验能给出关系的大小，也能加入很多控制变量；但它假设关系是线性的，并且可能被极端收益带偏。
-
-\textbf{（ii）Fama--MacBeth 回归。} 对每个出场日单独做一次收益对分数的横截面回归，再检验逐日斜率的均值 \citep{fama1973risk}。每一天只算一次，所以结果不依赖于如何处理同一天各场电话会之间的相关。
-
-\textbf{（iii）日度秩相关。} 对每个出场日计算分数与收益的秩相关，再检验其跨日均值。它只用到两个变量的排序，所以不受极端值影响，也不假设关系是线性的。
-
-\textbf{（iv）置换检验。} 把分数在同一出场日的电话会之间随机打乱 2{,}000 次，每次重新计算统计量。$p$ 值是打乱后结果不小于真实结果的次数占比。这种检验对收益的分布不做任何假设。
-
-\begin{algorithm}[!htb]
-\caption{检验分数与收益关系的四种方法}\label{alg:tests}
-\begin{algorithmic}[1]
-\Require 电话会 $i$ 的分数 $z_i$、收益 $y_i$ 和出场日 $d(i)$；共 $D$ 个出场日
-\State \textbf{（i）} 在全部电话会上估计式 \eqref{eq:reg}；报告 $\hat\beta$ 及其按公司和交易日聚类的 $t$ 值
-\State \textbf{（ii）} 对至少有十场电话会的每个出场日 $d$：$b_d\gets$ 当日电话会中 $y$ 对 $z$ 的斜率
-\State \hspace{1.6em} 报告 $\bar b=\operatorname{mean}_d b_d$ 和 $t=\bar b\,\sqrt{D}/\operatorname{sd}_d(b_d)$
-\State \textbf{（iii）} 对每个出场日 $d$：$\rho_d\gets$ 当日电话会中 $z$ 与 $y$ 的秩相关；按（ii）的方式报告 $\bar\rho$ 及其 $t$ 值
-\State \textbf{（iv）} $S\gets$ 真实数据上的统计量（斜率，或多空收益）
-\For{$m=1,\ldots,2000$}
-  \State 在每个出场日内部把 $z$ 随机打乱；\quad $S_m\gets$ 打乱后数据上的统计量
-\EndFor
-\State \hspace{1.6em} 报告 $p=\#\{m:S_m\ge S\}/2000$
-\Ensure $\hat\beta$、$\bar b$、$\bar\rho$ 及其 $t$ 值；置换检验的 $p$ 值
-\end{algorithmic}
-\end{algorithm}
-
-算法~\ref{alg:tests} 给出这四种检验。第~\ref{sec:pieces} 节到第~\ref{sec:robust} 节使用合并回归，因为它们需要控制变量。第~\ref{sec:othertests} 节对交易信号使用全部四种检验。
 
 \subsection{交易信号与组合}\label{sec:portfolio}
 
@@ -328,7 +297,7 @@ z_{ig}=\mathrm{clip}\!\left(\frac{\Delta T_{ig}-\mu_{g}(t_i)}{\sigma_{g}(t_i)},\
 s_i=\tfrac13\sum_{g} z_{ig}.
 \end{equation}
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{时点正确的语气变化组合}\label{alg:signal}
 \begin{algorithmic}[1]
 \Require 电话会 $i$ 的语气变化 $\Delta T_{ig}$、电话会日期 $t_i$、入场时钟 $c\in\{A,\,A_f,\,P\}$、每个仓位的成本 $\kappa$
@@ -386,13 +355,68 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 \end{tabular}
 \end{table}
 
+\subsection{统计推断与试验次数}\label{sec:inference}
+
+设 $Y$ 年里有 $D$ 个有持仓的交易日，均值为 $\bar R$，标准差为 $\hat\sigma$，
+\begin{equation}
+t=\frac{\bar R}{\hat\sigma}\sqrt{D},\qquad
+\mathrm{SR}_{\kappa}=\frac{\bar R-2\kappa}{\hat\sigma}\sqrt{D/Y}.
+\end{equation}
+组合一年大约只有 65 天有持仓，所以夏普比率用 $D/Y$ 年化，而不是 252。我们试过很多变体，因此报告 \citet{bailey2014deflated}
+的折减夏普比率（deflated Sharpe ratio，DSR）：真实夏普比率超过 $N$ 次无能力试验中最好一次的概率。用每期单位表示，
+$\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\approx0.577$ 为欧拉--马歇罗尼常数，
+\begin{equation}\label{eq:dsr}
+\mathrm{DSR}=\Phi\!\left(\frac{(\widehat{\mathrm{SR}}-\mathrm{SR}_0)\sqrt{D-1}}
+{\sqrt{1-\hat\gamma_3\widehat{\mathrm{SR}}+\tfrac{\hat\gamma_4-1}{4}\widehat{\mathrm{SR}}^{2}}}\right),\qquad
+\mathrm{SR}_0=\sqrt{\tfrac1D}\Big[(1-\gamma)\,\Phi^{-1}\!\big(1-\tfrac1N\big)+\gamma\,\Phi^{-1}\!\big(1-\tfrac1{Ne}\big)\Big].
+\end{equation}
+电话会研究取 $N=30$（第一轮分析里试过的信号、持有期和样本期），新闻稿研究取 $N=300$（模型、延迟、持有期和变体）。第~\ref{sec:fitmethod} 节的其他设计和拟合的组合使电话会研究尝试过的设计总数达到 100；凡折减夏普比率使用大于 30 的次数，文中都会说明。
+$\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
+
+\subsection{相关性检验}\label{sec:assocmethod}
+
+我们用四种方法检验一个分数是否与某一段收益相关。四种检验回答的是同一个问题，只是所依赖的假设不同；在四种检验下都成立的结果，就不依赖其中任何一种。
+
+\textbf{（i）合并回归。} 对某一段收益 $y^{p}\in\{d^{LS},d^{SA},r^{A},r^{A_f},\ldots\}$ 和一个标准化为单位方差的分数 $z$，
+\begin{equation}\label{eq:reg}
+y^{p}_i \;=\; \alpha_{d(i)} + \beta^{p} z_i + \bm{\gamma}^{\top}\mathbf{x}_i + \varepsilon_i ,
+\end{equation}
+其中 $\alpha_{d(i)}$ 是终点价格所在交易日的固定效应，它吸收了大盘以及当天共同的冲击；$\mathbf{x}_i$ 在注明时包含控制变量（盈利意外的三种度量、已有的价格反应、市值、账面市值比、动量、一个月收益、波动率、分析师人数和分歧度）。斜率 $\beta^{p}$ 的单位是“分数每变动一个标准差，收益变动多少个百分点”。标准误按公司和交易日双向聚类 \citep{cameron2011multiway}。这种检验能给出关系的大小，也能加入很多控制变量；但它假设关系是线性的，并且可能被极端收益带偏。
+
+\textbf{（ii）Fama--MacBeth 回归。} 对每个出场日单独做一次收益对分数的横截面回归，再检验逐日斜率的均值 \citep{fama1973risk}。每一天只算一次，所以结果不依赖于如何处理同一天各场电话会之间的相关。
+
+\textbf{（iii）日度秩相关。} 对每个出场日计算分数与收益的秩相关，再检验其跨日均值。它只用到两个变量的排序，所以不受极端值影响，也不假设关系是线性的。
+
+\textbf{（iv）置换检验。} 把分数在同一出场日的电话会之间随机打乱 2{,}000 次，每次重新计算统计量。$p$ 值是打乱后结果不小于真实结果的次数占比。这种检验对收益的分布不做任何假设。
+
+算法~\ref{alg:tests} 把这四种检验写在一处。
+
+\begin{algorithm}[H]
+\caption{检验分数与收益关系的四种方法}\label{alg:tests}
+\begin{algorithmic}[1]
+\Require 电话会 $i$ 的分数 $z_i$、收益 $y_i$ 和出场日 $d(i)$；共 $D$ 个出场日
+\State \textbf{（i）} 在全部电话会上估计式 \eqref{eq:reg}；报告 $\hat\beta$ 及其按公司和交易日聚类的 $t$ 值
+\State \textbf{（ii）} 对至少有十场电话会的每个出场日 $d$：$b_d\gets$ 当日电话会中 $y$ 对 $z$ 的斜率
+\State \hspace{1.6em} 报告 $\bar b=\operatorname{mean}_d b_d$ 和 $t=\bar b\,\sqrt{D}/\operatorname{sd}_d(b_d)$
+\State \textbf{（iii）} 对每个出场日 $d$：$\rho_d\gets$ 当日电话会中 $z$ 与 $y$ 的秩相关；按（ii）的方式报告 $\bar\rho$ 及其 $t$ 值
+\State \textbf{（iv）} $S\gets$ 真实数据上的统计量（斜率，或多空收益）
+\For{$m=1,\ldots,2000$}
+  \State 在每个出场日内部把 $z$ 随机打乱；\quad $S_m\gets$ 打乱后数据上的统计量
+\EndFor
+\State \hspace{1.6em} 报告 $p=\#\{m:S_m\ge S\}/2000$
+\Ensure $\hat\beta$、$\bar b$、$\bar\rho$ 及其 $t$ 值；置换检验的 $p$ 值
+\end{algorithmic}
+\end{algorithm}
+
+第~\ref{sec:pieces} 节到第~\ref{sec:robust} 节使用合并回归，因为它们需要控制变量。第~\ref{sec:othertests} 节对交易信号使用全部四种检验。
+
 \subsection{基准与比较对象}\label{sec:fitmethod}
 
 报告中的信号与五类替代做法比较。每一类只改变设计中的一个要素：阅读文本的读者（用第~\ref{sec:scores} 节的词典和语言模型代替 FinBERT）、三个语气变化的组合方式（拟合的权重）、信号的定义和交易规则（四十种其他设计），以及入场时刻（新闻稿发布后立即交易）。它们都在测试期（2024 年 4 月起）打分之前定好。第~\ref{sec:models} 节按同样的顺序报告结果。
 
-\textbf{拟合的权重。} 信号 $s_i$ 是简单平均，没有拟合参数。入场时可得的九个特征为：三个 FinBERT 语气变化，三个词典语气变化，管理层陈述和回答中不确定性词汇占比的变化，以及入场前的价格反应；每个都用过去 90 天标准化。预测目标是第一份文字稿时钟下的收益减去当日平均。我们拟合岭回归（惩罚系数在训练样本内交叉验证选取）和固定参数的梯度提升树 \citep{ke2017lightgbm}（300 棵树，8 个叶子，学习率 0.03，五个随机种子取平均）。第三个模型是对管理层陈述的 FinBERT 句向量及其相对上一场电话会的变化取 80 个主成分后做岭回归，预测目标为严格口径的会后收益。所有模型每季度重新拟合，只用至少五天前已结束的电话会；每个预测值代替 $s_i$ 按算法~\ref{alg:signal} 交易（算法~\ref{alg:walk}）。
+\textbf{拟合的权重。} 信号 $s_i$ 是简单平均，没有拟合参数。入场时可得的九个特征为：三个 FinBERT 语气变化，三个词典语气变化，管理层陈述和回答中不确定性词汇占比的变化，以及入场前的价格反应；每个都用过去 90 天标准化。预测目标是第一份文字稿时钟下的收益减去当日平均。我们拟合岭回归（惩罚系数在训练样本内交叉验证选取）和固定参数的梯度提升树 \citep{ke2017lightgbm}（300 棵树，8 个叶子，学习率 0.03，五个随机种子取平均）。岭回归是带惩罚项的线性回归，惩罚项把权重向零收缩，使权重在特征相关时保持稳定。梯度提升树把许多小决策树相加，每棵树拟合前面各棵树留下的误差，因此能表示非线性和特征之间的交互作用。第三个模型是对管理层陈述的 FinBERT 句向量及其相对上一场电话会的变化取 80 个主成分后做岭回归，预测目标为严格口径的会后收益。所有模型每季度重新拟合，只用至少五天前已结束的电话会；每个预测值代替 $s_i$ 按算法~\ref{alg:signal} 交易（算法~\ref{alg:walk}）。
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{滚动向前的拟合信号}\label{alg:walk}
 \begin{algorithmic}[1]
 \Require 电话会 $i$ 在入场时可得的特征 $\mathbf{x}_i\in\mathbb{R}^{9}$、出场日 $d(i)$、学习器 $f$（岭回归或梯度提升树）
@@ -412,7 +436,7 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 
 \textbf{其他设计。} 为了检验报告中的规则是不是从众多选择中碰巧挑中的，我们定义四十种替代设计：五种信号与八种交易规则的组合。八种交易规则来自三个选择的组合：是否去掉盘中电话会，等权或按波动率倒数加权，持有到下一个收盘或再多五天。五种信号为：报告中的信号；三位读者取平均再减去已有价格反应；按过去与收益的秩相关给发言者组加权 \citep{sidhu2026voices}；报告中的信号加上不确定性词汇的变化 \citep{matera2025calls}；报告中的信号加上电话会相对新闻稿的语气 \citep{wu2026novel}。设计在验证期数据（2021 年 1 月至 2024 年 3 月）上排名，只有报告中的设计和排名第一的设计在测试期上打分（算法~\ref{alg:search}）。
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{在其他设计中搜索}\label{alg:search}
 \begin{algorithmic}[1]
 \Require 五种信号和八种交易规则，共四十种设计；验证期（2021 年 1 月至 2024 年 3 月）；测试期（2024 年 4 月起）
@@ -430,7 +454,7 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 算法~\ref{alg:ladder} 给出流程。每一级在下一级的基础上只多加一组特征，事件、折（fold）和交易规则完全相同，所以两级之间的%
 差别就是那组特征的价值。
 
-\begin{algorithm}[!htb]
+\begin{algorithm}[H]
 \caption{滚动向前的基准阶梯（新闻稿研究）}\label{alg:ladder}
 \begin{algorithmic}[1]
 \Require 由（事件、延迟 $\delta$、持有期 $h$）组成的面板；特征组 $\mathcal{B}_{\mathrm{drift}}\subset\mathcal{B}_0\subset\cdots\subset\mathcal{B}_3$
@@ -458,24 +482,6 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 =\underbrace{\operatorname{mean}_{j\in\mathcal{A}} r_j}_{\text{漂移}}
 +\underbrace{\Big(\operatorname{mean}_{j\in\mathcal{M}} r_j-\operatorname{mean}_{j\in\mathcal{A}} r_j\Big)}_{\text{选股：模型带来的增量}} .
 \end{equation}
-
-\subsection{统计推断与试验次数}\label{sec:inference}
-
-设 $Y$ 年里有 $D$ 个有持仓的交易日，均值为 $\bar R$，标准差为 $\hat\sigma$，
-\begin{equation}
-t=\frac{\bar R}{\hat\sigma}\sqrt{D},\qquad
-\mathrm{SR}_{\kappa}=\frac{\bar R-2\kappa}{\hat\sigma}\sqrt{D/Y}.
-\end{equation}
-组合一年大约只有 65 天有持仓，所以夏普比率用 $D/Y$ 年化，而不是 252。我们试过很多变体，因此报告 \citet{bailey2014deflated}
-的折减夏普比率（deflated Sharpe ratio，DSR）：真实夏普比率超过 $N$ 次无能力试验中最好一次的概率。用每期单位表示，
-$\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\approx0.577$ 为欧拉--马歇罗尼常数，
-\begin{equation}\label{eq:dsr}
-\mathrm{DSR}=\Phi\!\left(\frac{(\widehat{\mathrm{SR}}-\mathrm{SR}_0)\sqrt{D-1}}
-{\sqrt{1-\hat\gamma_3\widehat{\mathrm{SR}}+\tfrac{\hat\gamma_4-1}{4}\widehat{\mathrm{SR}}^{2}}}\right),\qquad
-\mathrm{SR}_0=\sqrt{\tfrac1D}\Big[(1-\gamma)\,\Phi^{-1}\!\big(1-\tfrac1N\big)+\gamma\,\Phi^{-1}\!\big(1-\tfrac1{Ne}\big)\Big].
-\end{equation}
-电话会研究取 $N=30$（第一轮分析里试过的信号、持有期和样本期），新闻稿研究取 $N=300$（模型、延迟、持有期和变体）。第~\ref{sec:fitmethod} 节的其他设计和拟合的组合使电话会研究尝试过的设计总数达到 100；凡折减夏普比率使用大于 30 的次数，文中都会说明。
-$\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
 
 % ============================================================================================
 \FloatBarrier
@@ -522,6 +528,14 @@ $\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
 
 在全样本期累计，每场电话会都在会后 15 分钟入场时收益为 297\%，第一份文字稿时钟下为 254\%，严格时钟下为 160\%。宽松时钟与严格时钟之差约为每天 30\bp，产生于电话会结束到终稿发布之间的几小时。第一轮分析发现测试期比此前强一倍；在严格时钟下两个时期一致（35 和 36\bp），说明这一现象来自时钟，而不是信号变强。我们把第 5 行作为结果，第 3 行作为下界，因为第 5 行的语气取自终稿，其假设见第~\ref{sec:limits} 节。
 
+两只时钟之间的差额可以精确写出。账面利润的 46\% 产生于打分所用文字稿存在之前。由式 \eqref{eq:pieces}，在同样的 451 个交易日上，
+\begin{equation*}
+\underbrace{65.7\text{ bp}}_{r^{A}\ (t=4.6)} \;=\;
+\underbrace{30.3\text{ bp}}_{w:\ \text{文字稿存在之前}\ (t=4.6)} \;+\;
+\underbrace{35.5\text{ bp}}_{r^{A_f}:\ \text{之后}\ (t=2.9)} .
+\end{equation*}
+前一段的中位时长为两到三小时，$t$ 值与全段相同，与“收听电话会的投资者立即按语气交易”一致。只读文字稿的交易者得不到这一段。
+
 \subsection{逐年的稳定性}\label{sec:years}
 
 本小节考察收益是在大多数年份都有，还是只来自少数几年。图~\ref{fig:year} 给出三只入场时钟下各日历年度的收益，每个数值下方是它的 $t$ 值。
@@ -544,7 +558,7 @@ $\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
 
 夏普比率降为零的成本，宽松时钟下为每仓位 33\bp，第一份文字稿时钟下为 28\bp，严格时钟下为 18\bp。成本为 10\bp{} 时三者的夏普比率为 1.23、1.04 和 0.49，5\bp{} 时为 1.50、1.32 和 0.80。因此，只有当每仓位的真实成本低于 28\bp{} 时，本文报告的结果才成立。
 
-\finding{\textbf{第~\ref{sec:clock} 节的结论。} 按电话会语气变化构建的多空组合，在第一份文字稿出现后入场，每个有持仓的交易日赚 56\bp{}（$t=4.2$），扣除 10\bp{} 成本后测试期夏普比率为 1.47。等终稿出现后入场，剩 35\bp{}（$t=2.9$）。每场电话会都在会后 15 分钟入场所得到的 66\bp{} 不可实现，因为当时四分之三的电话会还没有终稿。收益在七年中有六年为正，在每仓位成本达到 28\bp{} 时消失。没有任何设定的折减夏普比率达到 0.95。}
+\finding{\textbf{第~\ref{sec:clock} 节的结论。} 按电话会语气变化构建的多空组合，在第一份文字稿出现后入场，每个有持仓的交易日赚 56\bp{}（$t=4.2$），扣除 10\bp{} 成本后测试期夏普比率为 1.47。等终稿出现后入场，剩 35\bp{}（$t=2.9$）。每场电话会都在会后 15 分钟入场所得到的 66\bp{} 不可实现，因为当时四分之三的电话会还没有终稿；这部分收益的 46\% 产生于打分所用文字稿存在之前。收益在七年中有六年为正，在每仓位成本达到 28\bp{} 时消失。没有任何设定的折减夏普比率达到 0.95。}
 
 % ============================================================================================
 \FloatBarrier
@@ -762,16 +776,6 @@ FinBERT 叙述语气与语言模型净利好概率的秩相关为 0.54，两者�
 
 本节把第~\ref{sec:clock} 节严格时钟下的 35\bp{} 按可相加或可直接核对的维度拆分。全部使用滚动窗口信号，样本期为 2020--2026 年。
 
-\subsection{收益的哪一段}
-
-账面利润的 46\% 产生于打分所用文字稿存在之前。由式 \eqref{eq:pieces}，在同样的 451 个交易日上，
-\begin{equation*}
-\underbrace{65.7\text{ bp}}_{r^{A}\ (t=4.6)} \;=\;
-\underbrace{30.3\text{ bp}}_{w:\ \text{文字稿存在之前}\ (t=4.6)} \;+\;
-\underbrace{35.5\text{ bp}}_{r^{A_f}:\ \text{之后}\ (t=2.9)} .
-\end{equation*}
-前一段的中位时长为两到三小时，$t$ 值与全段相同，与“收听电话会的投资者立即按语气交易”一致。只读文字稿的交易者得不到这一段。
-
 \subsection{多空哪一边}
 
 严格时钟下的收益来自空头。以同一天结束的全部电话会的平均收益为基准（表~\ref{tab:legs}），空头为 $-17.9$\bp{}（$t=-3.1$），多头为 $+8.5$\bp{}（$t=1.4$）。语气转差的股票在文字稿发布后继续下跌，语气转好的股票与平均无差别：坏语气的定价慢于好语气。只做多的版本因此收益很小。
@@ -840,7 +844,7 @@ FinBERT 叙述语气与语言模型净利好概率的秩相关为 0.54，两者�
 \input{tables_zh/reasons}
 \end{table}
 
-\finding{\textbf{第~\ref{sec:explain} 节的结论。} 账面利润的 46\% 产生于打分所用文字稿存在之前。剩下的部分来自空头和管理层陈述，随信号近似单调上升，并且不能由盈利意外或已有价格反应解释。}
+\finding{\textbf{第~\ref{sec:explain} 节的结论。} 严格时钟下的收益来自空头和管理层陈述，随信号近似单调上升，并且不能由盈利意外或已有价格反应解释。}
 
 % ============================================================================================
 \FloatBarrier

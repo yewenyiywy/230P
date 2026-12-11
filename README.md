@@ -40,8 +40,8 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | 6.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.4 |
 | 6.4 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
 | 6.5 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
-| 7.1 to 7.5, 7.7 decomposition of the return | `explain` | none |
-| 7.6 strong news, weak reaction | `underreaction` | none |
+| 4.2 (exact split of the return) and 7.1 to 7.4, 7.6 decomposition of the return | `explain` | none |
+| 7.5 strong news, weak reaction | `underreaction` | none |
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
