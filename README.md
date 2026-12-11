@@ -32,14 +32,14 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| Part I, 4 when the call is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
-| 4.4 the trading signal under the four association tests | `other_tests` | none |
-| 5 return from trading on the change in call tone (entry clocks, years, costs) | `portfolio` | none |
-| 5.2 exact split of the return; 7 where the return comes from | `explain` | none |
-| 6.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 6.2 fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.3 |
-| 6.3 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| Part II, 8 trading minutes after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 5.1 when the call is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
+| 5.1.4 the trading signal under the four association tests | `other_tests` | none |
+| 5.2 return from trading on the change in call tone (entry clocks, years, costs) | `portfolio` | none |
+| 5.2.2 exact split of the return; 5.4 where the return comes from | `explain` | none |
+| 5.3.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 5.3.2 fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 5.3.3 |
+| 5.3.3 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 4 the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
 
 `qwen_calls` (the language model on the calls, `notebooks/qwen_calls_colab.ipynb`) and `underreaction` (strong news,
 weak reaction) still run and write to `numbers.json`, but are no longer in the report: the first covers 121 firms
@@ -47,7 +47,7 @@ only, and the second found no support for its hypothesis.
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 6.2 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 5.3.2 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 
