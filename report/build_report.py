@@ -98,7 +98,11 @@ ZH = {
     "entry once the scored transcript exists": "打分所用文字稿出现后入场",
     "5  first\ntranscript": "5  第一份\n文字稿时钟", "  entry once a first\n  transcript exists": "  第一份文字稿\n  出现后入场",
     "entry once a first transcript exists": "第一份文字稿出现后入场", "assumed cost per position, bp": "假设的每仓位成本（bp）",
-    "Sharpe ratio after costs": "扣除成本后的夏普比率", "First transcript": "第一份文字稿", "1\nmost negative\ntone change": "1\n语气变化\n最负",
+    "Sharpe ratio after costs": "扣除成本后的夏普比率", "First transcript": "第一份文字稿", "Method": "方法", "Strict clock": "严格时钟", "First-transcript clock": "第一份文字稿时钟",
+    "Pooled regression, day fixed effects: slope ($t$)": "合并回归，含交易日固定效应：斜率（$t$）", "Fama--MacBeth: mean daily slope ($t$)": "Fama--MacBeth：逐日斜率的均值（$t$）",
+    "Fama--MacBeth with surprise and reaction (to 2025)": "Fama--MacBeth，加入盈利意外和已有反应（至 2025 年）", "Daily rank correlation: mean ($t$)": "日度秩相关：均值（$t$）",
+    "Permutation test of the slope: $p$-value": "斜率的置换检验：$p$ 值", "Permutation test of the long-short return: value; $p$-value": "多空收益的置换检验：数值；$p$ 值",
+    "1\nmost negative\ntone change": "1\n语气变化\n最负",
     "5\nmost positive\ntone change": "5\n语气变化\n最正", "post-call return minus the\nsame-day average, bps": "会后收益减当日平均（基点）",
     "FinBERT narrative": "FinBERT 叙述", "FinBERT quotes": "FinBERT 引语", "Dictionary tone": "词典语气", "Qwen good - neg.": "Qwen 利好减利空",
     "Qwen P(beat)": "Qwen P(超预期)", "Qwen guidance": "Qwen 指引", "No information\n(drift only)": "无信息\n（仅漂移）", "B0\nprices": "B0\n价格",
@@ -489,6 +493,83 @@ def portfolio(df: pd.DataFrame) -> dict:
     ax.legend(loc="upper center", ncols=3, fontsize=6.8, columnspacing=1.2, handlelength=1.2)
     save(fig, "by_year")
     return periods
+
+
+def other_tests(df: pd.DataFrame, periods: dict) -> None:
+    """The association between the signal and the post-call return by methods other than the pooled
+    regression: Fama-MacBeth (one cross-sectional regression per exit day), daily rank correlation, and a
+    permutation test that shuffles the signal among the calls of the same exit day."""
+    rng = np.random.default_rng(0)
+    n_perm = 2000
+    out: dict = {"permutations": n_perm}
+    rows: dict = {k: [] for k in ("pool", "fm", "fmc", "ic", "perm_slope", "perm_ls")}
+    for ret in ("r_Af", "r_P"):
+        d = df[periods["all"]].dropna(subset=["sig", ret, "day1"]).copy()
+        d = d[d.groupby("day1")[ret].transform("count") >= 5]
+        d["x"] = (d["sig"] - d["sig"].mean()) / d["sig"].std()
+        b, t, n = fe_ols(d, ret, ["x"])
+        res: dict = {"calls": int(n), "pooled": [float(b["x"]), float(t["x"])]}
+
+        def daily_slope(g: pd.DataFrame, cols: list[str], ret: str = ret) -> float:
+            xm = np.column_stack([np.ones(len(g)), g[cols].to_numpy(float)])
+            return float(np.linalg.lstsq(xm, g[ret].to_numpy(float), rcond=None)[0][1])
+
+        big = d[d.groupby("day1")[ret].transform("count") >= 10]
+        fm = big.groupby("day1").apply(lambda g: daily_slope(g, ["x"]))
+        res["fama_macbeth"] = [float(fm.mean()), tstat(fm), len(fm)]
+        c = d.dropna(subset=["sue_std", "pre_A"]).copy()
+        for k in ("sue_std", "pre_A"):
+            c[k] = (c[k] - c[k].mean()) / c[k].std()
+        c = c[c.groupby("day1")[ret].transform("count") >= 15]
+        fmc = c.groupby("day1").apply(lambda g: daily_slope(g, ["x", "sue_std", "pre_A"]))
+        res["fama_macbeth_controls"] = [float(fmc.mean()), tstat(fmc), len(fmc)]
+        ic = (
+            big.groupby("day1")
+            .apply(lambda g, ret=ret: g["x"].corr(g[ret], method="spearman"))
+            .dropna()
+        )
+        res["rank_ic"] = [float(ic.mean()), tstat(ic), len(ic)]
+        # permutation: the signal, and with it the positions, shuffled within the exit day
+        days = [g for _, g in d.assign(pos=df["pos"]).groupby("day1")]
+        xs = [g["x"].to_numpy() - g["x"].mean() for g in days]
+        ys = [g[ret].to_numpy() - g[ret].mean() for g in days]
+        ps, rs = [g["pos"].to_numpy() for g in days], [g[ret].to_numpy() for g in days]
+        sxx = sum(float(x @ x) for x in xs)
+
+        def long_short(pos: list, rs: list = rs) -> float:
+            v = [r[q == 1].mean() - r[q == -1].mean() for q, r in zip(pos, rs, strict=True) if (q == 1).any() and (q == -1).any()]  # fmt: skip
+            return 100 * float(np.mean(v))
+
+        slope0, ls0 = sum(float(x @ y) for x, y in zip(xs, ys, strict=True)) / sxx, long_short(ps)
+        slopes, lss = np.empty(n_perm), np.empty(n_perm)
+        for k in range(n_perm):
+            order = [rng.permutation(len(x)) for x in xs]
+            slopes[k] = sum(float(x[o] @ y) for x, y, o in zip(xs, ys, order, strict=True)) / sxx
+            lss[k] = long_short([q[o] for q, o in zip(ps, order, strict=True)])
+        res["perm_slope"] = {
+            "actual": slope0,
+            "p": float((slopes >= slope0).mean()),
+            "max": float(slopes.max()),
+        }
+        res["perm_ls"] = {"actual": ls0, "p": float((lss >= ls0).mean()), "max": float(lss.max()), "p95": float(np.quantile(lss, 0.95))}  # fmt: skip
+        out[ret] = res
+        pv = lambda p: f"$<{1 / n_perm:.4f}$" if p == 0 else f"{p:.4f}"  # noqa: E731
+        rows["pool"].append(f"{b['x']:+.2f} ({t['x']:.1f})")
+        rows["fm"].append(f"{fm.mean():+.2f} ({tstat(fm):.1f})")
+        rows["fmc"].append(f"{fmc.mean():+.2f} ({tstat(fmc):.1f})")
+        rows["ic"].append(f"{ic.mean():+.3f} ({tstat(ic):.1f})")
+        rows["perm_slope"].append(pv(res["perm_slope"]["p"]))
+        rows["perm_ls"].append(f"{ls0:.0f} bp; {pv(res['perm_ls']['p'])}")
+    NUM["other_tests"] = out
+    names = {"pool": "Pooled regression, day fixed effects: slope ($t$)", "fm": "Fama--MacBeth: mean daily slope ($t$)",
+             "fmc": "Fama--MacBeth with surprise and reaction (to 2025)", "ic": "Daily rank correlation: mean ($t$)",
+             "perm_slope": "Permutation test of the slope: $p$-value", "perm_ls": "Permutation test of the long-short return: value; $p$-value"}  # fmt: skip
+    table(
+        "other_tests",
+        ["Method", "Strict clock", "First-transcript clock"],
+        [[names[k], *v] for k, v in rows.items()],
+        "lrr",
+    )
 
 
 # ---------------------------------------------------------------------------------- part 2
@@ -1457,6 +1538,7 @@ def main() -> None:
                     "first": str(df["call_date"].min().date()), "last": str(df["call_date"].max().date()),
                     "sd": {k: float(df[k].std()) for k in ["d_LS", "d_SA", "r_A", "r_Af"]}}  # fmt: skip
     periods = portfolio(df)
+    other_tests(df, periods)
     NUM["positions"] = {
         "all": int((df.loc[periods["all"], "pos"] != 0).sum()),
         "test": int((df.loc[periods["test"], "pos"] != 0).sum()),

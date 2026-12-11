@@ -257,6 +257,8 @@ so far, size, book-to-market, momentum, one-month return, volatility, analyst co
 percentage points of return per standard deviation of the score. Standard errors are clustered by firm and by day
 \citep{cameron2011multiway}.
 
+\textbf{Tests that do not rely on the pooled regression.} Regression \eqref{eq:reg} assumes a linear relation, can be moved by extreme returns, and relies on clustered standard errors to handle calls that share a day. We therefore repeat the test of the trading signal in three other ways. Fama--MacBeth regressions \citep{fama1973risk} run one cross-sectional regression per exit day and test the mean of the daily slopes, so that each day counts once. The daily rank correlation uses only the ordering of signal and return, and is therefore insensitive to extreme values. The permutation test shuffles the signal among the calls that exit on the same day, 2{,}000 times, and reports how often chance alone gives a result at least as large as the actual one.
+
 \subsection{The trading signal and the portfolio}\label{sec:portfolio}
 
 A signal used for trading may use nothing that was unknown at entry. Algorithm~\ref{alg:signal} states the rule we
@@ -533,7 +535,19 @@ The third question is whether this coefficient depends on the sample. Table~\ref
 
 The coefficient on the change in prepared-remarks tone is positive in every sample. It is $+0.12$ ($t=3.1$) on all events, $+0.09$ ($t=2.9$) under the strict clock, $+0.12$ ($t=3.2$) when the press release was filed before entry, $+0.14$ ($t=3.2$) from 2020 and $+0.23$ ($t=2.6$) in the test period. Split by call timing, it is $+0.09$ for calls before the open ($t=1.4$) and for calls after the close ($t=0.9$): the sign holds, but with 4{,}230 and 2{,}435 events neither class is significant on its own.
 
-\finding{\textbf{What Section~\ref{sec:assoc} shows.} The earnings surprise and most of the language are in the price before the call starts. Only the change in management's tone from the previous call still predicts the return after the call (slope $+0.12$, $t=3.1$, with all controls), and its effect ends at the next close.}
+\subsection{Tests that do not rely on the pooled regression}\label{sec:othertests}
+
+The fourth question is whether the association depends on the regression method. Table~\ref{tab:othertests} tests the trading signal $s_i$ against the post-call return with the three methods described in Section~\ref{sec:assocmethod}, next to the pooled regression.
+
+\begin{table}[H]
+\caption{The trading signal $s_i$ against the post-call return, by four methods, 2020--2026 (11{,}879 calls under the strict clock). Slopes are percentage points of return per standard deviation of the signal. Fama--MacBeth: 364 exit days with at least ten calls; with controls, 246 days to 2025. Permutation tests: 2{,}000 shuffles of the signal within the exit day; the $p$-value is the share of shuffles with a result at least as large as the actual one.}\label{tab:othertests}
+\small\centering
+\input{tables/other_tests}
+\end{table}
+
+Every method gives the same answer. Under the strict clock the Fama--MacBeth slope is $+0.13$ ($t=3.5$), against $+0.15$ ($t=5.3$) in the pooled regression, and $+0.15$ ($t=3.9$) with the earnings surprise and the reaction so far as controls. The mean daily rank correlation is $+0.054$ ($t=4.7$). None of the 2{,}000 shuffles gives a slope as large as the actual one (the largest is 0.08), and one of them gives a long-short return as large as the actual 35\bp{} ($p=0.0005$). Under the first-transcript clock the Fama--MacBeth slope is $+0.19$ ($t=4.6$), or $+0.18$ ($t=4.3$) with controls, the rank correlation is $+0.070$ ($t=6.2$), and no shuffle reaches the actual slope or the actual 56\bp. The $t$-statistics are lower under Fama--MacBeth than in the pooled regression, as expected when each day counts once, but the conclusion does not change.
+
+\finding{\textbf{What Section~\ref{sec:assoc} shows.} The earnings surprise and most of the language are in the price before the call starts. Only the change in management's tone from the previous call still predicts the return after the call (slope $+0.12$, $t=3.1$, with all controls), and its effect ends at the next close. Fama--MacBeth regressions, rank correlations and a permutation test confirm the association.}
 
 % ============================================================================================
 \FloatBarrier
