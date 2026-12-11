@@ -159,7 +159,29 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 \FloatBarrier
 \section{方法}\label{sec:method}
 
-方法分为六个部分。第~\ref{sec:clocks} 节定义时钟：可以入场的各个时刻，以及这些时刻把公告前后的收益分成的几段。第~\ref{sec:scores} 节定义报告中信号所依据的文本分数：FinBERT 给电话会各部分打出的语气，以及它相对上一场电话会的变化。第~\ref{sec:assocmethod} 节说明把分数与某一段收益联系起来的回归。第~\ref{sec:portfolio} 节把分数变成交易信号和多空组合。第~\ref{sec:fitmethod} 节定义该信号的比较基准：文本的其他读者、拟合的权重、其他设计，以及新闻稿发布后立即交易。第~\ref{sec:inference} 节说明我们怎样判断一个结果是否可靠，包括对尝试过的设计数量所做的校正。
+方法分为六个部分。第~\ref{sec:clocks} 节定义时钟：可以入场的各个时刻，以及这些时刻把公告前后的收益分成的几段。第~\ref{sec:scores} 节定义报告中信号所依据的文本分数：FinBERT 给电话会各部分打出的语气，以及它相对上一场电话会的变化。第~\ref{sec:assocmethod} 节说明把分数与某一段收益联系起来的回归。第~\ref{sec:portfolio} 节把分数变成交易信号和多空组合。第~\ref{sec:fitmethod} 节定义该信号的比较基准：文本的其他读者、拟合的权重、其他设计，以及新闻稿发布后立即交易。第~\ref{sec:inference} 节说明我们怎样判断一个结果是否可靠，包括对尝试过的设计数量所做的校正。表~\ref{tab:notation} 列出全文使用的符号。
+
+\begin{table}[H]
+\caption{符号表。}\label{tab:notation}
+\small
+\rowcolors{2}{band}{white}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+% toprule
+\rowcolor{navy} \hd{符号} & \hd{含义} \\
+% midrule
+$t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & 新闻稿发布的分钟；电话会开始；电话会结束；终稿文字稿第一次出现 \\
+$A$、$A_f$ & 在 $t^{E}+15$ 分钟之后的第一根常规时段 K 线入场；同上，但不早于 $t^{\mathrm{fin}}$ \\
+$d^{LS},d^{SA},w,r^{A_f}$ & 事件收益的各段：对新闻稿的反应、电话会期间、等待文字稿、文本存在之后 \\
+$r^{A}$ & 宽松口径的会后收益，$w+r^{A_f}$；止于电话会当日之后一个交易日的收盘 \\
+$r^{P}$ & 第一份文字稿时钟下的收益：若入场时刻 $A$ 已有初稿则为 $r^{A}$，否则为 $r^{A_f}$ \\
+$T_{ig}$、$\Delta T_{ig}$ & 电话会 $i$ 中发言者组 $g$ 的语气；它相对于该公司上一场电话会的变化 \\
+$z_{ig}$、$s_i$ & 用过去 90 天标准化的语气变化；三组的平均 \\
+$R_d$ & 出场日 $d$ 的多头减空头收益，两边内部各自等权 \\
+SR$_\kappa$、DSR$_\kappa$ & 每仓位往返成本为 $\kappa$ 时的年化夏普比率和折减夏普比率 \\
+$\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & 新闻稿研究阶梯的各组特征 \\
+% bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{时钟与收益分段}\label{sec:clocks}
 
@@ -429,14 +451,14 @@ $\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
 
 \subsection{逐年的稳定性}\label{sec:years}
 
-本小节考察收益是在大多数年份都有，还是只来自少数几年。图~\ref{fig:year} 给出第一份文字稿时钟和严格时钟下各日历年度的收益；附录表~\ref{tab:years} 另给出 $t$ 值。
+本小节考察收益是在大多数年份都有，还是只来自少数几年。图~\ref{fig:year} 给出三只入场时钟下各日历年度的收益，每个数值下方是它的 $t$ 值。
 
 \begin{figure}[H]
-\caption{按日历年度的多空收益（每个有持仓交易日的 bp），第一份文字稿时钟与严格时钟。}\label{fig:year}
-\centering\includegraphics[width=0.9\linewidth]{by_year}
+\caption{三只入场时钟下按日历年度的多空收益。每根柱子上方：每个有持仓交易日的收益（bp），括号内为其 $t$ 值。}\label{fig:year}
+\centering\includegraphics[width=0.95\linewidth]{by_year}
 \end{figure}
 
-第一份文字稿时钟下，七年中有六年收益为正，例外是 2023 年（$-1$\bp）。严格时钟下七年全部为正。收益最高的是 2020 年和 2026 年，但结果并不来自某一年。
+第一份文字稿时钟下，七年中有六年收益为正，例外是 2023 年（$-1$\bp）。严格时钟下七年全部为正。收益最高的是 2020 年和 2026 年，但结果并不来自某一年。单独一年的估计并不精确，因为一年只有约 65 个有持仓的交易日：第一份文字稿时钟下，只有 2020、2021 和 2026 年的 $t$ 值达到 2；严格时钟下没有任何一年达到。
 
 \subsection{对交易成本的敏感性}\label{sec:costs}
 
@@ -481,7 +503,19 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 \input{tables_zh/ladder}
 \end{table}
 
-新闻稿语气单独显著，电话会语气进入后不再显著。管理层陈述语气的变化在加入全部控制变量后斜率为 $+0.12$（$t=3.1$），严格时钟下为 $+0.09$（$t=2.9$）（附录表~\ref{tab:robust}）。这些结果表明信息按到达顺序被定价。数字和新闻稿先到，在电话会前已反映在价格里。语气的水平值与这些已公开信息重叠，加入控制变量后失去预测力。语气的变化衡量的是相对公司自身上一次表述的偏离，与已公开信息重叠较少，因此保留预测力。
+新闻稿语气单独显著，电话会语气进入后不再显著。管理层陈述语气的变化在加入全部控制变量后斜率为 $+0.12$（$t=3.1$），严格时钟下为 $+0.09$（$t=2.9$）（第~\ref{sec:robust} 节）。这些结果表明信息按到达顺序被定价。数字和新闻稿先到，在电话会前已反映在价格里。语气的水平值与这些已公开信息重叠，加入控制变量后失去预测力。语气的变化衡量的是相对公司自身上一次表述的偏离，与已公开信息重叠较少，因此保留预测力。
+
+\subsection{语气变化系数的稳健性}\label{sec:robust}
+
+第三个问题是：这个系数是否依赖于样本。表~\ref{tab:robust} 在七个样本上重新估计完整模型（表~\ref{tab:ladder} 的 M4）。
+
+\begin{table}[H]
+\caption{完整模型（表~\ref{tab:ladder} 的 M4）中管理层陈述语气变化的稳健性。}\label{tab:robust}
+\small\centering
+\input{tables_zh/robust}
+\end{table}
+
+管理层陈述语气变化的系数在每个样本里都为正。全部事件为 $+0.12$（$t=3.1$），严格时钟下为 $+0.09$（$t=2.9$），新闻稿在入场前已提交的事件为 $+0.12$（$t=3.2$），2020 年以后为 $+0.14$（$t=3.2$），测试期为 $+0.23$（$t=2.6$）。按电话会时段拆开，盘前电话会和盘后电话会都为 $+0.09$（$t$ 值分别为 1.4 和 0.9）：符号不变，但两类分别只有 4{,}230 和 2{,}435 个事件，单独都不显著。
 
 \finding{\textbf{第~\ref{sec:assoc} 节的结论。} 盈利意外和大部分语言信息在电话会开始前已进入价格。只有管理层语气相对上一场电话会的变化在会后仍能预测收益（加入全部控制变量后斜率为 $+0.12$，$t=3.1$），其效应止于下一个收盘。}
 
@@ -766,42 +800,5 @@ W.Y.：管线架构、时钟与可靠性工具、时钟审计、可解释性分�
 
 \bibliographystyle{plainnat}
 \bibliography{references}
-
-\appendix
-\FloatBarrier
-\section{补充表格}
-
-\begin{table}[!htb]
-\caption{完整模型（表~\ref{tab:ladder} 的 M4）中管理层陈述语气变化的稳健性。}\label{tab:robust}
-\small\centering
-\input{tables_zh/robust}
-\end{table}
-
-\begin{table}[!htb]
-\caption{分年度的组合收益，单位为每个有持仓交易日的 bp（$t$）。}\label{tab:years}
-\small\centering
-\input{tables_zh/years}
-\end{table}
-
-\begin{table}[!htb]
-\caption{符号表。}\label{tab:notation}
-\small
-\rowcolors{2}{band}{white}
-\begin{tabularx}{\linewidth}{@{}lX@{}}
-% toprule
-\rowcolor{navy} \hd{符号} & \hd{含义} \\
-% midrule
-$t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & 新闻稿发布的分钟；电话会开始；电话会结束；终稿文字稿第一次出现 \\
-$A$、$A_f$ & 在 $t^{E}+15$ 分钟之后的第一根常规时段 K 线入场；同上，但不早于 $t^{\mathrm{fin}}$ \\
-$d^{LS},d^{SA},w,r^{A_f}$ & 事件收益的各段：对新闻稿的反应、电话会期间、等待文字稿、文本存在之后 \\
-$r^{A}$ & 宽松口径的会后收益，$w+r^{A_f}$；止于电话会当日之后一个交易日的收盘 \\
-$T_{ig}$、$\Delta T_{ig}$ & 电话会 $i$ 中发言者组 $g$ 的语气；它相对于该公司上一场电话会的变化 \\
-$z_{ig}$、$s_i$ & 用过去 90 天标准化的语气变化；三组的平均 \\
-$R_d$ & 出场日 $d$ 的多头减空头收益，两边内部各自等权 \\
-SR$_\kappa$、DSR$_\kappa$ & 每仓位往返成本为 $\kappa$ 时的年化夏普比率和折减夏普比率 \\
-$\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & 新闻稿研究阶梯的各组特征 \\
-% bottomrule
-\end{tabularx}
-\end{table}
 
 \end{document}

@@ -157,7 +157,29 @@ questions start.
 \FloatBarrier
 \section{Method}\label{sec:method}
 
-The method has six parts. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return around an announcement. Section~\ref{sec:scores} defines the text score behind the reported signal: the tone that FinBERT assigns to each part of a call, and its change from the firm's previous call. Section~\ref{sec:assocmethod} describes the regressions that relate a score to a piece of the return. Section~\ref{sec:portfolio} turns the score into a trading signal and a long-short portfolio. Section~\ref{sec:fitmethod} defines the baselines that this signal is compared with: other readers of the text, fitted weights, alternative designs, and trading directly after the press release. Section~\ref{sec:inference} explains how we judge whether a result is reliable, including the correction for the number of designs tried.
+The method has six parts. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return around an announcement. Section~\ref{sec:scores} defines the text score behind the reported signal: the tone that FinBERT assigns to each part of a call, and its change from the firm's previous call. Section~\ref{sec:assocmethod} describes the regressions that relate a score to a piece of the return. Section~\ref{sec:portfolio} turns the score into a trading signal and a long-short portfolio. Section~\ref{sec:fitmethod} defines the baselines that this signal is compared with: other readers of the text, fitted weights, alternative designs, and trading directly after the press release. Section~\ref{sec:inference} explains how we judge whether a result is reliable, including the correction for the number of designs tried. Table~\ref{tab:notation} lists the notation.
+
+\begin{table}[H]
+\caption{Notation used throughout the report.}\label{tab:notation}
+\small
+\rowcolors{2}{band}{white}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+% toprule
+\rowcolor{navy} \hd{Symbol} & \hd{Meaning} \\
+% midrule
+$t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & release minute; call start; call end; first appearance of the final transcript \\
+$A$, $A_f$ & entry at the first regular-session bar after $t^{E}+15$ min; the same, but not before $t^{\mathrm{fin}}$ \\
+$d^{LS},d^{SA},w,r^{A_f}$ & pieces of the event return: release reaction, during the call, waiting for the transcript, after the text exists \\
+$r^{A}$ & loose post-call return, $w+r^{A_f}$; ends at the close of the session after the call day \\
+$r^{P}$ & return under the first-transcript clock: $r^{A}$ if a preliminary transcript exists at entry $A$, otherwise $r^{A_f}$ \\
+$T_{ig}$, $\Delta T_{ig}$ & tone of speaker group $g$ in call $i$; its change from the firm's previous call \\
+$z_{ig}$, $s_i$ & tone change standardised on the trailing 90 days; average over the three groups \\
+$R_d$ & long-minus-short return on exit day $d$, equal-weighted within each leg \\
+SR$_\kappa$, DSR$_\kappa$ & annualised and deflated Sharpe ratio at a round-trip cost of $\kappa$ per position \\
+$\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & feature blocks of the release-study ladder \\
+% bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Clocks and return pieces}\label{sec:clocks}
 
@@ -445,14 +467,14 @@ Cumulated over the full period, the return is 297\% when every call is entered 1
 
 \subsection{Stability across years}\label{sec:years}
 
-This subsection asks whether the return is earned in most years or in a few. Figure~\ref{fig:year} reports the return by calendar year under the first-transcript clock and the strict clock; Appendix Table~\ref{tab:years} adds the $t$-statistics.
+This subsection asks whether the return is earned in most years or in a few. Figure~\ref{fig:year} reports the return by calendar year under the three entry clocks, with the $t$-statistic below each value.
 
 \begin{figure}[H]
-\caption{Long-short return by calendar year, bp per day with positions, under the first-transcript clock and the strict clock.}\label{fig:year}
-\centering\includegraphics[width=0.9\linewidth]{by_year}
+\caption{Long-short return by calendar year under the three entry clocks. Above each bar: the return in bp per day with positions and, in parentheses, its $t$-statistic.}\label{fig:year}
+\centering\includegraphics[width=0.95\linewidth]{by_year}
 \end{figure}
 
-Under the first-transcript clock the return is positive in six of the seven years; the exception is 2023 ($-1$\bp). Under the strict clock it is positive in all seven years. The largest returns are in 2020 and 2026, and no single year accounts for the result.
+Under the first-transcript clock the return is positive in six of the seven years; the exception is 2023 ($-1$\bp). Under the strict clock it is positive in all seven years. The largest returns are in 2020 and 2026, and no single year accounts for the result. Within a single year the estimate is imprecise, because a year has only about 65 days with positions: under the first-transcript clock the $t$-statistic reaches 2 only in 2020, 2021 and 2026, and under the strict clock in no year.
 
 \subsection{Sensitivity to trading costs}\label{sec:costs}
 
@@ -497,7 +519,19 @@ surprise, the reaction so far and firm controls. $R^2$ is within-day.}\label{tab
 \input{tables/ladder}
 \end{table}
 
-Press-release tone is significant alone and insignificant once call tone enters. The change in prepared-remarks tone has a slope of $+0.12$ ($t=3.1$) with all controls and $+0.09$ ($t=2.9$) under the strict clock (Appendix Table~\ref{tab:robust}). These results indicate that information is priced in the order in which it arrives. The numbers and the release come first and are in the price before the call. The level of tone overlaps with this public information and loses its predictive power under controls. The change in tone measures the departure from the firm's own previous statement, overlaps less with public information, and therefore keeps its predictive power.
+Press-release tone is significant alone and insignificant once call tone enters. The change in prepared-remarks tone has a slope of $+0.12$ ($t=3.1$) with all controls and $+0.09$ ($t=2.9$) under the strict clock (Section~\ref{sec:robust}). These results indicate that information is priced in the order in which it arrives. The numbers and the release come first and are in the price before the call. The level of tone overlaps with this public information and loses its predictive power under controls. The change in tone measures the departure from the firm's own previous statement, overlaps less with public information, and therefore keeps its predictive power.
+
+\subsection{Robustness of the tone-change coefficient}\label{sec:robust}
+
+The third question is whether this coefficient depends on the sample. Table~\ref{tab:robust} re-estimates the full model (M4 of Table~\ref{tab:ladder}) on seven samples.
+
+\begin{table}[H]
+\caption{Robustness of the change in prepared-remarks tone in the full model (M4 of Table~\ref{tab:ladder}).}\label{tab:robust}
+\small\centering
+\input{tables/robust}
+\end{table}
+
+The coefficient on the change in prepared-remarks tone is positive in every sample. It is $+0.12$ ($t=3.1$) on all events, $+0.09$ ($t=2.9$) under the strict clock, $+0.12$ ($t=3.2$) when the press release was filed before entry, $+0.14$ ($t=3.2$) from 2020 and $+0.23$ ($t=2.6$) in the test period. Split by call timing, it is $+0.09$ for calls before the open ($t=1.4$) and for calls after the close ($t=0.9$): the sign holds, but with 4{,}230 and 2{,}435 events neither class is significant on its own.
 
 \finding{\textbf{What Section~\ref{sec:assoc} shows.} The earnings surprise and most of the language are in the price before the call starts. Only the change in management's tone from the previous call still predicts the return after the call (slope $+0.12$, $t=3.1$, with all controls), and its effect ends at the next close.}
 
@@ -796,42 +830,5 @@ assistant (Claude) was used for code, checking and drafting; all numbers are com
 
 \bibliographystyle{plainnat}
 \bibliography{references}
-
-\appendix
-\FloatBarrier
-\section{Additional tables}
-
-\begin{table}[!htb]
-\caption{Robustness of the change in prepared-remarks tone in the full model (M4 of Table~\ref{tab:ladder}).}\label{tab:robust}
-\small\centering
-\input{tables/robust}
-\end{table}
-
-\begin{table}[!htb]
-\caption{The portfolio by year, bp per day with positions ($t$).}\label{tab:years}
-\small\centering
-\input{tables/years}
-\end{table}
-
-\begin{table}[!htb]
-\caption{Notation.}\label{tab:notation}
-\small
-\rowcolors{2}{band}{white}
-\begin{tabularx}{\linewidth}{@{}lX@{}}
-% toprule
-\rowcolor{navy} \hd{Symbol} & \hd{Meaning} \\
-% midrule
-$t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & release minute; call start; call end; first appearance of the final transcript \\
-$A$, $A_f$ & entry at the first regular-session bar after $t^{E}+15$ min; the same, but not before $t^{\mathrm{fin}}$ \\
-$d^{LS},d^{SA},w,r^{A_f}$ & pieces of the event return: release reaction, during the call, waiting for the transcript, after the text exists \\
-$r^{A}$ & loose post-call return, $w+r^{A_f}$; ends at the close of the session after the call day \\
-$T_{ig}$, $\Delta T_{ig}$ & tone of speaker group $g$ in call $i$; its change from the firm's previous call \\
-$z_{ig}$, $s_i$ & tone change standardised on the trailing 90 days; average over the three groups \\
-$R_d$ & long-minus-short return on exit day $d$, equal-weighted within each leg \\
-SR$_\kappa$, DSR$_\kappa$ & annualised and deflated Sharpe ratio at a round-trip cost of $\kappa$ per position \\
-$\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & feature blocks of the release-study ladder \\
-% bottomrule
-\end{tabularx}
-\end{table}
 
 \end{document}

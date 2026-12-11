@@ -466,29 +466,27 @@ def portfolio(df: pd.DataFrame) -> dict:
         )
     NUM["years_strict_positive"] = int(sum(float(r[4].split()[0]) > 0 for r in rows))
     NUM["years_first_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
+    cell = lambda c: [float(c.split()[0]), float(c.split()[1].strip("()"))]  # noqa: E731
     NUM["years"] = {
-        str(r[0]): {"first": float(r[3].split()[0]), "strict": float(r[4].split()[0])} for r in rows
+        str(r[0]): {"loose": cell(r[2]), "first": cell(r[3]), "strict": cell(r[4])} for r in rows
     }
-    table(
-        "years",
-        ["Year", "Days", "Entry $+15$ min", "First transcript", "Strict entry"],
-        rows,
-        "rrrrr",
-    )
-    fig, ax = plt.subplots(figsize=(6.3, 2.4))
+    # one figure carries what the by-year table held: three clocks, with the t-statistic under each value
+    fig, ax = plt.subplots(figsize=(6.3, 3.0))
     x = np.arange(len(rows))
-    for off, j, col, lab in [(-0.19, 3, ORANGE, "entry once a first transcript exists"),
-                             (0.19, 4, BLUE, "entry once the scored transcript exists")]:  # fmt: skip
-        v = [float(r[j].split()[0]) for r in rows]
-        ax.bar(x + off, v, 0.34, color=col, label=lab)
-        for xi, vi in zip(x + off, v, strict=True):
-            ax.text(xi, vi + (2 if vi >= 0 else -2), f"{vi:.0f}", ha="center", va="bottom" if vi >= 0 else "top", fontsize=7.5, color=INK)  # fmt: skip
+    for off, j, col, lab in [(-0.28, 2, GREY, "entry 15 min after the call"), (0.0, 3, ORANGE, "entry once a first transcript exists"),
+                             (0.28, 4, BLUE, "entry once the scored transcript exists")]:  # fmt: skip
+        v, t = zip(*[cell(r[j]) for r in rows], strict=True)
+        ax.bar(x + off, v, 0.26, color=col, label=lab)
+        for xi, vi, ti in zip(x + off, v, t, strict=True):
+            up = vi >= 0
+            ax.text(xi, vi + (11 if up else -3), f"{vi:.0f}", ha="center", va="bottom" if up else "top", fontsize=6.4, color=INK)  # fmt: skip
+            ax.text(xi, vi + (2 if up else -12), f"({ti:.1f})", ha="center", va="bottom" if up else "top", fontsize=5.6, color=GREY)  # fmt: skip
     ax.axhline(0, color=INK, lw=0.6)
     ax.set_xticks(x, [str(r[0]) for r in rows])
     ax.set_ylabel("long-short return, bps per day")
-    ax.set_ylim(-15, 160)
+    ax.set_ylim(-25, 175)
     ax.grid(axis="x", visible=False)
-    ax.legend(loc="upper left", ncols=2, fontsize=7.5)
+    ax.legend(loc="upper center", ncols=3, fontsize=6.8, columnspacing=1.2, handlelength=1.2)
     save(fig, "by_year")
     return periods
 

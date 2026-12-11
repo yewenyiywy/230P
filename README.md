@@ -32,8 +32,8 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| 4 return from trading on the change in call tone (specifications, entry clock, years, costs), appendix | `portfolio` | none |
-| 5 when information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
+| 4 return from trading on the change in call tone (specifications, entry clock, years, costs) | `portfolio` | none |
+| 5 when information is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
 | 6.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
 | 6.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
 | 6.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.4 |
