@@ -122,6 +122,8 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 \FloatBarrier
 \section{方法}\label{sec:method}
 
+方法分为七个部分。第~\ref{sec:clocks} 节定义时钟：可以入场的各个时刻，以及这些时刻把公告前后的收益分成的几段。第~\ref{sec:scores} 节定义文本分数，即每位读者（FinBERT、词典和语言模型）怎样把一段文本变成一个数字，以及我们为什么使用语气相对上一场电话会的变化。第~\ref{sec:assocmethod} 节说明把分数与某一段收益联系起来的回归。第~\ref{sec:portfolio} 节把分数变成交易信号和多空组合。第~\ref{sec:fitmethod} 节说明该信号的比较对象：由模型拟合权重的组合，以及四十种其他设计。第~\ref{sec:inference} 节说明我们怎样判断一个结果是否可靠，包括对尝试过的设计数量所做的校正。第~\ref{sec:laddermethod} 节说明另一项单独的研究：在新闻稿发布后几分钟内交易。
+
 \subsection{时钟与收益分段}\label{sec:clocks}
 
 对公告 $i$，记 $t^{\mathrm{rel}}_i$ 为新闻稿发布的分钟，$t^{S}_i$ 为电话会开始，$t^{E}_i=t^{S}_i+\ell_i$ 为电话会结束，其中

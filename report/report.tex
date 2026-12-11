@@ -120,6 +120,8 @@ questions start.
 \FloatBarrier
 \section{Method}\label{sec:method}
 
+The method has seven parts. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return around an announcement. Section~\ref{sec:scores} defines the text scores, that is, how each reader (FinBERT, the dictionary and the language model) turns a text into a number, and why we use the change in tone from the firm's previous call. Section~\ref{sec:assocmethod} describes the regressions that relate a score to a piece of the return. Section~\ref{sec:portfolio} turns the score into a trading signal and a long-short portfolio. Section~\ref{sec:fitmethod} describes what this signal is compared with: combinations whose weights are fitted by a model, and forty alternative designs. Section~\ref{sec:inference} explains how we judge whether a result is reliable, including the correction for the number of designs tried. Section~\ref{sec:laddermethod} describes the separate study that trades minutes after the press release.
+
 \subsection{Clocks and return pieces}\label{sec:clocks}
 
 For announcement $i$ let $t^{\mathrm{rel}}_i$ be the release minute, $t^{S}_i$ the call start, and
