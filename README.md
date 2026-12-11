@@ -32,19 +32,19 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| 4.1 main result and entry clocks, appendix | `portfolio` | none |
-| 4.2 when information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
-| 4.3.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 4.3.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 4.3.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 4.3.4 |
-| 4.3.4 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 4.3.5 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
-| 5.1 to 5.5, 5.7 analysis | `explain` | none |
-| 5.6 strong news, weak reaction | `underreaction` | none |
+| 4 return from trading on the change in call tone (specifications, entry clock, years, costs), appendix | `portfolio` | none |
+| 5 when information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
+| 6.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 6.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
+| 6.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.4 |
+| 6.4 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 6.5 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 7.1 to 7.5, 7.7 decomposition of the return | `explain` | none |
+| 7.6 strong news, weak reaction | `underreaction` | none |
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 4.3.3 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 6.3 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 

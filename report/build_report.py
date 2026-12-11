@@ -287,43 +287,29 @@ def portfolio(df: pd.DataFrame) -> dict:
         )
     NUM["prelim_share"] = float((df["first_prelim_utc"] <= df["ts_A"])[df["r_A"].notna()].mean())
     NUM["steps"] = res
+    # bold: the best value per column among the rows that enter only once a transcript exists
+    spec = [*steps, ("5", "Entry once a first transcript exists", pr, "r_P", False)]
+    key = lambda k: "P" if k == "5" else k  # noqa: E731
+    cols = [
+        ("val", "gross"),
+        ("test", "gross"),
+        ("all", "gross"),
+        ("all", "sr10"),
+        ("all", "dsr10"),
+        ("all", "breakeven"),
+    ]
+    digits = [0, 0, 0, 2, 2, 0]  # ties at the printed precision are all bold
+    val = lambda k, j: round(res[key(k)][cols[j][0]][cols[j][1]], digits[j])  # noqa: E731
+    best = [max(val(k, j) for k in ("3", "4", "5")) for j in range(len(cols))]
+    fmt = [lambda r: bt(r["val"]), lambda r: bt(r["test"]), lambda r: bt(r["all"]), lambda r: f"{r['all']['sr10']:.2f}",
+           lambda r: f"{r['all']['dsr10']:.2f}", lambda r: f"{r['all']['breakeven']:.0f}"]  # fmt: skip
+    rows = []
+    for k, lab, *_ in spec:
+        cells = [f(res[key(k)]) for f in fmt]
+        cells = [f"\\textbf{{{c}}}" if k in ("3", "4", "5") and val(k, j) == best[j] else c for j, c in enumerate(cells)]  # fmt: skip
+        rows += (["mid"] if k == "5" else []) + [[k, lab, *cells]]
     table("audit", ["", "Specification", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
-          [[k, lab, bt(res[k]["val"]), bt(res[k]["test"]), bt(res[k]["all"]), f"{res[k]['all']['sr10']:.2f}",
-            f"{res[k]['all']['dsr10']:.2f}", f"{res[k]['all']['breakeven']:.0f}"] for k, lab, *_ in steps]
-          + ["mid", ["5", "Entry once a first transcript exists", bt(res["P"]["val"]), bt(res["P"]["test"]), bt(res["P"]["all"]),
-                     f"{res['P']['all']['sr10']:.2f}", f"{res['P']['all']['dsr10']:.2f}", f"{res['P']['all']['breakeven']:.0f}"]], "clrrrrrr")  # fmt: skip
-
-    # figure: the six specifications, validation next to test
-    fig, ax = plt.subplots(figsize=(6.3, 2.5))
-    keys = [k for k, *_ in steps] + ["P"]
-    x = np.arange(len(keys))
-    for off, p, col, lab in [
-        (-0.19, "val", GREY, "2020-01 to 2024-03"),
-        (0.19, "test", BLUE, "2024-04 to 2026-11"),
-    ]:
-        v = [res[k][p]["gross"] for k in keys]
-        ax.bar(x + off, v, 0.34, color=col, label=lab)
-        for xi, vi in zip(x + off, v, strict=True):
-            ax.text(xi, vi + 2, f"{vi:.0f}", ha="center", va="bottom", fontsize=7.5, color=INK)
-    ax.set_xticks(
-        x,
-        [
-            tr(v)
-            for v in (
-                "0  as first\nreported",
-                "1  raw\nreturns",
-                "2  trailing\nscaling",
-                "3  strict\nclock",
-                "4  legs matched\non timing",
-                "5  first\ntranscript",
-            )
-        ],
-    )
-    ax.set_ylabel("long-short return, bps per day")
-    ax.set_ylim(0, 122)
-    ax.grid(axis="x", visible=False)
-    ax.legend(loc="upper right", ncols=2, fontsize=7.5)
-    save(fig, "audit_steps")
+          rows, "clrrrrrr")  # fmt: skip
 
     # cumulative long-short return, three clocks
     fig, ax = plt.subplots(figsize=(6.3, 2.8))
