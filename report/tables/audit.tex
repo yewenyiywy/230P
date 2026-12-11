@@ -1,13 +1,14 @@
+\rowcolors{2}{band}{white}
 \begin{tabular}{clrrrrrr}
-\toprule
- & Specification & 2020-01 to 2024-03 & 2024-04 to 2026-11 & All & SR$_{10}$ & DSR$_{10}$ & Break-even \\
-\midrule
+% toprule
+\rowcolor{navy}  & \hd{Specification} & \hd{2020-01 to 2024-03} & \hd{2024-04 to 2026-11} & \hd{All} & \hd{SR$_{10}$} & \hd{DSR$_{10}$} & \hd{Break-even} \\
+% midrule
 0 & As first reported & 46 (2.8) & 92 (4.7) & 63 (5.0) & 1.30 & 0.90 & 32 \\
 1 & Raw returns (P\&L not winsorised) & 51 (2.9) & 93 (4.4) & 66 (4.8) & 1.29 & 0.91 & 33 \\
 2 & Signal scaled on the trailing 90 days & 55 (3.0) & 84 (3.6) & 66 (4.6) & 1.23 & 0.87 & 33 \\
 3 & Entry only once the scored transcript exists & 35 (2.2) & 36 (1.9) & 35 (2.9) & 0.49 & 0.21 & 18 \\
 4 & Legs matched on call timing & \textbf{47 (2.6)} & 41 (2.0) & 45 (3.3) & 0.70 & 0.41 & 23 \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 5 & Entry once a first transcript exists & \textbf{47 (2.8)} & \textbf{72 (3.3)} & \textbf{56 (4.2)} & \textbf{1.04} & \textbf{0.74} & \textbf{28} \\
-\bottomrule
+% bottomrule
 \end{tabular}

@@ -1,9 +1,10 @@
+\rowcolors{2}{band}{white}
 \begin{tabular}{lrrr}
-\toprule
-设计（每行相对报告中的设计只改一处） & 验证期，10 bp & 测试期，10 bp & 测试期，5 bp \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{设计（每行相对报告中的设计只改一处）} & \hd{验证期，10 bp} & \hd{测试期，10 bp} & \hd{测试期，5 bp} \\
+% midrule
 报告中的设计 & 0.50 & 1.47 & 1.75 \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 去掉盘中电话会 & 0.78 &  &  \\
 按波动率倒数加权 & 0.69 &  &  \\
 多持有五天 & 0.42 &  &  \\
@@ -11,7 +12,7 @@
 按过去的秩相关给发言者组加权 & 0.30 &  &  \\
 三位读者加不确定性词汇，减去反应 & 0.14 &  &  \\
 FinBERT 加电话会减新闻稿语气 & 0.25 &  &  \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 验证期 40 种里最好的 & 0.80 & 1.03 & 1.25 \\
-\bottomrule
+% bottomrule
 \end{tabular}

@@ -14,6 +14,8 @@
 \usepackage{graphicx,booktabs,array,tabularx}
 \usepackage{flafter,placeins}
 \usepackage[table]{xcolor}
+\usepackage{titlesec,fancyhdr,etoolbox}
+\usepackage[most]{tcolorbox}
 \usepackage[font=small,labelfont=bf,labelsep=quad,justification=raggedright,singlelinecheck=false,skip=6pt]{caption}
 \usepackage{algorithm,algpseudocode}
 \usepackage{float,needspace}
@@ -23,17 +25,42 @@
 \usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 
-\definecolor{accent}{HTML}{1B64BE}
-\definecolor{soft}{HTML}{666666}
-\definecolor{band}{HTML}{F5F5F7}
-\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent}
+% Look: navy text, teal accents, pale band; the same palette as the HTML version and the figures.
+\definecolor{navy}{HTML}{172949}
+\definecolor{teal}{HTML}{066E71}
+\definecolor{accent}{HTML}{066E71}
+\definecolor{soft}{HTML}{52627B}
+\definecolor{band}{HTML}{EEF5F5}
+\definecolor{rule}{HTML}{CBD8DF}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\AtBeginDocument{\color{navy}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{14pt}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+\patchcmd{\headrule}{\hrule}{\color{rule}\hrule}{}{}
+\patchcmd{\footrule}{\hrule}{\color{rule}\hrule}{}{}
+\fancyhead[L]{\scriptsize\bfseries\color{teal}MFE 230P\ \ /\ \ 课程项目}
+\fancyfoot[L]{\scriptsize\color{soft}财报语言何时被定价？}
+\fancyfoot[R]{\scriptsize\color{soft}\thepage}
+% Tables: header row on navy with white text, body rows banded.
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\newcommand{\hd}[1]{\textcolor{white}{\bfseries #1}}
+% The conclusion of a section, set apart in a shaded box with a teal bar.
+\newtcolorbox{callout}{enhanced,colback=band,colframe=band,boxrule=0pt,frame hidden,sharp corners,borderline west={2.5pt}{0pt}{teal},left=10pt,right=9pt,top=7pt,bottom=7pt,before skip=10pt,after skip=10pt}
 \graphicspath{{figures_zh/}}
 \setlength{\parskip}{0.5em}
 \setlength{\parindent}{0pt}
 \linespread{1.18}
 \setlist{itemsep=0.15em,topsep=0.2em,leftmargin=1.6em}
 \setlist[itemize]{label={\small$\bullet$}}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.28}
 \setlength{\tabcolsep}{4.5pt}
 \renewcommand{\abstractname}{摘要}
 \renewcommand{\figurename}{图}
@@ -44,13 +71,22 @@
 \algrenewcommand\algorithmicensure{\textbf{输出：}}
 \newcommand{\bp}{\,bp}
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\finding}[1]{\par\smallskip\noindent\colorbox{band}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{结论。} #1}}\par\smallskip}
+\newcommand{\finding}[1]{\begin{callout}#1\end{callout}}
 
 \title{\vspace{-8mm}\textbf{财报语言何时被定价？}\\[2pt]
 \large 新闻稿、电话会，以及决定还剩多少可以交易的那只时钟}
 \author{Lex Qiu \qquad Wenyi Ye \qquad Sanket Pandhare\\[3pt]
 {\small 加州大学伯克利分校金融工程硕士项目 \quad\textbullet\quad MFE 230P 课程项目}}
-\date{\small 2026 年 12 月 8 日草稿，尚未经全体作者审阅。中文版译自英文版 report.tex。}
+\date{\small 2026 年 12 月 11 日草稿，尚未经全体作者审阅。中文版译自英文版 report.tex。}
+
+\newcommand{\ptitle}{财报语言何时被定价？}
+\newcommand{\psubtitle}{新闻稿、电话会，以及决定还剩多少可以交易的那只时钟}
+\newcommand{\pbyline}{MFE 230P 课程项目\ \ \textperiodcentered\ \ Lex Qiu、Wenyi Ye、Sanket Pandhare\ \ \textperiodcentered\ \ 2026 年 12 月 11 日草稿，尚未经全体作者审阅。中文版译自英文版 report.tex}
+\renewcommand{\maketitle}{\thispagestyle{fancy}\begingroup\raggedright
+{\fontsize{24}{28}\selectfont\bfseries\color{navy}\ptitle\par}\vspace{7pt}
+{\normalsize\bfseries\psubtitle\par}\vspace{6pt}
+{\small\color{soft}\pbyline\par}\endgroup\vspace{4pt}}
+\renewenvironment{abstract}{\section*{摘要}}{\par}
 
 \begin{document}
 \maketitle
@@ -100,10 +136,11 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 \caption{数据。电话会面板中的 IBES 盈利意外止于 2025 年 12 月，所以凡是用到它的电话会模型都到此为止；语气变化信号只需要%
 电话会本身，一直算到 2026 年 11 月。}\label{tab:data}
 \small
+\rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
-\toprule
-输入 & 来源与覆盖范围 & 用于 \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{输入} & \hd{来源与覆盖范围} & \hd{用于} \\
+% midrule
 财报事件、发布时刻（分钟）、盈利意外 & IBES、CRSP、Compustat；8-K 受理时间取自 SEC EDGAR；2018 年起 & 全文 \\
 发布前后的报价与成交 & TAQ（每分钟末的 NBBO，含盘前盘后） & 第~\ref{sec:release} 节 \\
 新闻稿 & EDGAR 上 8-K 的附件 99.1；14{,}418 份，2018 年至 2026 年 8 月 & 第~\ref{sec:release}、\ref{sec:readers} 节 \\
@@ -111,7 +148,7 @@ S\&P~500 公司。我们给每次公告的四个时刻（新闻稿发布、电�
 文字稿发布时间 & Capital IQ 版本历史（第一份初稿和第一份终稿） & 第~\ref{sec:clock} 节 \\
 每场电话会前后的分钟成交 K 线 & Databento（Nasdaq 行情），2018 年 5 月起；16{,}737 场 & 第~\ref{sec:results}--\ref{sec:explain} 节 \\
 日收益、SPY & CRSP 至 2025 年，2026 年用 Compustat & 漂移窗口 \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 
@@ -244,18 +281,19 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 \begin{table}[!htb]
 \caption{审计的六种设定（结果见表~\ref{tab:audit}）。每一行只改变上一行的一个要素；最后一列说明这一步去掉的捷径。}\label{tab:specs}
 \footnotesize\centering
+\rowcolors{2}{band}{white}
 \begin{tabular}{@{}cllcll@{}}
-\toprule
-行 & 标准化 & 分界点 & 收益 & 汇总 & 去掉的捷径 \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{行} & \hd{标准化} & \hd{分界点} & \hd{收益} & \hd{汇总} & \hd{去掉的捷径} \\
+% midrule
 0 & 季度内，式 \eqref{eq:insample} & 上一季度 & $\omega(r^{A})$ & 合并 & ---（第一轮分析原样） \\
 1 & 季度内 & 上一季度 & $r^{A}$ & 合并 & 截断后的盈亏 \\
 2 & 滚动，式 \eqref{eq:signal} & 此前 90 天 & $r^{A}$ & 合并 & 信号中含入场之后的信息 \\
 3 & 滚动 & 此前 90 天 & $r^{A_f}$ & 合并 & 在打分所用文字稿出现之前入场 \\
 4 & 滚动 & 此前 90 天 & $r^{A_f}$ & 配对，式 \eqref{eq:matched} & 多空两边持有窗口不同 \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 5 & 滚动 & 此前 90 天 & $r^{P}$，式 \eqref{eq:rp} & 合并 & （第一份文字稿出现后入场） \\
-\bottomrule
+% bottomrule
 \end{tabular}
 \end{table}
 
@@ -411,6 +449,8 @@ $\mathrm{DSR}\ge0.95$ 才算经受住了这番搜索。
 
 夏普比率降为零的成本，宽松时钟下为每仓位 33\bp，第一份文字稿时钟下为 28\bp，严格时钟下为 18\bp。成本为 10\bp{} 时三者的夏普比率为 1.23、1.04 和 0.49，5\bp{} 时为 1.50、1.32 和 0.80。因此，只有当每仓位的真实成本低于 28\bp{} 时，本文报告的结果才成立。
 
+\finding{\textbf{第~\ref{sec:clock} 节的结论。} 按电话会语气变化构建的多空组合，在第一份文字稿出现后入场，每个有持仓的交易日赚 56\bp{}（$t=4.2$），扣除 10\bp{} 成本后测试期夏普比率为 1.47。等终稿出现后入场，剩 35\bp{}（$t=2.9$）。每场电话会都在会后 15 分钟入场所得到的 66\bp{} 不可实现，因为当时四分之三的电话会还没有终稿。收益在七年中有六年为正，在每仓位成本达到 28\bp{} 时消失。没有任何设定的折减夏普比率达到 0.95。}
+
 % ============================================================================================
 \FloatBarrier
 \section{信息在何时被定价}\label{sec:assoc}
@@ -443,6 +483,8 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 新闻稿语气单独显著，电话会语气进入后不再显著。管理层陈述语气的变化在加入全部控制变量后斜率为 $+0.12$（$t=3.1$），严格时钟下为 $+0.09$（$t=2.9$）（附录表~\ref{tab:robust}）。这些结果表明信息按到达顺序被定价。数字和新闻稿先到，在电话会前已反映在价格里。语气的水平值与这些已公开信息重叠，加入控制变量后失去预测力。语气的变化衡量的是相对公司自身上一次表述的偏离，与已公开信息重叠较少，因此保留预测力。
 
+\finding{\textbf{第~\ref{sec:assoc} 节的结论。} 盈利意外和大部分语言信息在电话会开始前已进入价格。只有管理层语气相对上一场电话会的变化在会后仍能预测收益（加入全部控制变量后斜率为 $+0.12$，$t=3.1$），其效应止于下一个收盘。}
+
 % ============================================================================================
 \FloatBarrier
 \section{与基准的比较}\label{sec:models}
@@ -453,29 +495,24 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 \caption{与基准比较的汇总。前四栏中，收益为多空组合在每个有持仓交易日的收益（bp，括号内为 $t$ 值），斜率为分数每变动一个标准差对应的收益（百分点）；最后一列在同样的电话会和交易日上把各基准与报告中的信号比较。最后一栏是另一项实验，收益按每笔交易计，其大小不能与上面各行直接比较。细节见表~\ref{tab:callreaders}、表~\ref{tab:ml}、表~\ref{tab:search} 和表~\ref{tab:release}。}\label{tab:models}
 \scriptsize\centering\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlll@{}}
-\toprule
-基准 & 样本与时钟 & 结果 & 与报告中的信号相比 \\
-\midrule
-\multicolumn{4}{l}{\emph{报告中的信号}}\\
+% toprule
+\rowcolor{navy} \hd{基准} & \hd{样本与时钟} & \hd{结果} & \hd{与报告中的信号相比} \\
+% midrule
+\rowcolor{band}\multicolumn{4}{l}{\emph{报告中的信号}}\\
 FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.8） & --- \\
-\midrule
-\multicolumn{4}{l}{\emph{1. 不用模型的读者}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{1. 不用模型的读者}}\\
 词典语气变化 & 同上 & 39\bp{}（3.5） & $+10$\bp{}（0.8） \\
-\midrule
-\multicolumn{4}{l}{\emph{2. 更大的模型}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{2. 更大的模型}}\\
 语言模型，净利好概率的变化 & 1{,}145 场测试期电话会，严格时钟 & 斜率 $-0.08$（$-1.0$） & FinBERT：斜率 $+0.22$（2.0） \\
-\midrule
-\multicolumn{4}{l}{\emph{3. 拟合的权重}（报告中的信号在该样本上：70\bp{}（3.2），夏普 1.41）}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{3. 拟合的权重}（报告中的信号在该样本上：70\bp{}（3.2），夏普 1.41）}\\
 岭回归，九个特征 & 5{,}097 场测试期电话会，第一份文字稿时钟 & 94\bp{}（4.3），夏普 2.12 & $+17$\bp{}（1.2） \\
 梯度提升树，九个特征 & 同上 & 68\bp{}（3.5），夏普 1.55 & $0$\bp{}（0.0） \\
 岭回归，FinBERT 句向量 & 同上 & 52\bp{}（2.5），夏普 0.95 & $-21$\bp{}（$-0.8$） \\
-\midrule
-\multicolumn{4}{l}{\emph{4. 其他设计}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{4. 其他设计}}\\
 四十种设计中验证期排名第一的 & 测试期，第一份文字稿时钟 & 夏普 1.03 & 报告中的设计：夏普 1.47 \\
-\midrule
-\multicolumn{4}{l}{\emph{5. 更早的入场时刻}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{5. 更早的入场时刻}}\\
 新闻稿发布后交易（五级模型） & 9{,}612 份新闻稿 & 空头每笔 $+7.4$ 到 $+23.0$\bp & 全部做空：$+15.5$\bp \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 
@@ -544,18 +581,19 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 \caption{新闻稿研究，测试期（2024 年 4 月至 2026 年 8 月），扣除按买卖价成交的成本之后。没有哪一级的折减夏普比率接近 0.95，%
 语言模型那一级也不比它下面的几级好。}\label{tab:release}
 \small\centering
+\rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrr}
-\toprule
- & \multicolumn{2}{c}{预先登记（$\delta=2$ 分钟，只做空）} & \multicolumn{3}{c}{验证期选出} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}
-梯级 & 夏普（$t$） & 每笔净收益（bp） & 验证期夏普 & 测试期夏普（$t$） & DSR \\
-\midrule
+% toprule
+\rowcolor{navy}  & \multicolumn{2}{c}{\hd{预先登记（$\delta=2$ 分钟，只做空）}} & \multicolumn{3}{c}{\hd{验证期选出}} \\
+\arrayrulecolor{white}\cmidrule(lr){2-3}\cmidrule(lr){4-6}\arrayrulecolor{black}
+\rowcolor{navy} \hd{梯级} & \hd{夏普（$t$）} & \hd{每笔净收益（bp）} & \hd{验证期夏普} & \hd{测试期夏普（$t$）} & \hd{DSR} \\
+% midrule
 $\mathcal{B}_{\mathrm{drift}}$：无信息 & 1.24 (1.92) & $+13.1$ & 0.91 & 0.23 (0.35) & 0.01 \\
 $\mathcal{B}_0$：价格 & 0.73 (1.13) & $+25.8$ & 1.69 & 1.32 (2.03) & 0.19 \\
 $\mathcal{B}_1$：+ 盈利意外 & 0.88 (1.35) & $+13.1$ & 1.46 & 1.56 (2.41) & 0.31 \\
 $\mathcal{B}_2$：+ 词典 & 0.36 (0.55) & $-1.2$ & 1.50 & 1.27 (1.96) & 0.17 \\
 $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0.21 \\
-\bottomrule
+% bottomrule
 \end{tabular}
 \end{table}
 
@@ -596,6 +634,8 @@ FinBERT 叙述语气与语言模型净利好概率的秩相关为 0.54，两者�
 \end{table}
 
 对会后收益，语言模型净概率的斜率全样本为 $+0.16$（$t=3.3$），测试期为 $+0.14$（$t=1.3$）。该结果在测试期不显著，而 2024 年 4 月之前模型可能见过结果，因此我们只把它作为线索，不作为结论。
+
+\finding{\textbf{第~\ref{sec:models} 节的结论。} 没有任何基准显著好于三个 FinBERT 语气变化的简单平均。词典能得到同样的效应（39 对 34\bp）。语言模型对电话会的回答几乎不变，不能预测收益。岭回归的测试期夏普比率更高（2.12 对 1.41），但其优势只有 17\bp（$t=1.2$）；梯度提升树、句向量探针和四十种其他设计都没有超过报告中的规则。新闻稿发布后立即交易，只能赚到“每份新闻稿都做空”的那段漂移。}
 
 % ============================================================================================
 \FloatBarrier
@@ -681,6 +721,8 @@ FinBERT 叙述语气与语言模型净利好概率的秩相关为 0.54，两者�
 \input{tables_zh/reasons}
 \end{table}
 
+\finding{\textbf{第~\ref{sec:explain} 节的结论。} 账面利润的 46\% 产生于打分所用文字稿存在之前。剩下的部分来自空头和管理层陈述，随信号近似单调上升，并且不能由盈利意外或已有价格反应解释。}
+
 % ============================================================================================
 \FloatBarrier
 \section{局限与后续研究方向}\label{sec:limits}
@@ -744,10 +786,11 @@ W.Y.：管线架构、时钟与可靠性工具、时钟审计、可解释性分�
 \begin{table}[!htb]
 \caption{符号表。}\label{tab:notation}
 \small
+\rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
-\toprule
-符号 & 含义 \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{符号} & \hd{含义} \\
+% midrule
 $t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & 新闻稿发布的分钟；电话会开始；电话会结束；终稿文字稿第一次出现 \\
 $A$、$A_f$ & 在 $t^{E}+15$ 分钟之后的第一根常规时段 K 线入场；同上，但不早于 $t^{\mathrm{fin}}$ \\
 $d^{LS},d^{SA},w,r^{A_f}$ & 事件收益的各段：对新闻稿的反应、电话会期间、等待文字稿、文本存在之后 \\
@@ -757,7 +800,7 @@ $z_{ig}$、$s_i$ & 用过去 90 天标准化的语气变化；三组的平均 \\
 $R_d$ & 出场日 $d$ 的多头减空头收益，两边内部各自等权 \\
 SR$_\kappa$、DSR$_\kappa$ & 每仓位往返成本为 $\kappa$ 时的年化夏普比率和折减夏普比率 \\
 $\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & 新闻稿研究阶梯的各组特征 \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 

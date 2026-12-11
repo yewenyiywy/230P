@@ -41,12 +41,12 @@ GROUPS = {
 }
 N_TRIALS = 30  # signal x horizon x period combinations tried in the first write-up, see section 3.5
 BLUE, ORANGE, AQUA, INK, GREY, LIGHT = (
-    "#257de0",
-    "#f47230",
-    "#00b894",
-    "#191919",
-    "#666666",
-    "#e5e5ea",
+    "#119da0",  # teal: with ORANGE passes the palette checks (lightness, chroma, colour-blind separation)
+    "#d9742b",
+    "#6a5acd",
+    "#172949",  # navy, the report's text colour
+    "#52627b",
+    "#e3ecee",
 )
 NUM: dict = {}
 LANG = "en"
@@ -113,7 +113,7 @@ def tr(s):
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
-    "axes.edgecolor": "#c7c7cc", "axes.linewidth": 0.6, "xtick.color": GREY, "ytick.color": GREY,
+    "axes.edgecolor": "#cbd8df", "axes.linewidth": 0.6, "xtick.color": GREY, "ytick.color": GREY,
     "xtick.major.width": 0.6, "ytick.major.width": 0.6, "axes.labelcolor": GREY, "text.color": INK,
     "axes.grid": True, "grid.color": LIGHT, "grid.linewidth": 0.6, "axes.axisbelow": True,
     "legend.frameon": False, "pdf.fonttype": 42, "figure.dpi": 150,
@@ -203,20 +203,44 @@ def bt(s: dict) -> str:
     return f"{s['gross']:.0f} ({s['t']:.1f})" if "gross" in s else "--"
 
 
+def head_cell(c: str) -> str:
+    """A header cell in white bold; a \\multicolumn keeps its span."""
+    c = c.strip()
+    if not c:
+        return ""
+    if c.startswith("\\multicolumn"):
+        k = c.index("{", c.index("}{") + 2)  # the brace that opens the third argument
+        return c[: k + 1] + "\\hd{" + c[k + 1 : -1] + "}}"
+    return f"\\hd{{{c}}}"
+
+
 def table(name: str, header: list[str], rows: list[list], align: str, pre: str = "") -> None:
+    """Header rows on navy with white text, body rows banded. The `% toprule` style comments are read by
+    build_html.py, which turns them back into rules for pandoc."""
     for k, v in ZH.items():  # the group header line of a table is free text
         pre = pre.replace(k, v) if LANG == "zh" and len(k) > 12 else pre
     lines = [
+        f"\\rowcolors{{{3 if pre else 2}}}{{band}}{{white}}",
         f"\\begin{{tabular}}{{{align}}}",
-        "\\toprule",
-        *([pre] if pre else []),
-        " & ".join(tr(h) for h in header) + " \\\\",
-        "\\midrule",
+        "% toprule",
+    ]
+    if pre:
+        cells, rules = pre.split("\\\\", 1)
+        lines.append(
+            "\\rowcolor{navy} " + " & ".join(head_cell(c) for c in cells.split("&")) + " \\\\"
+        )
+        lines.append("\\arrayrulecolor{white}" + rules.strip() + "\\arrayrulecolor{black}")
+    lines += [
+        "\\rowcolor{navy} " + " & ".join(head_cell(str(tr(h))) for h in header) + " \\\\",
+        "% midrule",
     ]
     lines += [
-        (" & ".join(str(tr(c)) for c in r) + " \\\\") if r != "mid" else "\\midrule" for r in rows
+        (" & ".join(str(tr(c)) for c in r) + " \\\\")
+        if r != "mid"
+        else "\\arrayrulecolor{rule}\\hline\\arrayrulecolor{black}"
+        for r in rows
     ]
-    lines += ["\\bottomrule", "\\end{tabular}"]
+    lines += ["% bottomrule", "\\end{tabular}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
 
@@ -320,7 +344,7 @@ def portfolio(df: pd.DataFrame) -> dict:
     ax.plot(c.index, c.values, color=ORANGE, lw=1.6)
     ax.plot(b.index, b.values, color=BLUE, lw=1.6)
     ax.text(c.index[-1], c.values[-1], "  entry once a first\n  transcript exists", color=ORANGE, va="top", fontsize=7.5)  # fmt: skip
-    ax.axvline(TEST, color="#c7c7cc", lw=0.8)
+    ax.axvline(TEST, color="#cbd8df", lw=0.8)
     ax.text(TEST, ax.get_ylim()[1] * 0.97, "  test period", fontsize=7.5, color=GREY, va="top")
     ax.text(
         a.index[-1],
@@ -662,7 +686,7 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     im = ax.imshow(
         corr.values,
         cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
-            "b", ["#ffffff", "#cce3fd", "#519ced", "#0e3d7e"]
+            "b", ["#ffffff", "#cfe8e8", "#4fb3b3", "#0b4f52"]
         ),
         vmin=0,
         vmax=1,

@@ -10,6 +10,8 @@
 \usepackage{graphicx,booktabs,array,tabularx}
 \usepackage{flafter,placeins}
 \usepackage[table]{xcolor}
+\usepackage{titlesec,fancyhdr,etoolbox}
+\usepackage[most]{tcolorbox}
 \usepackage[font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=6pt]{caption}
 \usepackage{algorithm,algpseudocode}
 \usepackage{float}
@@ -20,27 +22,61 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 
-\definecolor{accent}{HTML}{1B64BE}
-\definecolor{soft}{HTML}{666666}
-\definecolor{band}{HTML}{F5F5F7}
-\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent}
+% Look: navy text, teal accents, pale band; the same palette as the HTML version and the figures.
+\definecolor{navy}{HTML}{172949}
+\definecolor{teal}{HTML}{066E71}
+\definecolor{accent}{HTML}{066E71}
+\definecolor{soft}{HTML}{52627B}
+\definecolor{band}{HTML}{EEF5F5}
+\definecolor{rule}{HTML}{CBD8DF}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\AtBeginDocument{\color{navy}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{14pt}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+\patchcmd{\headrule}{\hrule}{\color{rule}\hrule}{}{}
+\patchcmd{\footrule}{\hrule}{\color{rule}\hrule}{}{}
+\fancyhead[L]{\scriptsize\bfseries\color{teal}MFE 230P\ \ /\ \ FINAL PROJECT}
+\fancyfoot[L]{\scriptsize\color{soft}WHEN IS EARNINGS LANGUAGE PRICED?}
+\fancyfoot[R]{\scriptsize\color{soft}\thepage}
+% Tables: header row on navy with white text, body rows banded.
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\newcommand{\hd}[1]{\textcolor{white}{\bfseries #1}}
+% The conclusion of a section, set apart in a shaded box with a teal bar.
+\newtcolorbox{callout}{enhanced,colback=band,colframe=band,boxrule=0pt,frame hidden,sharp corners,borderline west={2.5pt}{0pt}{teal},left=10pt,right=9pt,top=7pt,bottom=7pt,before skip=10pt,after skip=10pt}
 \graphicspath{{figures/}}
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
 \setlist{itemsep=0.15em,topsep=0.2em,leftmargin=1.4em}
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.28}
 \setlength{\tabcolsep}{4.5pt}
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \newcommand{\bp}{\,bp}
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\finding}[1]{\par\smallskip\noindent\colorbox{band}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Conclusion.} #1}}\par\smallskip}
+\newcommand{\finding}[1]{\begin{callout}#1\end{callout}}
 
 \title{\vspace{-8mm}\textbf{When Is Earnings Language Priced?}\\[2pt]
 \large Press releases, earnings calls, and the clock that decides what is left to trade}
 \author{Lex Qiu \qquad Wenyi Ye \qquad Sanket Pandhare\\[3pt]
 {\small Master of Financial Engineering, University of California, Berkeley \quad\textbullet\quad MFE 230P project}}
-\date{\small Draft of 8 December 2026. Not yet reviewed by all authors.}
+\date{\small Draft of 11 December 2026. Not yet reviewed by all authors.}
+
+\newcommand{\ptitle}{When Is Earnings Language Priced?}
+\newcommand{\psubtitle}{Press releases, earnings calls, and the clock that decides what is left to trade}
+\newcommand{\pbyline}{MFE 230P project\ \ \textperiodcentered\ \ Lex Qiu, Wenyi Ye, Sanket Pandhare\ \ \textperiodcentered\ \ Draft of 11 December 2026, not yet reviewed by all authors}
+\renewcommand{\maketitle}{\thispagestyle{fancy}\begingroup\raggedright
+{\fontsize{24}{28}\selectfont\bfseries\color{navy}\ptitle\par}\vspace{7pt}
+{\normalsize\bfseries\psubtitle\par}\vspace{6pt}
+{\small\color{soft}\pbyline\par}\endgroup\vspace{4pt}}
+\renewenvironment{abstract}{\section*{Abstract}}{\par}
 
 \begin{document}
 \maketitle
@@ -96,10 +132,11 @@ have all three tone changes.
 \caption{Data. In the call panel the IBES surprise ends in December 2025, so every call model that uses it stops there; the
 tone-change signal needs only the call and runs to November 2026.}\label{tab:data}
 \small
+\rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
-\toprule
-Input & Source and coverage & Used in \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{Input} & \hd{Source and coverage} & \hd{Used in} \\
+% midrule
 Earnings events, release minute, surprise & IBES, CRSP, Compustat; 8-K acceptance times from SEC EDGAR; from 2018 & all \\
 Quotes and trades around the release & TAQ (NBBO at minute ends, regular and extended hours) & Section~\ref{sec:release} \\
 Press releases & 8-K Exhibit 99.1 from EDGAR; 14{,}418 releases, 2018 to Aug.\ 2026 & Sections~\ref{sec:release}, \ref{sec:readers} \\
@@ -107,7 +144,7 @@ Call transcripts (final copies) & Capital IQ; 17{,}472 calls, Jan.\ 2018 to Nov.
 Transcript publication times & Capital IQ version history (first preliminary and first final copy) & Section~\ref{sec:clock} \\
 Minute trade bars around each call & Databento (Nasdaq feed), from May 2018; 16{,}737 calls & Sections~\ref{sec:results}--\ref{sec:explain} \\
 Daily returns, SPY & CRSP to 2025, Compustat for 2026 & drift windows \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 
@@ -251,18 +288,19 @@ Table~\ref{tab:specs} lists the six specifications. Each row changes one element
 \begin{table}[!htb]
 \caption{The six specifications of the audit (results in Table~\ref{tab:audit}). Each row changes one element of the row above; the last column states the shortcut that the change removes.}\label{tab:specs}
 \footnotesize\centering
+\rowcolors{2}{band}{white}
 \begin{tabular}{@{}cllcll@{}}
-\toprule
-Row & Scaling & Breakpoints & Return & Aggregation & Shortcut removed \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{Row} & \hd{Scaling} & \hd{Breakpoints} & \hd{Return} & \hd{Aggregation} & \hd{Shortcut removed} \\
+% midrule
 0 & in-sample, \eqref{eq:insample} & previous quarter & $\omega(r^{A})$ & pooled & --- (as first reported) \\
 1 & in-sample & previous quarter & $r^{A}$ & pooled & clipped profit and loss \\
 2 & trailing, \eqref{eq:signal} & trailing 90 days & $r^{A}$ & pooled & information from after entry in the signal \\
 3 & trailing & trailing 90 days & $r^{A_f}$ & pooled & entry before the scored transcript exists \\
 4 & trailing & trailing 90 days & $r^{A_f}$ & matched, \eqref{eq:matched} & legs held over different windows \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 5 & trailing & trailing 90 days & $r^{P}$, \eqref{eq:rp} & pooled & (entry once a first transcript exists) \\
-\bottomrule
+% bottomrule
 \end{tabular}
 \end{table}
 
@@ -427,6 +465,8 @@ Costs in this study are assumed, not measured (Section~\ref{sec:limits}). This s
 
 The Sharpe ratio falls to zero at a cost of 33\bp{} per position under the loose clock, 28\bp{} under the first-transcript clock and 18\bp{} under the strict clock. At 10\bp{} the three Sharpe ratios are 1.23, 1.04 and 0.49, and at 5\bp{} they are 1.50, 1.32 and 0.80. The reported result therefore holds only if the true cost per position is below 28\bp.
 
+\finding{\textbf{What Section~\ref{sec:clock} shows.} A long-short portfolio on the change in call tone earns 56\bp{} per day with positions ($t=4.2$) when it is entered once a first transcript exists, with a test-period Sharpe ratio of 1.47 after costs of 10\bp. Waiting for the final transcript leaves 35\bp{} ($t=2.9$). The 66\bp{} earned by entering every call 15 minutes after it ends cannot be realised, because three quarters of calls have no final transcript at that time. The return is positive in six of seven years and disappears at a cost of 28\bp{} per position. No specification reaches a deflated Sharpe ratio of 0.95.}
+
 % ============================================================================================
 \FloatBarrier
 \section{When the information is priced}\label{sec:assoc}
@@ -459,6 +499,8 @@ surprise, the reaction so far and firm controls. $R^2$ is within-day.}\label{tab
 
 Press-release tone is significant alone and insignificant once call tone enters. The change in prepared-remarks tone has a slope of $+0.12$ ($t=3.1$) with all controls and $+0.09$ ($t=2.9$) under the strict clock (Appendix Table~\ref{tab:robust}). These results indicate that information is priced in the order in which it arrives. The numbers and the release come first and are in the price before the call. The level of tone overlaps with this public information and loses its predictive power under controls. The change in tone measures the departure from the firm's own previous statement, overlaps less with public information, and therefore keeps its predictive power.
 
+\finding{\textbf{What Section~\ref{sec:assoc} shows.} The earnings surprise and most of the language are in the price before the call starts. Only the change in management's tone from the previous call still predicts the return after the call (slope $+0.12$, $t=3.1$, with all controls), and its effect ends at the next close.}
+
 % ============================================================================================
 \FloatBarrier
 \section{Comparison with baselines}\label{sec:models}
@@ -469,29 +511,24 @@ This section asks whether a different reader, different weights, a different des
 \caption{Summary of the comparisons with baselines. For the first four panels, returns are long-short portfolio returns in basis points per day with positions ($t$-statistic in parentheses) and slopes are percentage points of return per standard deviation of the score; the last column compares each baseline with the reported signal on the same calls and days. The last panel is a different experiment with returns per trade, so its size cannot be compared with the rows above. Details are in Tables~\ref{tab:callreaders}, \ref{tab:ml}, \ref{tab:search} and \ref{tab:release}.}\label{tab:models}
 \scriptsize\centering\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlll@{}}
-\toprule
-Baseline & Sample and clock & Result & Against the reported signal \\
-\midrule
-\multicolumn{4}{l}{\emph{The reported signal}}\\
+% toprule
+\rowcolor{navy} \hd{Baseline} & \hd{Sample and clock} & \hd{Result} & \hd{Against the reported signal} \\
+% midrule
+\rowcolor{band}\multicolumn{4}{l}{\emph{The reported signal}}\\
 FinBERT tone change, plain average & 13{,}151 calls, strict & 34\bp{} (2.8) & --- \\
-\midrule
-\multicolumn{4}{l}{\emph{1. A reader without a model}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{1. A reader without a model}}\\
 Dictionary tone change & same & 39\bp{} (3.5) & $+10$\bp{} (0.8) \\
-\midrule
-\multicolumn{4}{l}{\emph{2. A larger model}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{2. A larger model}}\\
 Language model, change in net P(good) & 1{,}145 test calls, strict & slope $-0.08$ ($-1.0$) & FinBERT: slope $+0.22$ (2.0) \\
-\midrule
-\multicolumn{4}{l}{\emph{3. Fitted weights} (reported signal on this sample: 70\bp{} (3.2), Sharpe 1.41)}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{3. Fitted weights} (reported signal on this sample: 70\bp{} (3.2), Sharpe 1.41)}\\
 Ridge regression, nine features & 5{,}097 test calls, first transcript & 94\bp{} (4.3), Sharpe 2.12 & $+17$\bp{} (1.2) \\
 Gradient-boosted trees, nine features & same & 68\bp{} (3.5), Sharpe 1.55 & $0$\bp{} (0.0) \\
 Ridge regression, FinBERT embeddings & same & 52\bp{} (2.5), Sharpe 0.95 & $-21$\bp{} ($-0.8$) \\
-\midrule
-\multicolumn{4}{l}{\emph{4. Alternative designs}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{4. Alternative designs}}\\
 Best of forty on validation data & test period, first transcript & Sharpe 1.03 & reported: Sharpe 1.47 \\
-\midrule
-\multicolumn{4}{l}{\emph{5. An earlier entry}}\\
+\rowcolor{band}\multicolumn{4}{l}{\emph{5. An earlier entry}}\\
 Trading after the press release (five model rungs) & 9{,}612 releases & shorts: $+7.4$ to $+23.0$\bp{} per trade & all shorted: $+15.5$\bp \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 
@@ -562,18 +599,19 @@ The last baseline changes the moment of entry: it does not wait for the call and
 \caption{Release study, test period (April 2024 to August 2026), after costs at bid and ask. No rung reaches a
 deflated Sharpe ratio near 0.95, and the language-model rung is not better than the rungs below it.}\label{tab:release}
 \small\centering
+\rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrr}
-\toprule
- & \multicolumn{2}{c}{Pre-registered ($\delta=2$ min, short-only)} & \multicolumn{3}{c}{Chosen on validation} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}
-Rung & Sharpe ($t$) & Net bp per trade & Validation Sharpe & Test Sharpe ($t$) & DSR \\
-\midrule
+% toprule
+\rowcolor{navy}  & \multicolumn{2}{c}{\hd{Pre-registered ($\delta=2$ min, short-only)}} & \multicolumn{3}{c}{\hd{Chosen on validation}} \\
+\arrayrulecolor{white}\cmidrule(lr){2-3}\cmidrule(lr){4-6}\arrayrulecolor{black}
+\rowcolor{navy} \hd{Rung} & \hd{Sharpe ($t$)} & \hd{Net bp per trade} & \hd{Validation Sharpe} & \hd{Test Sharpe ($t$)} & \hd{DSR} \\
+% midrule
 $\mathcal{B}_{\mathrm{drift}}$: no information & 1.24 (1.92) & $+13.1$ & 0.91 & 0.23 (0.35) & 0.01 \\
 $\mathcal{B}_0$: prices & 0.73 (1.13) & $+25.8$ & 1.69 & 1.32 (2.03) & 0.19 \\
 $\mathcal{B}_1$: + surprise & 0.88 (1.35) & $+13.1$ & 1.46 & 1.56 (2.41) & 0.31 \\
 $\mathcal{B}_2$: + dictionary & 0.36 (0.55) & $-1.2$ & 1.50 & 1.27 (1.96) & 0.17 \\
 $\mathcal{B}_3$: + language model & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0.21 \\
-\bottomrule
+% bottomrule
 \end{tabular}
 \end{table}
 
@@ -617,6 +655,8 @@ effects. The language model cannot have seen the test period.}\label{tab:readers
 \end{table}
 
 For the post-call return, the language model's net probability has a slope of $+0.16$ ($t=3.3$) over the full sample and $+0.14$ ($t=1.3$) in the test period. The result is not significant in the test period, and before April 2024 the model may have seen the outcomes; we therefore treat it as a lead and not as a finding.
+
+\finding{\textbf{What Section~\ref{sec:models} shows.} No baseline does significantly better than the plain average of three FinBERT tone changes. A dictionary reproduces the effect (39 against 34\bp). The language model's answers on calls barely vary and do not predict the return. Ridge regression has a higher test-period Sharpe ratio (2.12 against 1.41), but its advantage is 17\bp{} with $t=1.2$; gradient-boosted trees, an embedding probe and forty alternative designs do not improve on the reported rule. Trading directly after the press release earns only the drift that shorting every release earns.}
 
 % ============================================================================================
 \FloatBarrier
@@ -706,6 +746,8 @@ each speaker group; $s$: their average.}\label{tab:reasons}
 \input{tables/reasons}
 \end{table}
 
+\finding{\textbf{What Section~\ref{sec:explain} shows.} Of the return on paper, 46\% accrues before the scored transcript exists. What remains comes from the short leg and from prepared remarks, rises approximately monotonically with the signal, and is not explained by the earnings surprise or by the price reaction so far.}
+
 % ============================================================================================
 \FloatBarrier
 \section{Limitations and future work}\label{sec:limits}
@@ -774,10 +816,11 @@ assistant (Claude) was used for code, checking and drafting; all numbers are com
 \begin{table}[!htb]
 \caption{Notation.}\label{tab:notation}
 \small
+\rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
-\toprule
-Symbol & Meaning \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{Symbol} & \hd{Meaning} \\
+% midrule
 $t^{\mathrm{rel}},t^{S},t^{E},t^{\mathrm{fin}}$ & release minute; call start; call end; first appearance of the final transcript \\
 $A$, $A_f$ & entry at the first regular-session bar after $t^{E}+15$ min; the same, but not before $t^{\mathrm{fin}}$ \\
 $d^{LS},d^{SA},w,r^{A_f}$ & pieces of the event return: release reaction, during the call, waiting for the transcript, after the text exists \\
@@ -787,7 +830,7 @@ $z_{ig}$, $s_i$ & tone change standardised on the trailing 90 days; average over
 $R_d$ & long-minus-short return on exit day $d$, equal-weighted within each leg \\
 SR$_\kappa$, DSR$_\kappa$ & annualised and deflated Sharpe ratio at a round-trip cost of $\kappa$ per position \\
 $\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & feature blocks of the release-study ladder \\
-\bottomrule
+% bottomrule
 \end{tabularx}
 \end{table}
 

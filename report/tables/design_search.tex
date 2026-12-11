@@ -1,9 +1,10 @@
+\rowcolors{2}{band}{white}
 \begin{tabular}{lrrr}
-\toprule
-Design (one change from the reported design per row) & Validation, 10 bp & Test, 10 bp & Test, 5 bp \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{Design (one change from the reported design per row)} & \hd{Validation, 10 bp} & \hd{Test, 10 bp} & \hd{Test, 5 bp} \\
+% midrule
 The reported design & 0.50 & 1.47 & 1.75 \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 Drop calls held during the session & 0.78 &  &  \\
 Weight positions by inverse volatility & 0.69 &  &  \\
 Hold five more days & 0.42 &  &  \\
@@ -11,7 +12,7 @@ Three readers, minus the reaction so far & 0.54 &  &  \\
 Speaker groups weighted by past rank correlation & 0.30 &  &  \\
 Three readers and hedging words, minus the reaction & 0.14 &  &  \\
 FinBERT and call-minus-press-release tone & 0.25 &  &  \\
-\midrule
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
 Best of the 40 on validation & 0.80 & 1.03 & 1.25 \\
-\bottomrule
+% bottomrule
 \end{tabular}

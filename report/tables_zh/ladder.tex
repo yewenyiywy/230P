@@ -1,10 +1,11 @@
+\rowcolors{2}{band}{white}
 \begin{tabular}{lrrrrrrr}
-\toprule
-模型 & $R^2$ (\%) & 新闻稿叙述 & 新闻稿引语 & 陈述语气 & $\Delta$ 陈述 & $\Delta$ 回答 & $\Delta$ 提问 \\
-\midrule
+% toprule
+\rowcolor{navy} \hd{模型} & \hd{$R^2$ (\%)} & \hd{新闻稿叙述} & \hd{新闻稿引语} & \hd{陈述语气} & \hd{$\Delta$ 陈述} & \hd{$\Delta$ 回答} & \hd{$\Delta$ 提问} \\
+% midrule
 M1：数字、已有反应、控制变量 & 0.25 &  &  &  &  &  &  \\
 M2：+ 新闻稿语气 & 0.41 & +0.09 (2.5) & +0.08 (2.1) &  &  &  &  \\
 M3：+ 电话会语气 & 0.59 & +0.04 (1.2) & +0.05 (1.2) & +0.11 (2.5) &  &  &  \\
 M4：+ 电话会语气变化 & 0.90 & +0.06 (1.6) & +0.05 (1.2) & +0.08 (1.6) & +0.12 (3.1) & +0.06 (1.7) & +0.10 (2.2) \\
-\bottomrule
+% bottomrule
 \end{tabular}
