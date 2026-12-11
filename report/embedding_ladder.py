@@ -1,4 +1,4 @@
-"""Robustness check for the embedding probe of Section 4.7: the same ridge regression with k principal
+"""Robustness check for the embedding probe of Section 5.3.4: the same ridge regression with k principal
 components per block (embedding level, embedding change), k on a ladder. Not used for any number in the
 report; prints one row per k for the period before the test period and for the test period.
 

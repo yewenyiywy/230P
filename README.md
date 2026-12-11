@@ -32,20 +32,20 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| 4.1 release study, 5.8 | `release_study` | the run folder under `results/runs/` (written by `newsalpha ablate`) |
-| 4.2 where information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
-| 4.3 portfolio and entry clocks, appendix | `portfolio` | none |
-| 4.4 readers of the press release | `readers` | `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
-| 4.5 dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 4.5 language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 4.6 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 4.7 ridge, gradient-boosted trees, embedding probe | `ml_models` | same as 4.6 |
-| 5.1 to 5.5, 5.7 explainability | `explain` | none |
-| 5.6 strong news, weak reaction | `underreaction` | none |
+| 5.1 main result and entry clocks, appendix | `portfolio` | none |
+| 5.2 when information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
+| 5.3.1 dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 5.3.2 language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
+| 5.3.3 readers of the press release | `readers` | `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 5.3.4 ridge, gradient-boosted trees, embedding probe | `ml_models` | same as 5.4 |
+| 5.4 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 5.5 release study, 6.8 | `release_study` | the run folder under `results/runs/` (written by `newsalpha ablate`) |
+| 6.1 to 6.5, 6.7 analysis | `explain` | none |
+| 6.6 strong news, weak reaction | `underreaction` | none |
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 4.7 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 5.3.4 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 
