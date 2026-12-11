@@ -157,7 +157,7 @@ questions start.
 \FloatBarrier
 \section{Method}\label{sec:method}
 
-The method has six parts. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return around an announcement. Section~\ref{sec:scores} defines the text score behind the reported signal: the tone that FinBERT assigns to each part of a call, and its change from the firm's previous call. Section~\ref{sec:assocmethod} describes the regressions that relate a score to a piece of the return. Section~\ref{sec:portfolio} turns the score into a trading signal and a long-short portfolio. Section~\ref{sec:fitmethod} defines the baselines that this signal is compared with: other readers of the text, fitted weights, alternative designs, and trading directly after the press release. Section~\ref{sec:inference} explains how we judge whether a result is reliable, including the correction for the number of designs tried. Table~\ref{tab:notation} lists the notation.
+The method has six parts. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return around an announcement. Section~\ref{sec:scores} defines the text scores: how each of three readers (FinBERT, a dictionary and a language model) turns a text into a number, and why we use the change in that number from the firm's previous call. Section~\ref{sec:assocmethod} describes the regressions that relate a score to a piece of the return. Section~\ref{sec:portfolio} turns the score into a trading signal and a long-short portfolio. Section~\ref{sec:fitmethod} defines the baselines that this signal is compared with: the two other readers, fitted weights, alternative designs, and trading directly after the press release. Each procedure is stated as an algorithm and then described. Section~\ref{sec:inference} explains how we judge whether a result is reliable, including the correction for the number of designs tried. Table~\ref{tab:notation} lists the notation.
 
 \begin{table}[H]
 \caption{Notation used throughout the report.}\label{tab:notation}
@@ -230,16 +230,56 @@ deviations show where the price moves: the release reaction is three times the s
 
 \subsection{Text scores}\label{sec:scores}
 
-\textbf{Sentence tone.} Each sentence of at least four words is classified as positive, neutral or negative by
-\texttt{finbert-tone} \citep{huang2023finbert}. FinBERT has the BERT architecture \citep{devlin2019bert}: a transformer encoder \citep{vaswani2017attention} in which self-attention makes the representation of each word depend on every other word in the sentence. Unlike a word count, it therefore takes negation and context into account. The model is pre-trained on corporate filings, earnings-call transcripts and analyst reports, and fine-tuned on sentences labelled by hand; its pretraining text ends around 2019. Calls are split into
-three speaker groups $g$: prepared remarks, management answers and analyst questions. Press releases are split into
-narrative and management quotes. Boilerplate, disclaimers and number tables are removed first. For
-document $i$ and group $g$ with $n_{ig}$ sentences,
+A text score is produced by a \emph{reader}: a procedure that turns a text into a number. We apply three readers to the same cleaned text. FinBERT is the reader behind the reported signal; the dictionary and the language model serve as baselines (Section~\ref{sec:fitmethod}). Before any reader is applied, boilerplate, disclaimers and number tables are removed. Calls are split into three speaker groups $g$: prepared remarks, management answers and analyst questions. Press releases are split into narrative and management quotes.
+
+\textbf{Reader 1: FinBERT sentence tone.} Algorithm~\ref{alg:finbert} gives the procedure. The classifier is \texttt{finbert-tone} \citep{huang2023finbert}. FinBERT has the BERT architecture \citep{devlin2019bert}: a transformer encoder \citep{vaswani2017attention} in which self-attention makes the representation of each word depend on every other word in the sentence. Unlike a word count, it therefore takes negation and context into account. The model is pre-trained on corporate filings, earnings-call transcripts and analyst reports, and fine-tuned on sentences labelled by hand; its pretraining text ends around 2019. For document $i$ and group $g$ with $n_{ig}$ sentences, the score is
 \begin{equation}
 T_{ig} \;=\; \frac{\#\{\text{positive}\} - \#\{\text{negative}\}}{n_{ig}} \in [-1,1].
 \end{equation}
 
-\textbf{Tone change.} A positive tone is not news in itself: some managers always sound positive, and the market knows it. What moves the price is tone that differs from what was expected. For earnings, the expectation is the analysts' forecast. For tone there is no such forecast, so we take the firm's own previous call as the benchmark. If this call is more positive than the previous one, we count it as good news; if it is less positive, as bad news. The variable, fixed before any result was seen, is therefore the change in tone from the firm's previous call $i^{-}$ (held at most 200 days earlier):
+\begin{algorithm}[!htb]
+\caption{Reader 1: FinBERT sentence tone}\label{alg:finbert}
+\begin{algorithmic}[1]
+\Require cleaned text of document $i$, split into groups $g$; sentence classifier $f$ (\texttt{finbert-tone})
+\For{each group $g$}
+  \State split the text into sentences and keep those of at least four words: $n_{ig}$ sentences
+  \State label each sentence $\ell\gets\arg\max f(\text{sentence})\in\{\text{positive},\text{neutral},\text{negative}\}$
+  \State $T_{ig}\gets(\#\{\ell=\text{positive}\}-\#\{\ell=\text{negative}\})/n_{ig}$
+\EndFor
+\Ensure tone $T_{ig}\in[-1,1]$ for each group
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Reader 2: dictionary.} Algorithm~\ref{alg:dict} counts the positive and negative words of the Loughran--McDonald finance dictionary \citep{loughran2011liability}. It needs no model at all, which makes it the simplest baseline. For press releases the dictionary reading also includes phrase flags for raised, lowered and reaffirmed guidance.
+
+\begin{algorithm}[!htb]
+\caption{Reader 2: dictionary tone}\label{alg:dict}
+\begin{algorithmic}[1]
+\Require the same cleaned text and groups; lists of positive and negative words
+\For{each group $g$}
+  \State $P\gets$ number of words in the positive list;\quad $N\gets$ number of words in the negative list
+  \State $T^{D}_{ig}\gets(P-N)/(P+N)$
+\EndFor
+\Ensure dictionary tone $T^{D}_{ig}\in[-1,1]$ for each group
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Reader 3: language-model probes.} Algorithm~\ref{alg:llm} asks a language model six yes/no questions about the text and records the probability of the answer ``Yes''. The model is \texttt{Qwen1.5-7B-Chat} in 4-bit form, run locally, with weights dated 7 March 2024. The six questions are: good news, results better than expected, guidance raised, guidance lowered, margins up, material negative surprise. We use the probability of ``Yes'' and not a parsed rating, because ratings from a model of this size barely varied. On press releases the model reads the narrative. On calls it reads the prepared remarks of calls from July 2023, with the same questions worded for a call; the variable, fixed before any call was read, is the change in $p_{\text{good}}-p_{\text{negative}}$ from the previous call, evaluated on the test period only.
+
+\begin{algorithm}[!htb]
+\caption{Reader 3: language-model probes}\label{alg:llm}
+\begin{algorithmic}[1]
+\Require the opening of the text (5{,}000 characters of a release, 12{,}000 of a call's prepared remarks); language model $M$; questions $q_1,\ldots,q_6$
+\For{each question $q_k$}
+  \State prompt $M$ with the text, $q_k$ and ``Answer Yes or No.''
+  \State read the probabilities that $M$ assigns to ``Yes'' and ``No'' as its first output token
+  \State $p_k\gets\Pr(\text{Yes})/\big(\Pr(\text{Yes})+\Pr(\text{No})\big)$
+\EndFor
+\Ensure probabilities $p_1,\ldots,p_6$; net score $p_{\text{good}}-p_{\text{negative}}$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Tone change.} The same step is applied to the score of every reader. A positive tone is not news in itself: some managers always sound positive, and the market knows it. What moves the price is tone that differs from what was expected. For earnings, the expectation is the analysts' forecast. For tone there is no such forecast, so we take the firm's own previous call as the benchmark. If this call is more positive than the previous one, we count it as good news; if it is less positive, as bad news. The variable, fixed before any result was seen, is therefore the change in tone from the firm's previous call $i^{-}$ (held at most 200 days earlier):
 \begin{equation}\label{eq:change}
 \Delta T_{ig} \;=\; T_{ig}-T_{i^{-}g}.
 \end{equation}
@@ -260,7 +300,24 @@ where $\alpha_{d(i)}$ is a fixed effect for the day of the end price, which abso
 
 \textbf{(iv) Permutation test.} The score is shuffled among the calls that exit on the same day, 2{,}000 times, and the statistic is recomputed each time. The $p$-value is the share of shuffles with a result at least as large as the actual one. This test makes no assumption about the distribution of returns.
 
-Sections~\ref{sec:pieces} to \ref{sec:robust} use the pooled regression, because they need controls. Section~\ref{sec:othertests} applies all four tests to the trading signal.
+\begin{algorithm}[!htb]
+\caption{Four tests of the relation between a score and a return}\label{alg:tests}
+\begin{algorithmic}[1]
+\Require calls $i$ with score $z_i$, return $y_i$ and exit day $d(i)$; $D$ exit days
+\State \textbf{(i)} estimate \eqref{eq:reg} on all calls; report $\hat\beta$ and its $t$-statistic clustered by firm and day
+\State \textbf{(ii)} for each day $d$ with at least ten calls: $b_d\gets$ slope of $y$ on $z$ among the calls of day $d$
+\State \hspace{1.6em} report $\bar b=\operatorname{mean}_d b_d$ and $t=\bar b\,\sqrt{D}/\operatorname{sd}_d(b_d)$
+\State \textbf{(iii)} for each day $d$: $\rho_d\gets$ rank correlation of $z$ and $y$ among the calls of day $d$; report $\bar\rho$ and its $t$ as in (ii)
+\State \textbf{(iv)} $S\gets$ the statistic on the actual data (the slope, or the long-short return)
+\For{$m=1,\ldots,2000$}
+  \State shuffle $z$ among the calls of each day;\quad $S_m\gets$ the statistic on the shuffled data
+\EndFor
+\State \hspace{1.6em} report $p=\#\{m:S_m\ge S\}/2000$
+\Ensure $\hat\beta$, $\bar b$, $\bar\rho$ with $t$-statistics; permutation $p$-value
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:tests} states the four tests. Sections~\ref{sec:pieces} to \ref{sec:robust} use the pooled regression, because they need controls. Section~\ref{sec:othertests} applies all four tests to the trading signal.
 
 \subsection{The trading signal and the portfolio}\label{sec:portfolio}
 
@@ -333,17 +390,7 @@ Table~\ref{tab:specs} lists the six specifications. Each row changes one element
 
 \subsection{Baselines and comparisons}\label{sec:fitmethod}
 
-The reported signal is compared with five alternatives. Each changes one element of the design: the reader of the text (a dictionary; a language model), the way the three tone changes are combined (fitted weights), the definition of the signal and the trading rule (forty alternative designs), and the moment of entry (trading directly after the press release). All were fixed before any was scored on the test period (April 2024 onwards). Section~\ref{sec:models} reports the results in the same order.
-
-\textbf{A reader without a model: the dictionary.} Loughran--McDonald tone and phrase flags for raised, lowered and reaffirmed guidance. With
-$P$ positive and $N$ negative dictionary words in a text, tone is $(P-N)/(P+N)$. On calls we compute it for the same
-three speaker groups, from the same cleaned text that FinBERT read, and take its change from the previous call as in
-\eqref{eq:change}. This is the baseline reader: it needs no model at all.
-
-\textbf{A larger model: the language model.} A local model, \texttt{Qwen1.5-7B-Chat} in 4-bit form with
-weights dated 7 March 2024, reads the narrative of each release and answers six yes/no questions (good news, beat,
-guidance raised, guidance lowered, margins up, material negative surprise). The score is the probability of
-``Yes'' read from the first output token, not a parsed rating: ratings from a model of this size barely varied. On calls, the same model reads the prepared remarks of calls from July 2023 and answers the same questions worded for a call. The variable, fixed before any call was read, is the change in P(good) minus P(negative) from the previous call, evaluated on the test period only.
+The reported signal is compared with five alternatives. Each changes one element of the design: the reader of the text (the dictionary and the language model of Section~\ref{sec:scores}, in place of FinBERT), the way the three tone changes are combined (fitted weights), the definition of the signal and the trading rule (forty alternative designs), and the moment of entry (trading directly after the press release). All were fixed before any was scored on the test period (April 2024 onwards). Section~\ref{sec:models} reports the results in the same order.
 
 \textbf{Fitted weights.} The signal $s_i$ is a plain average with no fitted parameters. Nine features are available at entry: the three FinBERT tone changes, the three dictionary tone changes, the change in the share of uncertainty words in prepared remarks and in answers, and the price reaction before entry, each scaled on the trailing 90 days. The target is the return under the first-transcript clock minus the day's average. We fit ridge regression, with the penalty chosen by cross-validation inside the training sample, and gradient-boosted trees \citep{ke2017lightgbm} with fixed settings (300 trees, 8 leaves, learning rate 0.03, average of five seeds). A third model is a ridge regression on 80 principal components of the FinBERT sentence embedding of prepared remarks and of its change from the previous call, with the strict return as its target. All models are refitted each quarter on calls that ended at least five days earlier, and each forecast is traded with Algorithm~\ref{alg:signal} in place of $s_i$ (Algorithm~\ref{alg:walk}).
 
@@ -365,7 +412,22 @@ guidance raised, guidance lowered, margins up, material negative surprise). The 
 \end{algorithm}
 
 
-\textbf{Alternative designs.} To check that the reported rule is not a lucky choice among many, we define forty alternatives: five signals combined with eight trading rules. The eight rules are the combinations of three choices: with or without calls during the session, equal or inverse-volatility weights, and holding to the next close or five days longer. The five signals are the reported signal; the average of three readers minus the reaction so far; speaker groups weighted by their past rank correlation with returns \citep{sidhu2026voices}; the reported signal plus the change in uncertainty words \citep{matera2025calls}; and the reported signal plus call tone relative to press-release tone \citep{wu2026novel}. Designs are ranked on validation data (January 2021 to March 2024), and only the reported design and the top-ranked design are scored on the test period.
+\textbf{Alternative designs.} To check that the reported rule is not a lucky choice among many, we define forty alternatives: five signals combined with eight trading rules. The eight rules are the combinations of three choices: with or without calls during the session, equal or inverse-volatility weights, and holding to the next close or five days longer. The five signals are the reported signal; the average of three readers minus the reaction so far; speaker groups weighted by their past rank correlation with returns \citep{sidhu2026voices}; the reported signal plus the change in uncertainty words \citep{matera2025calls}; and the reported signal plus call tone relative to press-release tone \citep{wu2026novel}. Designs are ranked on validation data (January 2021 to March 2024), and only the reported design and the top-ranked design are scored on the test period (Algorithm~\ref{alg:search}).
+
+\begin{algorithm}[!htb]
+\caption{Search over alternative designs}\label{alg:search}
+\begin{algorithmic}[1]
+\Require five signals and eight trading rules, hence forty designs; validation period (January 2021 to March 2024); test period (April 2024 onwards)
+\For{each design $j=1,\ldots,40$}
+  \State run Algorithm~\ref{alg:signal} with the signal and the trading rule of design $j$, with $c=P$, on the validation period
+  \State $\mathrm{SR}_j\gets$ annualised Sharpe ratio after costs of 10\bp
+\EndFor
+\State $j^{\star}\gets\arg\max_j \mathrm{SR}_j$
+\State score the reported design and design $j^{\star}$ once on the test period
+\Ensure validation ranking of the forty designs; test-period Sharpe ratios of the reported design and of $j^{\star}$
+\end{algorithmic}
+\end{algorithm}
+
 
 \textbf{An earlier entry: trading after the press release.}\label{sec:laddermethod} The release study trades in extended hours, $\delta$ minutes after the release, at the bid or the ask, hedged with
 SPY, and exits at the close of the session the release belongs to. Algorithm~\ref{alg:ladder} gives the procedure.
@@ -587,7 +649,7 @@ Trading after the press release (five model rungs) & 9{,}612 releases & shorts: 
 
 This subsection asks whether the effect depends on the model that reads the calls. A word count that uses no model finds a post-call effect of the same size as FinBERT under the strict clock, 39 against 34\bp. The effect is therefore a property of the calls and not of one classifier. Neither reader reaches a deflated Sharpe ratio of 0.95.
 
-The dictionary reader replaces FinBERT and leaves the rest of the signal unchanged (Section~\ref{sec:fitmethod}). On the 13{,}151 calls with both signals (Table~\ref{tab:callreaders}), the rank correlation of the final signal $s_i$ is 0.57. For the tone level it is 0.67 for prepared remarks, 0.69 for answers and 0.47 for questions, and for the tone change 0.55, 0.51 and 0.39. Alone, the dictionary signal has a slope of $+0.10$ ($t=3.5$) on the strict post-call return, and its portfolio earns 39\bp{} per day ($t=3.5$) against 34\bp{} ($t=2.8$) for FinBERT. The difference is 10\bp{} ($t=0.8$), and the two daily return series have a correlation of 0.52. In a joint regression FinBERT has a slope of $+0.15$ ($t=4.6$) and the dictionary $+0.02$ ($t=0.5$). About half of each reader's positions are also the other's (49\% of longs and 53\% of shorts), and 3\% are on opposite sides.
+The dictionary reader replaces FinBERT and leaves the rest of the signal unchanged (Section~\ref{sec:scores}). On the 13{,}151 calls with both signals (Table~\ref{tab:callreaders}), the rank correlation of the final signal $s_i$ is 0.57. For the tone level it is 0.67 for prepared remarks, 0.69 for answers and 0.47 for questions, and for the tone change 0.55, 0.51 and 0.39. Alone, the dictionary signal has a slope of $+0.10$ ($t=3.5$) on the strict post-call return, and its portfolio earns 39\bp{} per day ($t=3.5$) against 34\bp{} ($t=2.8$) for FinBERT. The difference is 10\bp{} ($t=0.8$), and the two daily return series have a correlation of 0.52. In a joint regression FinBERT has a slope of $+0.15$ ($t=4.6$) and the dictionary $+0.02$ ($t=0.5$). About half of each reader's positions are also the other's (49\% of longs and 53\% of shorts), and 3\% are on opposite sides.
 
 The dictionary is less stable over time. It earns 20\bp{} ($t=1.5$) before April 2024 and 70\bp{} ($t=3.7$) after, whereas FinBERT earns 34 and 35\bp. A second dictionary definition, net words per word spoken, gives 39\bp{} ($t=3.6$) over the full period. Holding only the positions on which both readers agree raises the break-even cost to 28\bp, but the return then comes entirely from the later period (19\bp, $t=0.9$, before; 109\bp, $t=3.4$, after), and the rule was chosen after the fact.
 
