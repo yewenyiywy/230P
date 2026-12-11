@@ -32,16 +32,18 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| 4 return from trading on the change in call tone (specifications, entry clock, years, costs) | `portfolio` | none |
-| 5 when information is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
-| 5.4 the trading signal under the four association tests | `other_tests` | none |
-| 6.1.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 6.1.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 6.2 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.3 |
-| 6.3 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 6.4 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
-| 4.2 (exact split of the return) and 7.1 to 7.4, 7.6 decomposition of the return | `explain` | none |
-| 7.5 strong news, weak reaction | `underreaction` | none |
+| Part I, 4 when the call is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
+| 4.4 the trading signal under the four association tests | `other_tests` | none |
+| 5 return from trading on the change in call tone (entry clocks, years, costs) | `portfolio` | none |
+| 5.2 exact split of the return; 7 where the return comes from | `explain` | none |
+| 6.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 6.2 fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.3 |
+| 6.3 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| Part II, 8 trading minutes after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+
+`qwen_calls` (the language model on the calls, `notebooks/qwen_calls_colab.ipynb`) and `underreaction` (strong news,
+weak reaction) still run and write to `numbers.json`, but are no longer in the report: the first covers 121 firms
+only, and the second found no support for its hypothesis.
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness

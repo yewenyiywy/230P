@@ -189,7 +189,7 @@ def main() -> None:
     # the timeline: compile the TikZ picture on its own, then SVG
     tikz = re.search(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", body, re.S).group(0)
     keep = "\n".join(ln for ln in pre.splitlines() if re.match(r"\\(usepackage|usetikzlibrary|definecolor|setmainfont|XeTeX|newcommand)", ln)
-                     and not re.search(r"geometry|caption|hyperref|natbib|algorithm|microtype|enumitem|float\}|titlesec|tcolorbox|ptitle|psubtitle|pbyline|finding", ln))  # fmt: skip
+                     and not re.search(r"geometry|caption|hyperref|natbib|algorithm|microtype|enumitem|float\}|titlesec|tcolorbox|ptitle|psubtitle|pbyline|finding|partheading", ln))  # fmt: skip
     (tmp / "timeline.tex").write_text(
         f"\\documentclass[border=4pt]{{standalone}}\n{keep}\n\\begin{{document}}\n{tikz}\n\\end{{document}}\n"
     )
@@ -245,6 +245,11 @@ def main() -> None:
         "finding",
         lambda a: f"\\begin{{finding}}{a}\\end{{finding}}",
     )
+    body = re.sub(
+        r"\\partheading\{(.*?)\}\{(.*?)\}",
+        lambda m: f"\\section*{{{m.group(1)}{'：' if zh else '. '}{m.group(2)}}}",
+        body,
+    )
     body = plain_table(body)
     body = (
         body.replace("\\maketitle", "")
@@ -269,7 +274,7 @@ def main() -> None:
         ln
         for ln in pre.splitlines()
         if ln.startswith("\\newcommand")
-        and not re.search(r"finding|\\bp|\\hd|\\ptitle|\\psubtitle|\\pbyline", ln)
+        and not re.search(r"finding|partheading|\\bp|\\hd|\\ptitle|\\psubtitle|\\pbyline", ln)
     )
     (tmp / "body.tex").write_text(
         f"\\documentclass{{article}}\n{macros}\n\\begin{{document}}{body}"

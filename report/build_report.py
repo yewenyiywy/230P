@@ -86,6 +86,8 @@ ZH = {
     "5. FinBERT and call $-$ release tone": "5. FinBERT 与电话会 $-$ 新闻稿语气", "Trading rule": "交易规则", "All calls": "全部电话会",
     "Without calls during the session": "去掉盘中电话会", "Equal weights": "等权", "Inverse-volatility weights": "波动率倒数加权",
     "To next close": "到下一收盘", "+5 days": "再持有 5 天",
+    "Once a first transcript exists (reported)": "第一份文字稿出现后（报告的）", "Once the final transcript exists (strict)": "终稿出现后（严格）",
+    "Strict, legs matched on call timing": "严格，多空按电话会时段配对", "15 minutes after the call (upper bound)": "会后 15 分钟，不管有无文字稿（上限）", "Entry": "入场时刻",
     "Hold five more days": "多持有五天", "FinBERT tone change (the reported design)": "FinBERT 语气变化（报告中的设计）", "Three readers, minus the reaction so far": "三位读者，减去已有的价格反应",
     "Speaker groups weighted by past rank correlation": "按过去的秩相关给发言者组加权", "Three readers and hedging words, minus the reaction": "三位读者加不确定性词汇，减去反应",
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
@@ -320,9 +322,10 @@ def portfolio(df: pd.DataFrame) -> dict:
         )
     NUM["prelim_share"] = float((df["first_prelim_utc"] <= df["ts_A"])[df["r_A"].notna()].mean())
     NUM["steps"] = res
-    # bold: the best value per column among the rows that enter only once a transcript exists
-    spec = [*steps, ("5", "Entry once a first transcript exists", pr, "r_P", False)]
-    key = lambda k: "P" if k == "5" else k  # noqa: E731
+    # one row per entry clock; bold: the best value per column among the clocks that enter only once a
+    # transcript exists. The loose clock is shown last, as an upper bound that cannot be realised.
+    spec = [("P", "Once a first transcript exists (reported)"), ("3", "Once the final transcript exists (strict)"),
+            ("4", "Strict, legs matched on call timing"), ("2", "15 minutes after the call (upper bound)")]  # fmt: skip
     cols = [
         ("val", "gross"),
         ("test", "gross"),
@@ -332,17 +335,17 @@ def portfolio(df: pd.DataFrame) -> dict:
         ("all", "breakeven"),
     ]
     digits = [0, 0, 0, 2, 2, 0]  # ties at the printed precision are all bold
-    val = lambda k, j: round(res[key(k)][cols[j][0]][cols[j][1]], digits[j])  # noqa: E731
-    best = [max(val(k, j) for k in ("3", "4", "5")) for j in range(len(cols))]
+    val = lambda k, j: round(res[k][cols[j][0]][cols[j][1]], digits[j])  # noqa: E731
+    best = [max(val(k, j) for k in ("P", "3", "4")) for j in range(len(cols))]
     fmt = [lambda r: bt(r["val"]), lambda r: bt(r["test"]), lambda r: bt(r["all"]), lambda r: f"{r['all']['sr10']:.2f}",
            lambda r: f"{r['all']['dsr10']:.2f}", lambda r: f"{r['all']['breakeven']:.0f}"]  # fmt: skip
     rows = []
-    for k, lab, *_ in spec:
-        cells = [f(res[key(k)]) for f in fmt]
-        cells = [f"\\textbf{{{c}}}" if k in ("3", "4", "5") and val(k, j) == best[j] else c for j, c in enumerate(cells)]  # fmt: skip
-        rows += (["mid"] if k == "5" else []) + [[k, lab, *cells]]
-    table("audit", ["", "Specification", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
-          rows, "clrrrrrr")  # fmt: skip
+    for k, lab in spec:
+        cells = [f(res[k]) for f in fmt]
+        cells = [f"\\textbf{{{c}}}" if k != "2" and val(k, j) == best[j] else c for j, c in enumerate(cells)]  # fmt: skip
+        rows += (["mid"] if k == "2" else []) + [[lab, *cells]]
+    table("audit", ["Entry", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
+          rows, "lrrrrrr")  # fmt: skip
 
     # cumulative long-short return, three clocks
     fig, ax = plt.subplots(figsize=(6.3, 2.8))
