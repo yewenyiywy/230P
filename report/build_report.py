@@ -81,6 +81,11 @@ ZH = {
     "Return piece": "收益分段", "Entry once a first transcript exists": "第一份文字稿出现后入场",
     "Design (one change from the reported design per row)": "设计（每行相对报告中的设计只改一处）", "Validation, 10 bp": "验证期，10 bp", "Test, 10 bp": "测试期，10 bp", "Test, 5 bp": "测试期，5 bp",
     "The reported design": "报告中的设计", "Drop calls held during the session": "去掉盘中电话会", "Weight positions by inverse volatility": "按波动率倒数加权",
+    "1. FinBERT tone change (reported)": "1. FinBERT 语气变化（报告中的）", "2. Three readers $-$ reaction": "2. 三位读者 $-$ 已有反应",
+    "3. Weighted speaker groups": "3. 发言者组加权", "4. Three readers, hedging $-$ reaction": "4. 三位读者、不确定性词 $-$ 已有反应",
+    "5. FinBERT and call $-$ release tone": "5. FinBERT 与电话会 $-$ 新闻稿语气", "Trading rule": "交易规则", "All calls": "全部电话会",
+    "Without calls during the session": "去掉盘中电话会", "Equal weights": "等权", "Inverse-volatility weights": "波动率倒数加权",
+    "To next close": "到下一收盘", "+5 days": "再持有 5 天",
     "Hold five more days": "多持有五天", "FinBERT tone change (the reported design)": "FinBERT 语气变化（报告中的设计）", "Three readers, minus the reaction so far": "三位读者，减去已有的价格反应",
     "Speaker groups weighted by past rank correlation": "按过去的秩相关给发言者组加权", "Three readers and hedging words, minus the reaction": "三位读者加不确定性词汇，减去反应",
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
@@ -946,6 +951,41 @@ def underreaction(df: pd.DataFrame, periods: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------- part 2c
+
+SIGNALS = ["S0", "S1", "S2", "S3", "S4"]
+SIGNAL_SHORT = {"S0": "1. FinBERT tone change (reported)", "S1": "2. Three readers $-$ reaction",
+                "S2": "3. Weighted speaker groups", "S3": "4. Three readers, hedging $-$ reaction",
+                "S4": "5. FinBERT and call $-$ release tone"}  # fmt: skip
+RULES = [(a, b, r) for a in (False, True) for b in (False, True) for r in ("r_P", "r_P5")]
+
+
+def design_grid(name: str, validation: dict | None = None) -> None:
+    """The forty designs as a grid: five signals down, eight trading rules across. Without
+    `validation` each cell holds the design's number; with it, the design's validation Sharpe ratio
+    at 10 bp, the best in bold and the reported design marked."""
+    best = max(validation, key=lambda k: validation[k]["sr"]) if validation else None
+    h = lambda c: head_cell(str(tr(c)))  # noqa: E731
+    mc = lambda n, c: head_cell(f"\\multicolumn{{{n}}}{{c}}{{{tr(c)}}}")  # noqa: E731
+    lines = ["\\rowcolors{4}{band}{white}", "\\begin{tabular}{l" + "r" * 8 + "}", "% toprule",
+             "\\rowcolor{navy} " + " & ".join([h("Trading rule")] + [mc(4, "All calls"), mc(4, "Without calls during the session")]) + " \\\\",
+             "\\rowcolor{navy} " + " & ".join([""] + [mc(2, w) for w in ("Equal weights", "Inverse-volatility weights") * 2]) + " \\\\",
+             "\\rowcolor{navy} " + " & ".join([h("Signal")] + [h(x) for x in ("To next close", "+5 days") * 4]) + " \\\\",
+             "% midrule"]  # fmt: skip
+    for i, sg in enumerate(SIGNALS):
+        cells = [str(tr(SIGNAL_SHORT[sg]))]
+        for j, (a, b, r) in enumerate(RULES):
+            if validation is None:
+                cells.append(str(8 * i + j + 1))
+                continue
+            key = f"{sg}|{a}|{b}|{r}"
+            v = f"{validation[key]['sr']:.2f}".replace("-", "$-$")
+            v = f"\\textbf{{{v}}}" if key == best else v
+            cells.append(f"\\underline{{{v}}}" if (sg, a, b, r) == ("S0", False, False, "r_P") else v)
+        lines.append(" & ".join(cells) + " \\\\")
+    lines += ["% bottomrule", "\\end{tabular}"]
+    (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
 def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
     """A fixed list of 40 designs under the first-transcript clock, ranked on 2021-01..2024-03 and
     scored once on the test period: signal x drop intraday calls x inverse-volatility weights x holding
@@ -1092,24 +1132,8 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
         out[tag] = {"test10": st(daily(s, r, test, a, b), n_trials), "test5": st(daily(s, r, test, a, b), n_trials, 5),
                     "all10": st(daily(s, r, val | test, a, b), n_trials), "all5": st(daily(s, r, val | test, a, b), n_trials, 5)}  # fmt: skip
     NUM["design_search"] = out
-    one = lambda k: f"{v[k]['sr']:.2f}"  # noqa: E731
-    rows = [["The reported design", one(base), f"{out['baseline']['test10']['sr']:.2f}", f"{out['baseline']['test5']['sr']:.2f}"], "mid",
-            ["Drop calls held during the session", one(("S0", True, False, "r_P")), "", ""],
-            ["Weight positions by inverse volatility", one(("S0", False, True, "r_P")), "", ""],
-            ["Hold five more days", one(("S0", False, False, "r_P5")), "", ""],
-            *[[names[s], one((s, False, False, "r_P")), "", ""] for s in ["S1", "S2", "S3", "S4"]], "mid",
-            ["Best of the 40 on validation", f"{ranked[0][0]['sr']:.2f}", f"{out['chosen']['test10']['sr']:.2f}", f"{out['chosen']['test5']['sr']:.2f}"]]  # fmt: skip
-    table(
-        "design_search",
-        [
-            "Design (one change from the reported design per row)",
-            "Validation, 10 bp",
-            "Test, 10 bp",
-            "Test, 5 bp",
-        ],
-        rows,
-        "lrrr",
-    )
+    design_grid("design_ids")
+    design_grid("design_search", out["validation"])
     return {"d": d, "u": u, "pct": pct, "daily": daily, "st": st, "test": test, "n": n_trials}
 
 

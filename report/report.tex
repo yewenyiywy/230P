@@ -465,7 +465,26 @@ The signal $s_i$ is a plain average with no fitted parameters. Nine features are
 
 \subsubsection{Alternative designs}
 
-To check that the reported rule is not a lucky choice among many, we define forty alternatives: five signals combined with eight trading rules. The eight rules are the combinations of three choices: with or without calls during the session, equal or inverse-volatility weights, and holding to the next close or five days longer. The five signals are the reported signal; the average of three readers minus the reaction so far; speaker groups weighted by their past rank correlation with returns \citep{sidhu2026voices}; the reported signal plus the change in uncertainty words \citep{matera2025calls}; and the reported signal plus call tone relative to press-release tone \citep{wu2026novel}. Designs are ranked on validation data (January 2021 to March 2024), and only the reported design and the top-ranked design are scored on the test period (Algorithm~\ref{alg:search}).
+\textbf{What the forty designs are for.} The reported rule fixes several choices: which signal, which calls to trade, how to weight the positions and how long to hold them. If these choices were lucky, other reasonable choices would do better on earlier data, and the best of them would also do better in the test period. The forty designs test this. They are not candidate strategies. They are the neighbours of the reported rule, and the question is whether any of them beats it.
+
+\textbf{Five signals.} Each design uses one of five signals, all computed from what is known at entry and scaled on the trailing 90 days:
+\begin{enumerate}[nosep]
+\item the reported signal $s_i$, the plain average of the three FinBERT tone changes;
+\item the average of three readers of the calls (FinBERT, the dictionary, and a ridge regression on FinBERT sentence embeddings), minus the price reaction between the release and entry;
+\item the three FinBERT tone changes weighted by each speaker group's rank correlation with the post-call return in earlier quarters \citep{sidhu2026voices};
+\item signal 2 with the change in the share of uncertainty words added with a negative sign \citep{matera2025calls};
+\item the average of the reported signal and the tone of prepared remarks relative to the tone of the press release \citep{wu2026novel}.
+\end{enumerate}
+
+\textbf{Eight trading rules.} The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: trade all calls or drop calls held during the session; weight positions equally or by the inverse of the stock's 20-day volatility; exit at the next close or hold five trading days longer. Everything else is as in Algorithm~\ref{alg:signal}: quintiles of the signal, at least five calls per exit day, first-transcript clock.
+
+Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. The designs are ranked on validation data (January 2021 to March 2024), and only design 1 and the top-ranked design are scored on the test period (Algorithm~\ref{alg:search}).
+
+\begin{table}[H]
+\caption{The forty alternative designs: five signals (rows) crossed with eight trading rules (columns). Each cell is the number of a design. Design 1 is the reported rule.}\label{tab:designs}
+\scriptsize\centering\setlength{\tabcolsep}{3pt}
+\input{tables/design_ids}
+\end{table}
 
 \begin{algorithm}[H]
 \caption{Search over alternative designs}\label{alg:search}
@@ -735,17 +754,17 @@ The ridge model places most of its weight on the three FinBERT tone changes that
 
 This subsection asks whether the reported rule is a lucky choice among many possible rules. The reported rule is not improved by a search over alternative designs. The design that ranks first on earlier data has a lower test-period Sharpe ratio than the reported rule, 1.03 against 1.47, and the three signals taken from recent papers do not beat it even on validation.
 
-The forty designs are defined in Section~\ref{sec:fitmethod}. All are ranked under the first-transcript clock by the Sharpe ratio at 10\bp{} from January 2021 to March 2024, and only the reported design and the top-ranked design are scored on the test period (Table~\ref{tab:search}). After this search the number of designs tried is 97; on that count, the deflated Sharpe ratio of the reported design in the test period is 0.43 at 10\bp{} and 0.61 at 5\bp.
+The forty designs are defined in Section~\ref{sec:fitmethod} and Table~\ref{tab:designs}. Table~\ref{tab:search} gives the validation Sharpe ratio of each, in the same layout.
 
 \begin{table}[H]
-\caption{Sharpe ratios of alternative designs. Validation: January 2021 to March 2024. Test: April 2024 to November
-2026, shown only for the reported design and for the design ranked first on validation, which drops intraday calls
-and weights by inverse volatility.}\label{tab:search}
-\small\centering
+\caption{Validation Sharpe ratio of each of the forty designs, annualised, after costs of 10\bp{} per position, January 2021 to March 2024, first-transcript clock. Same layout as Table~\ref{tab:designs}. Underlined: the reported design (design 1). Bold: the design ranked first (design 7).}\label{tab:search}
+\scriptsize\centering\setlength{\tabcolsep}{3pt}
 \input{tables/design_search}
 \end{table}
 
-The validation ranking does not carry over to the test period, so the differences between designs are mostly noise. The reported result is therefore not a product of tuning, and further tuning should not be expected to raise it.
+Three patterns are visible. First, the reported signal is the best signal under seven of the eight trading rules; the exception is the first column, where signal 2 is slightly higher (0.54 against 0.50). Second, holding five more days lowers the Sharpe ratio in 18 of the 20 comparisons (five signals, four rules each), and makes it negative for signals 2 to 4 under every rule, in line with Section~\ref{sec:assoc}, where the effect ends at the next close. Third, dropping calls held during the session and weighting by inverse volatility raise the validation Sharpe ratio of the reported signal from 0.50 to 0.80; design 7 is therefore ranked first.
+
+In the test period design 7 does worse than design 1: its Sharpe ratio is 1.03 at 10\bp{} and 1.25 at 5\bp, against 1.47 and 1.75 for the reported design. The improvement found on validation data does not carry over, so the differences between trading rules are mostly noise. The reported result is therefore not a product of tuning, and further tuning should not be expected to raise it. After this search the number of designs tried is 97; on that count, the deflated Sharpe ratio of the reported design in the test period is 0.43 at 10\bp{} and 0.61 at 5\bp.
 
 \subsection{An earlier entry: trading after the press release}\label{sec:release}\label{sec:readers}
 
