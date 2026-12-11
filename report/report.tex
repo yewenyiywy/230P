@@ -688,7 +688,7 @@ effects. The language model cannot have seen the test period.}\label{tab:readers
 \input{tables/readers}
 \end{table}
 
-For the post-call return, the language model's net probability has a slope of $+0.16$ ($t=3.3$) over the full sample and $+0.14$ ($t=1.3$) in the test period. The result is not significant in the test period, and before April 2024 the model may have seen the outcomes; we therefore treat it as a lead and not as a finding.
+It does not, on the evidence we can trust. In the test period, the only period in which the model cannot have seen the outcomes, the slope of the language model's net probability is $+0.14$ and not significant ($t=1.3$). Over the full sample it is $+0.16$ ($t=3.3$), but that sample includes years the model may have seen during training, so we do not rely on it.
 
 \finding{\textbf{What Section~\ref{sec:models} shows.} No baseline does significantly better than the plain average of three FinBERT tone changes. A dictionary reproduces the effect (39 against 34\bp). The language model's answers on calls barely vary and do not predict the return. Ridge regression has a higher test-period Sharpe ratio (2.12 against 1.41), but its advantage is 17\bp{} with $t=1.2$; gradient-boosted trees, an embedding probe and forty alternative designs do not improve on the reported rule. Trading directly after the press release earns only the drift that shorting every release earns.}
 
