@@ -35,17 +35,17 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | 4 return from trading on the change in call tone (specifications, entry clock, years, costs) | `portfolio` | none |
 | 5 when information is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
 | 5.4 the trading signal under the four association tests | `other_tests` | none |
-| 6.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 6.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 6.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.4 |
-| 6.4 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 6.5 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 6.1.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 6.1.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
+| 6.2 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 6.3 |
+| 6.3 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 6.4 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
 | 4.2 (exact split of the return) and 7.1 to 7.4, 7.6 decomposition of the return | `explain` | none |
 | 7.5 strong news, weak reaction | `underreaction` | none |
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 6.3 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 6.2 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 
