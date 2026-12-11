@@ -239,25 +239,28 @@ document $i$ and group $g$ with $n_{ig}$ sentences,
 T_{ig} \;=\; \frac{\#\{\text{positive}\} - \#\{\text{negative}\}}{n_{ig}} \in [-1,1].
 \end{equation}
 
-\textbf{Tone change.} Prices respond to news relative to what was expected, not to its level. For earnings the expectation is the analyst consensus; for tone no consensus exists, so we use the firm's previous call as the proxy for expected tone, as the seasonal random walk is used for earnings. Levels of tone are also persistent within a firm and repeat the press release. The variable fixed
-before any result was seen is the change from the firm's previous call $i^{-}$ (at most 200 days earlier):
+\textbf{Tone change.} A positive tone is not news in itself: some managers always sound positive, and the market knows it. What moves the price is tone that differs from what was expected. For earnings, the expectation is the analysts' forecast. For tone there is no such forecast, so we take the firm's own previous call as the benchmark. If this call is more positive than the previous one, we count it as good news; if it is less positive, as bad news. The variable, fixed before any result was seen, is therefore the change in tone from the firm's previous call $i^{-}$ (held at most 200 days earlier):
 \begin{equation}\label{eq:change}
 \Delta T_{ig} \;=\; T_{ig}-T_{i^{-}g}.
 \end{equation}
 
 \subsection{Association tests}\label{sec:assocmethod}
 
-For a return piece $y^{p}\in\{d^{LS},d^{SA},r^{A},r^{A_f},\ldots\}$ and a score $z$ standardised to unit variance,
+We test whether a score is related to a piece of the return in four ways. The four tests answer the same question under different assumptions, and a result that holds in all four does not depend on any one of them.
+
+\textbf{(i) Pooled regression.} For a return piece $y^{p}\in\{d^{LS},d^{SA},r^{A},r^{A_f},\ldots\}$ and a score $z$ standardised to unit variance,
 \begin{equation}\label{eq:reg}
 y^{p}_i \;=\; \alpha_{d(i)} + \beta^{p} z_i + \bm{\gamma}^{\top}\mathbf{x}_i + \varepsilon_i ,
 \end{equation}
-where $\alpha_{d(i)}$ is a fixed effect for the day of the end price, which absorbs the market and any shock common
-to that day, and $\mathbf{x}_i$ holds controls when stated (three measures of the earnings surprise, the reaction
-so far, size, book-to-market, momentum, one-month return, volatility, analyst count and dispersion). Slopes are
-percentage points of return per standard deviation of the score. Standard errors are clustered by firm and by day
-\citep{cameron2011multiway}.
+where $\alpha_{d(i)}$ is a fixed effect for the day of the end price, which absorbs the market and any shock common to that day, and $\mathbf{x}_i$ holds controls when stated (three measures of the earnings surprise, the reaction so far, size, book-to-market, momentum, one-month return, volatility, analyst count and dispersion). The slope $\beta^{p}$ is in percentage points of return per standard deviation of the score. Standard errors are clustered by firm and by day \citep{cameron2011multiway}. This test gives the size of the relation and allows many controls, but it assumes that the relation is linear and it can be moved by extreme returns.
 
-\textbf{Tests that do not rely on the pooled regression.} Regression \eqref{eq:reg} assumes a linear relation, can be moved by extreme returns, and relies on clustered standard errors to handle calls that share a day. We therefore repeat the test of the trading signal in three other ways. Fama--MacBeth regressions \citep{fama1973risk} run one cross-sectional regression per exit day and test the mean of the daily slopes, so that each day counts once. The daily rank correlation uses only the ordering of signal and return, and is therefore insensitive to extreme values. The permutation test shuffles the signal among the calls that exit on the same day, 2{,}000 times, and reports how often chance alone gives a result at least as large as the actual one.
+\textbf{(ii) Fama--MacBeth regression.} One cross-sectional regression of the return on the score is run for each exit day, and the test is on the mean of the daily slopes \citep{fama1973risk}. Each day counts once, so the result does not depend on how the errors of calls that share a day are modelled.
+
+\textbf{(iii) Daily rank correlation.} For each exit day we compute the rank correlation between the score and the return, and test the mean over days. Only the ordering of the two variables is used, so the result is insensitive to extreme values and does not assume a linear relation.
+
+\textbf{(iv) Permutation test.} The score is shuffled among the calls that exit on the same day, 2{,}000 times, and the statistic is recomputed each time. The $p$-value is the share of shuffles with a result at least as large as the actual one. This test makes no assumption about the distribution of returns.
+
+Sections~\ref{sec:pieces} to \ref{sec:robust} use the pooled regression, because they need controls. Section~\ref{sec:othertests} applies all four tests to the trading signal.
 
 \subsection{The trading signal and the portfolio}\label{sec:portfolio}
 
@@ -535,9 +538,9 @@ The third question is whether this coefficient depends on the sample. Table~\ref
 
 The coefficient on the change in prepared-remarks tone is positive in every sample. It is $+0.12$ ($t=3.1$) on all events, $+0.09$ ($t=2.9$) under the strict clock, $+0.12$ ($t=3.2$) when the press release was filed before entry, $+0.14$ ($t=3.2$) from 2020 and $+0.23$ ($t=2.6$) in the test period. Split by call timing, it is $+0.09$ for calls before the open ($t=1.4$) and for calls after the close ($t=0.9$): the sign holds, but with 4{,}230 and 2{,}435 events neither class is significant on its own.
 
-\subsection{Tests that do not rely on the pooled regression}\label{sec:othertests}
+\subsection{The trading signal under the four tests}\label{sec:othertests}
 
-The fourth question is whether the association depends on the regression method. Table~\ref{tab:othertests} tests the trading signal $s_i$ against the post-call return with the three methods described in Section~\ref{sec:assocmethod}, next to the pooled regression.
+The fourth question is whether the association depends on the method used to test it. Table~\ref{tab:othertests} tests the trading signal $s_i$ against the post-call return with the four tests of Section~\ref{sec:assocmethod}.
 
 \begin{table}[H]
 \caption{The trading signal $s_i$ against the post-call return, by four methods, 2020--2026 (11{,}879 calls under the strict clock). Slopes are percentage points of return per standard deviation of the signal. Fama--MacBeth: 364 exit days with at least ten calls; with controls, 246 days to 2025. Permutation tests: 2{,}000 shuffles of the signal within the exit day; the $p$-value is the share of shuffles with a result at least as large as the actual one.}\label{tab:othertests}
