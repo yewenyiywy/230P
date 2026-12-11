@@ -980,7 +980,9 @@ def design_grid(name: str, validation: dict | None = None) -> None:
             key = f"{sg}|{a}|{b}|{r}"
             v = f"{validation[key]['sr']:.2f}".replace("-", "$-$")
             v = f"\\textbf{{{v}}}" if key == best else v
-            cells.append(f"\\underline{{{v}}}" if (sg, a, b, r) == ("S0", False, False, "r_P") else v)
+            cells.append(
+                f"\\underline{{{v}}}" if (sg, a, b, r) == ("S0", False, False, "r_P") else v
+            )
         lines.append(" & ".join(cells) + " \\\\")
     lines += ["% bottomrule", "\\end{tabular}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
