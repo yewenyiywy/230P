@@ -34,18 +34,17 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 |---|---|---|
 | 4.1 main result and entry clocks, appendix | `portfolio` | none |
 | 4.2 when information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
-| 4.3 dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 4.3 language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 4.4 ridge, gradient-boosted trees, embedding probe | `ml_models` | same as 4.5 |
-| 4.5 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 4.6 press release: trading after it | `release_study` | the run folder under `results/runs/` (written by `newsalpha ablate`) |
-| 4.6 press release: two readers | `readers` | `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 4.3.1 baseline: dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 4.3.2 baseline: language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
+| 4.3.3 baseline: fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 4.3.4 |
+| 4.3.4 baseline: forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 4.3.5 baseline: trading after the press release | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
 | 5.1 to 5.5, 5.7 analysis | `explain` | none |
 | 5.6 strong news, weak reaction | `underreaction` | none |
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 4.4 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 4.3.3 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 
