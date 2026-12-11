@@ -92,10 +92,13 @@ ZH = {
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
     # figures
     "long-short return, bps per day": "多空收益（基点/天）", "0  as first\nreported": "0  初稿\n原样", "1  raw\nreturns": "1  原始\n收益",
-    "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\ntranscript clock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
+    "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\nclock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
     "cumulative long-short return, %": "累计多空收益（%）", "  test period": "  测试期", "  entry 15 min\n  after the call": "  会后 15 分钟\n  入场",
     "  entry once the scored\n  transcript exists": "  打分所用文字稿\n  出现后入场", "entry 15 min after the call": "会后 15 分钟入场",
-    "entry once the scored transcript exists": "打分所用文字稿出现后入场", "1\nmost negative\ntone change": "1\n语气变化\n最负",
+    "entry once the scored transcript exists": "打分所用文字稿出现后入场",
+    "5  first\ntranscript": "5  第一份\n文字稿时钟", "  entry once a first\n  transcript exists": "  第一份文字稿\n  出现后入场",
+    "entry once a first transcript exists": "第一份文字稿出现后入场", "assumed cost per position, bp": "假设的每仓位成本（bp）",
+    "Sharpe ratio after costs": "扣除成本后的夏普比率", "First transcript": "第一份文字稿", "1\nmost negative\ntone change": "1\n语气变化\n最负",
     "5\nmost positive\ntone change": "5\n语气变化\n最正", "post-call return minus the\nsame-day average, bps": "会后收益减当日平均（基点）",
     "FinBERT narrative": "FinBERT 叙述", "FinBERT quotes": "FinBERT 引语", "Dictionary tone": "词典语气", "Qwen good - neg.": "Qwen 利好减利空",
     "Qwen P(beat)": "Qwen P(超预期)", "Qwen guidance": "Qwen 指引", "No information\n(drift only)": "无信息\n（仅漂移）", "B0\nprices": "B0\n价格",
@@ -290,14 +293,15 @@ def portfolio(df: pd.DataFrame) -> dict:
           + ["mid", ["5", "Entry once a first transcript exists", bt(res["P"]["val"]), bt(res["P"]["test"]), bt(res["P"]["all"]),
                      f"{res['P']['all']['sr10']:.2f}", f"{res['P']['all']['dsr10']:.2f}", f"{res['P']['all']['breakeven']:.0f}"]], "clrrrrrr")  # fmt: skip
 
-    # figure: the five specifications, validation next to test
+    # figure: the six specifications, validation next to test
     fig, ax = plt.subplots(figsize=(6.3, 2.5))
-    x = np.arange(len(steps))
+    keys = [k for k, *_ in steps] + ["P"]
+    x = np.arange(len(keys))
     for off, p, col, lab in [
         (-0.19, "val", GREY, "2020-01 to 2024-03"),
         (0.19, "test", BLUE, "2024-04 to 2026-11"),
     ]:
-        v = [res[k][p]["gross"] for k, *_ in steps]
+        v = [res[k][p]["gross"] for k in keys]
         ax.bar(x + off, v, 0.34, color=col, label=lab)
         for xi, vi in zip(x + off, v, strict=True):
             ax.text(xi, vi + 2, f"{vi:.0f}", ha="center", va="bottom", fontsize=7.5, color=INK)
@@ -309,8 +313,9 @@ def portfolio(df: pd.DataFrame) -> dict:
                 "0  as first\nreported",
                 "1  raw\nreturns",
                 "2  trailing\nscaling",
-                "3  strict\ntranscript clock",
+                "3  strict\nclock",
                 "4  legs matched\non timing",
+                "5  first\ntranscript",
             )
         ],
     )
@@ -320,12 +325,15 @@ def portfolio(df: pd.DataFrame) -> dict:
     ax.legend(loc="upper right", ncols=2, fontsize=7.5)
     save(fig, "audit_steps")
 
-    # cumulative long-short return, two clocks
-    fig, ax = plt.subplots(figsize=(6.3, 2.6))
+    # cumulative long-short return, three clocks
+    fig, ax = plt.subplots(figsize=(6.3, 2.8))
     a = daily_ls(df, periods["all"], pr, "r_A").cumsum() / 100
     b = daily_ls(df, periods["all"], pr, "r_Af").cumsum() / 100
+    c = daily_ls(df, periods["all"], pr, "r_P").cumsum() / 100
     ax.plot(a.index, a.values, color=GREY, lw=1.6)
+    ax.plot(c.index, c.values, color=ORANGE, lw=1.6)
     ax.plot(b.index, b.values, color=BLUE, lw=1.6)
+    ax.text(c.index[-1], c.values[-1], "  entry once a first\n  transcript exists", color=ORANGE, va="top", fontsize=7.5)  # fmt: skip
     ax.axvline(TEST, color="#c7c7cc", lw=0.8)
     ax.text(TEST, ax.get_ylim()[1] * 0.97, "  test period", fontsize=7.5, color=GREY, va="top")
     ax.text(
@@ -333,7 +341,7 @@ def portfolio(df: pd.DataFrame) -> dict:
         a.values[-1],
         "  entry 15 min\n  after the call",
         color=GREY,
-        va="center",
+        va="bottom",
         fontsize=7.5,
     )
     ax.text(
@@ -345,13 +353,46 @@ def portfolio(df: pd.DataFrame) -> dict:
         fontsize=7.5,
     )
     ax.set_ylabel("cumulative long-short return, %")
-    ax.set_xlim(a.index[0], a.index[-1] + pd.Timedelta(days=620))
+    ax.set_xlim(a.index[0], a.index[-1] + pd.Timedelta(days=760))
     ax.set_xticks(
         [pd.Timestamp(f"{y}-01-01") for y in range(2021, 2027)], [str(y) for y in range(2021, 2027)]
     )
     ax.grid(axis="x", visible=False)
     save(fig, "cumulative")
-    NUM["cum_end"] = {"loose": float(a.iloc[-1]), "strict": float(b.iloc[-1])}
+    NUM["cum_end"] = {
+        "loose": float(a.iloc[-1]),
+        "strict": float(b.iloc[-1]),
+        "first": float(c.iloc[-1]),
+    }
+
+    # Sharpe ratio after costs as a function of the assumed cost, three clocks, full period
+    fig, ax = plt.subplots(figsize=(6.3, 2.6))
+    costs = np.arange(0, 41)
+    curve = {}
+    for ret, col, lab in [("r_A", GREY, "entry 15 min after the call"), ("r_P", ORANGE, "entry once a first transcript exists"),
+                          ("r_Af", BLUE, "entry once the scored transcript exists")]:  # fmt: skip
+        ls = daily_ls(df, periods["all"], pr, ret)
+        ann = np.sqrt(len(ls) / ((ls.index.max() - ls.index.min()).days / 365.25))
+        sr = (ls.mean() - 2 * costs) / ls.std(ddof=1) * ann
+        ax.plot(costs, sr, color=col, lw=1.6)
+        ax.text(costs[-1] + 0.6, sr[-1], lab, color=col, fontsize=7.5, va="center")
+        be = ls.mean() / 2
+        ax.plot([be], [0], "o", color=col, ms=4)
+        ax.text(be, -0.12, f"{be:.0f}", color=col, fontsize=7.5, ha="center", va="top")
+        curve[ret] = {
+            "sr0": float(sr[0]),
+            "sr5": float(sr[5]),
+            "sr10": float(sr[10]),
+            "breakeven": float(be),
+        }
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xlabel("assumed cost per position, bp")
+    ax.set_ylabel("Sharpe ratio after costs")
+    ax.set_xlim(0, 62)
+    ax.set_xticks(np.arange(0, 41, 5))
+    ax.grid(axis="x", visible=False)
+    save(fig, "cost_curve")
+    NUM["cost_curve"] = curve
 
     # by call timing
     x = df.dropna(subset=["ts_A"])
@@ -399,12 +440,46 @@ def portfolio(df: pd.DataFrame) -> dict:
     rows = []
     for y in range(2020, 2027):
         m = df["call_date"].dt.year == y
-        la, st = daily_ls(df, m, pr, "r_A"), daily_ls(df, m, pr, "r_Af")
-        rows.append(
-            [y, len(st), f"{la.mean():.0f} ({tstat(la):.1f})", f"{st.mean():.0f} ({tstat(st):.1f})"]
+        la, st, fp = (
+            daily_ls(df, m, pr, "r_A"),
+            daily_ls(df, m, pr, "r_Af"),
+            daily_ls(df, m, pr, "r_P"),
         )
-    NUM["years_strict_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
-    table("years", ["Year", "Days", "Entry $+15$ min", "Strict entry"], rows, "rrrr")
+        rows.append(
+            [
+                y,
+                len(st),
+                f"{la.mean():.0f} ({tstat(la):.1f})",
+                f"{fp.mean():.0f} ({tstat(fp):.1f})",
+                f"{st.mean():.0f} ({tstat(st):.1f})",
+            ]  # fmt: skip
+        )
+    NUM["years_strict_positive"] = int(sum(float(r[4].split()[0]) > 0 for r in rows))
+    NUM["years_first_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
+    NUM["years"] = {
+        str(r[0]): {"first": float(r[3].split()[0]), "strict": float(r[4].split()[0])} for r in rows
+    }
+    table(
+        "years",
+        ["Year", "Days", "Entry $+15$ min", "First transcript", "Strict entry"],
+        rows,
+        "rrrrr",
+    )
+    fig, ax = plt.subplots(figsize=(6.3, 2.4))
+    x = np.arange(len(rows))
+    for off, j, col, lab in [(-0.19, 3, ORANGE, "entry once a first transcript exists"),
+                             (0.19, 4, BLUE, "entry once the scored transcript exists")]:  # fmt: skip
+        v = [float(r[j].split()[0]) for r in rows]
+        ax.bar(x + off, v, 0.34, color=col, label=lab)
+        for xi, vi in zip(x + off, v, strict=True):
+            ax.text(xi, vi + (2 if vi >= 0 else -2), f"{vi:.0f}", ha="center", va="bottom" if vi >= 0 else "top", fontsize=7.5, color=INK)  # fmt: skip
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xticks(x, [str(r[0]) for r in rows])
+    ax.set_ylabel("long-short return, bps per day")
+    ax.set_ylim(-15, 160)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper left", ncols=2, fontsize=7.5)
+    save(fig, "by_year")
     return periods
 
 

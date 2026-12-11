@@ -145,7 +145,11 @@ The loose post-call return is $r^{A}_i=w_i+r^{A_f}_i$. Because log returns add, 
 fixed set of rows and regressors adds in the same way, so an association can be attributed to a piece
 (Figure~\ref{fig:timeline}). Only $r^{A_f}$ can be earned by someone who reads the transcript we scored.
 
-\textbf{Entry clocks.} A transcript is published twice: a preliminary copy within hours of the call and an edited final copy later. We use three entry clocks. The \emph{loose} clock enters every call at $A$. The \emph{strict} clock enters at $A_f$, once the final copy that we score exists. The \emph{first-transcript} clock enters at $A$ if a preliminary copy exists by then and at $A_f$ otherwise; its return is denoted $r^{P}$. Our text data are final copies, so under the first-transcript clock the tone is taken from the final copy (Section~\ref{sec:limits}).
+\textbf{Entry clocks.} A transcript is published twice: a preliminary copy within hours of the call and an edited final copy later. We use three entry clocks. The \emph{loose} clock enters every call at $A$. The \emph{strict} clock enters at $A_f$, once the final copy that we score exists. The \emph{first-transcript} clock enters at $A$ if a preliminary copy exists by then and at $A_f$ otherwise; its return is denoted $r^{P}$. With $t^{\mathrm{pre}}_i$ the time at which the preliminary copy first appears and $\tau^{A}_i=a(t^{E}_i+15\text{ min})$ the time of entry $A$,
+\begin{equation}\label{eq:rp}
+r^{P}_i=\begin{cases} r^{A}_i & \text{if } t^{\mathrm{pre}}_i\le \tau^{A}_i,\\ r^{A_f}_i & \text{otherwise.}\end{cases}
+\end{equation}
+Our text data are final copies, so under the first-transcript clock the tone is taken from the final copy (Section~\ref{sec:limits}).
 
 \begin{figure}[!htb]
 \caption{One announcement, six moments, four return pieces. Gaps are medians and not to scale. The standard
@@ -207,14 +211,14 @@ s_i=\tfrac13\sum_{g} z_{ig}.
 \begin{algorithm}[!htb]
 \caption{Point-in-time tone-change portfolio}\label{alg:signal}
 \begin{algorithmic}[1]
-\Require calls $i$ with tone changes $\Delta T_{ig}$, call day $t_i$, entry clock $c\in\{A,\,A_f\}$, cost $\kappa$ per position
+\Require calls $i$ with tone changes $\Delta T_{ig}$, call day $t_i$, entry clock $c\in\{A,\,A_f,\,P\}$, cost $\kappa$ per position
 \For{each call $i$ in time order}
   \State compute $s_i$ from \eqref{eq:signal} using calls dated in $[t_i-90\text{ days},\,t_i)$
   \State $q^{0.2},q^{0.8}\gets$ 20th and 80th percentile of $s$ over the same trailing window
   \State $\pi_i \gets +1$ if $s_i\ge q^{0.8}$;\quad $-1$ if $s_i\le q^{0.2}$;\quad $0$ otherwise
   \State if $\pi_i\neq0$: enter at $P^{c}_i$, exit at $P^{X}_i$; position return $\pi_i\,r^{c}_i$
 \EndFor
-\For{each exit day $d$ with at least one long and one short}
+\For{each exit day $d$ with at least five calls, one long and one short}
   \State $R_d \gets \operatorname{mean}_{i\in\mathcal{L}_d} r^{c}_i-\operatorname{mean}_{i\in\mathcal{S}_d} r^{c}_i$ \Comment{equal weights within each leg}
   \State $R^{\mathrm{net}}_d \gets R_d-2\kappa$ \Comment{one round trip per leg}
 \EndFor
@@ -225,6 +229,42 @@ s_i=\tfrac13\sum_{g} z_{ig}.
 The portfolio is dollar-neutral within each exit day, so any benchmark that is common to that day cancels in $R_d$;
 no separate hedge is needed. In the matched variant, $R_d$ is computed within call-timing class (before the open,
 during the session, after the close) and then averaged, so that both legs are held over the same window.
+
+\textbf{The six specifications of the audit.} Section~\ref{sec:clock} moves from the rule of the first analysis to Algorithm~\ref{alg:signal} in steps. A specification is a choice of four elements.
+
+\emph{(i) Scaling of the tone change.} The first analysis scaled within the calendar quarter. Let $\omega(\cdot)$ clip a variable at its 1st and 99th percentiles over the full sample, and let $\mathcal{Q}(i)$ be the calls of the calendar quarter of call $i$. Then
+\begin{equation}\label{eq:insample}
+z^{0}_{ig}=\frac{\omega(\Delta T_{ig})-\operatorname{mean}_{j\in\mathcal{Q}(i)}\omega(\Delta T_{jg})}{\operatorname{sd}_{j\in\mathcal{Q}(i)}\omega(\Delta T_{jg})},\qquad s^{0}_i=\tfrac13\sum_{g}z^{0}_{ig}.
+\end{equation}
+This uses calls held later in the same quarter and percentiles of the full sample, neither of which is known at entry. The trailing scaling of \eqref{eq:signal} uses only the calls of the previous 90 days.
+
+\emph{(ii) Breakpoints.} With the in-sample scaling, a call is long if $s^{0}_i$ is at or above the 80th percentile of $s^{0}$ over the calls of the preceding calendar quarter, and short if it is at or below the 20th. With the trailing scaling, the percentiles are taken over the calls of the previous 90 days, as in Algorithm~\ref{alg:signal}.
+
+\emph{(iii) Return.} One of $\omega(r^{A}_i)$, $r^{A}_i$, $r^{A_f}_i$ and $r^{P}_i$.
+
+\emph{(iv) Aggregation within an exit day.} Pooled: $R_d$ as in Algorithm~\ref{alg:signal}. Matched: with $\mathcal{K}_d$ the call-timing classes that have both a long and a short on day $d$,
+\begin{equation}\label{eq:matched}
+R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i\in\mathcal{L}_{dk}}r^{c}_i-\operatorname{mean}_{i\in\mathcal{S}_{dk}}r^{c}_i\Big).
+\end{equation}
+Table~\ref{tab:specs} lists the six specifications. Each row changes one element of the row above it, so the change in the result is the effect of that element. Row 5 is Algorithm~\ref{alg:signal} with $c=P$ and is the reported rule.
+
+\begin{table}[!htb]
+\caption{The six specifications of the audit (results in Table~\ref{tab:audit}). Each row changes one element of the row above; the last column states the shortcut that the change removes.}\label{tab:specs}
+\footnotesize\centering
+\begin{tabular}{@{}cllcll@{}}
+\toprule
+Row & Scaling & Breakpoints & Return & Aggregation & Shortcut removed \\
+\midrule
+0 & in-sample, \eqref{eq:insample} & previous quarter & $\omega(r^{A})$ & pooled & --- (as first reported) \\
+1 & in-sample & previous quarter & $r^{A}$ & pooled & clipped profit and loss \\
+2 & trailing, \eqref{eq:signal} & trailing 90 days & $r^{A}$ & pooled & information from after entry in the signal \\
+3 & trailing & trailing 90 days & $r^{A_f}$ & pooled & entry before the scored transcript exists \\
+4 & trailing & trailing 90 days & $r^{A_f}$ & matched, \eqref{eq:matched} & legs held over different windows \\
+\midrule
+5 & trailing & trailing 90 days & $r^{P}$, \eqref{eq:rp} & pooled & (entry once a first transcript exists) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Baselines and comparisons}\label{sec:fitmethod}
 
@@ -240,7 +280,25 @@ weights dated 7 March 2024, reads the narrative of each release and answers six 
 guidance raised, guidance lowered, margins up, material negative surprise). The score is the probability of
 ``Yes'' read from the first output token, not a parsed rating: ratings from a model of this size barely varied. On calls, the same model reads the prepared remarks of calls from July 2023 and answers the same questions worded for a call. The variable, fixed before any call was read, is the change in P(good) minus P(negative) from the previous call, evaluated on the test period only.
 
-\textbf{Fitted weights.} The signal $s_i$ is a plain average with no fitted parameters. Nine features are available at entry: the three FinBERT tone changes, the three dictionary tone changes, the change in the share of uncertainty words in prepared remarks and in answers, and the price reaction before entry, each scaled on the trailing 90 days. The target is the return under the first-transcript clock minus the day's average. We fit ridge regression, with the penalty chosen by cross-validation inside the training sample, and gradient-boosted trees \citep{ke2017lightgbm} with fixed settings (300 trees, 8 leaves, learning rate 0.03, average of five seeds). A third model is a ridge regression on 80 principal components of the FinBERT sentence embedding of prepared remarks and of its change from the previous call, with the strict return as its target. All models are refitted each quarter on calls that ended at least five days earlier, and each forecast is traded with Algorithm~\ref{alg:signal} in place of $s_i$.
+\textbf{Fitted weights.} The signal $s_i$ is a plain average with no fitted parameters. Nine features are available at entry: the three FinBERT tone changes, the three dictionary tone changes, the change in the share of uncertainty words in prepared remarks and in answers, and the price reaction before entry, each scaled on the trailing 90 days. The target is the return under the first-transcript clock minus the day's average. We fit ridge regression, with the penalty chosen by cross-validation inside the training sample, and gradient-boosted trees \citep{ke2017lightgbm} with fixed settings (300 trees, 8 leaves, learning rate 0.03, average of five seeds). A third model is a ridge regression on 80 principal components of the FinBERT sentence embedding of prepared remarks and of its change from the previous call, with the strict return as its target. All models are refitted each quarter on calls that ended at least five days earlier, and each forecast is traded with Algorithm~\ref{alg:signal} in place of $s_i$ (Algorithm~\ref{alg:walk}).
+
+\begin{algorithm}[!htb]
+\caption{Walk-forward fitted signal}\label{alg:walk}
+\begin{algorithmic}[1]
+\Require calls $i$ with features $\mathbf{x}_i\in\mathbb{R}^{9}$ known at entry, exit day $d(i)$, learner $f$ (ridge regression or gradient-boosted trees)
+\State $y_i\gets\operatorname{clip}\big(r^{P}_i-\operatorname{mean}_{j:\,d(j)=d(i)}r^{P}_j,\,-10,\,10\big)$ \Comment{return in excess of the same-day average}
+\For{each calendar quarter $k$ from 2021Q1}
+  \State $\mathcal{T}_k\gets\{j:\ d(j)<\text{first day of }k-5\text{ days}\}$ \Comment{only calls whose outcome is known}
+  \If{$|\mathcal{T}_k|\ge3000$}
+    \State fit $f_k$ on $\{(\mathbf{x}_j,y_j):j\in\mathcal{T}_k\}$ \Comment{ridge: features standardised and penalty chosen within $\mathcal{T}_k$}
+    \State $\hat s_i\gets f_k(\mathbf{x}_i)$ for every call $i$ dated in quarter $k$
+  \EndIf
+\EndFor
+\State run Algorithm~\ref{alg:signal} with $\hat s_i$ in place of $s_i$ and $c=P$
+\Ensure daily series $R_d$ of the fitted signal; scored once on the test period
+\end{algorithmic}
+\end{algorithm}
+
 
 \textbf{Alternative designs.} To check that the reported rule is not a lucky choice among many, we define forty alternatives: five signals combined with eight trading rules. The eight rules are the combinations of three choices: with or without calls during the session, equal or inverse-volatility weights, and holding to the next close or five days longer. The five signals are the reported signal; the average of three readers minus the reaction so far; speaker groups weighted by their past rank correlation with returns \citep{sidhu2026voices}; the reported signal plus the change in uncertainty words \citep{matera2025calls}; and the reported signal plus call tone relative to press-release tone \citep{wu2026novel}. Designs are ranked on validation data (January 2021 to March 2024), and only the reported design and the top-ranked design are scored on the test period.
 
@@ -310,9 +368,11 @@ Section~\ref{sec:clock} reports the main result. Section~\ref{sec:assoc} locates
 
 The tradable return of the tone-change portfolio depends on whether a transcript exists at entry. Entered once a first transcript exists, the portfolio earns 56\bp{} per day with positions ($t=4.2$), with a Sharpe ratio at 10\bp{} of 1.04 over the full period and 1.47 in the test period, and a break-even cost of 28\bp{} per position. Entered once the final copy exists, it earns 35\bp{} ($t=2.9$). The deflated Sharpe ratios are 0.74 and 0.21, both below 0.95.
 
-Table~\ref{tab:audit} derives these numbers. It starts from the configuration of the first analysis, which enters every call 15 minutes after it ends and earns 92\bp{} per day in the test period ($t=4.7$, Sharpe ratio 2.3), and removes one shortcut per row. Using raw instead of winsorised returns and scaling the signal on the trailing 90 days (rows 1 and 2) leave the full-period mean at 66\bp. Row 3 applies the strict clock. At entry time $A$ the final copy that we score exists for only 24.8\% of calls: 98.5\% of calls held after the close, 1.0\% of calls during the session and 0.3\% of calls before the open (Table~\ref{tab:timing}). Entering only once it exists gives 35\bp{} ($t=2.9$) over the full period and 35 and 36\bp{} in the two sub-periods. Matching the two legs within call-timing class (row 4) does not change the result. Across these strict-clock variants the return is 35 to 45\bp{} ($t\approx3$) and positive in every year from 2020 to 2026, with Sharpe ratios of 0.5 to 0.7, break-even costs of 18 to 23\bp{} and deflated Sharpe ratios of 0.21 to 0.41.
+Table~\ref{tab:audit} derives these numbers by applying the six specifications of Table~\ref{tab:specs}. It starts from the configuration of the first analysis, which enters every call 15 minutes after it ends and earns 92\bp{} per day in the test period ($t=4.7$, Sharpe ratio 2.3), and removes one shortcut per row. Using raw instead of winsorised returns and scaling the signal on the trailing 90 days (rows 1 and 2) leave the full-period mean at 66\bp. Row 3 applies the strict clock. At entry time $A$ the final copy that we score exists for only 24.8\% of calls: 98.5\% of calls held after the close, 1.0\% of calls during the session and 0.3\% of calls before the open (Table~\ref{tab:timing}). Entering only once it exists gives 35\bp{} ($t=2.9$) over the full period and 35 and 36\bp{} in the two sub-periods. Matching the two legs within call-timing class (row 4) does not change the result. Across these strict-clock variants the return is 35 to 45\bp{} ($t\approx3$) and positive in every year from 2020 to 2026, with Sharpe ratios of 0.5 to 0.7, break-even costs of 18 to 23\bp{} and deflated Sharpe ratios of 0.21 to 0.41.
 
 Row 5 applies the first-transcript clock. A preliminary transcript exists at time $A$ for 72\% of calls (99.8\% after the close and 63\% otherwise). Entering these calls at $A$ and the rest once the final copy exists gives 56\bp{} ($t=4.2$) over the full period and 72\bp{} ($t=3.3$) in the test period, where the Sharpe ratio is 1.47 at 10\bp{} and 1.75 at 5\bp. Calls held after the close are entered the next morning, when the transcript exists under either clock, and earn 84 and 82\bp{} ($t=2.8$). Calls during the session earn 6\bp{} under the strict clock.
+
+Three further views support the result. Cumulated over the full period, the long-short return is 297\% when every call is entered 15 minutes after it ends, 254\% under the first-transcript clock and 160\% under the strict clock (Figure~\ref{fig:cum}). By calendar year, the return is positive in six of seven years under the first-transcript clock, the exception being 2023 ($-1$\bp), and in all seven years under the strict clock (Figure~\ref{fig:year}). As a function of the assumed cost, the Sharpe ratio after costs falls to zero at 33, 28 and 18\bp{} per position under the three clocks (Figure~\ref{fig:cost}).
 
 \begin{table}[!htb]
 \caption{The tone-change portfolio with one shortcut removed per row. Long-short return in bp per day with
@@ -323,8 +383,7 @@ Break-even: the round-trip cost per position at which the full-period mean is ze
 \end{table}
 
 \begin{figure}[!htb]
-\caption{Only the transcript clock matters. Once entry waits for the transcript that was scored, the test period
-stops being twice as strong as the years before it.}\label{fig:audit}
+\caption{Long-short return under the six specifications of Table~\ref{tab:specs}, by period. Rows 0 to 2 enter before the transcript exists. Under the strict clock (rows 3 and 4) the test period is no stronger than the earlier years.}\label{fig:audit}
 \centering\includegraphics[width=0.9\linewidth]{audit_steps}
 \end{figure}
 
@@ -337,13 +396,23 @@ to the end price.}\label{tab:timing}
 \end{table}
 
 \begin{figure}[!htb]
-\caption{Cumulative long-short return (sum of daily returns). The gap between the lines is what is earned in the
-hours between the end of the call and the publication of the transcript that was scored.}\label{fig:cum}
+\caption{Cumulative long-short return (sum of daily returns) under the three entry clocks. The gap between the top and the bottom line is what is earned in the hours between the end of the call and the publication of the transcript that was scored.}\label{fig:cum}
 \centering\includegraphics[width=0.9\linewidth]{cumulative}
+\end{figure}
+
+\begin{figure}[!htb]
+\caption{Long-short return by calendar year, bp per day with positions, under the first-transcript clock and the strict clock.}\label{fig:year}
+\centering\includegraphics[width=0.9\linewidth]{by_year}
+\end{figure}
+
+\begin{figure}[!htb]
+\caption{Annualised Sharpe ratio after costs as a function of the assumed cost per position, full period. The dots mark the break-even cost, at which the mean return after costs is zero.}\label{fig:cost}
+\centering\includegraphics[width=0.9\linewidth]{cost_curve}
 \end{figure}
 
 The 66\bp{} of rows 0 to 2 cannot be realised, because those rows assume that every call can be traded on its transcript 15 minutes after it ends, when three quarters of calls have no final copy. The difference between row 0 and row 3, about 30\bp, accrues in the hours between the end of the call and the publication of the final copy (Figure~\ref{fig:cum}). The first analysis found the test period twice as strong as the earlier years; under the strict clock the two periods agree (35 and 36\bp), so that pattern came from the clock and not from a stronger signal. We report row 5 as the result and row 3 as its lower bound, because row 5 takes the tone from the final copy under the assumption discussed in Section~\ref{sec:limits}.
 
+\FloatBarrier
 \subsection{When the information is priced}\label{sec:assoc}
 
 The earnings surprise and most of the language are priced before the call starts. The change in management's tone relative to the previous call is the only text variable that predicts the post-call return after controlling for the surprise, press-release tone and the reaction so far, and its effect ends at the next close.
