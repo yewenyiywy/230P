@@ -149,7 +149,7 @@ questions start.
 \FloatBarrier
 \section{Method}\label{sec:method}
 
-The method follows the order of an announcement. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return. Section~\ref{sec:scores} defines the text scores: how each of three readers (FinBERT, a dictionary and a language model) turns a text into a number, and why we use the change in that number from the firm's previous call. Section~\ref{sec:laddermethod} gives the method of the press-release study, whose results are in Section~\ref{sec:release}. Section~\ref{sec:callmethod} gives the method of the call study, whose results are in Section~\ref{sec:callresults}: the association tests, the trading signal and its portfolio, and the checks on the signal. Section~\ref{sec:inference} explains how the return of either study is judged, including the correction for the number of designs tried. Each procedure is first introduced in words and then stated as an algorithm. Table~\ref{tab:notation} lists the notation.
+The method follows the order of an announcement. Section~\ref{sec:clocks} defines the clocks: the moments at which a position can be entered, and the pieces into which these moments split the return. Section~\ref{sec:scores} defines the text scores: how each of three readers (FinBERT, a dictionary and a language model) turns a text into a number, and why we use the change in that number from the firm's previous call. Section~\ref{sec:laddermethod} gives the method of the press-release study, whose results are in Section~\ref{sec:release}. Section~\ref{sec:callmethod} gives the method of the call study, whose results are in Section~\ref{sec:callresults}: the association tests, the trading signal and its portfolio, and the checks on the signal. Section~\ref{sec:inference} explains how the return of either study is judged, including the correction for the number of designs tried. The two procedures built for this report, the model ladder of the press-release study and the point-in-time portfolio of the call study, are stated as algorithms; the others are given as formulas. Table~\ref{tab:notation} lists the notation.
 
 \begin{table}[H]
 \caption{Notation used throughout the report.}\label{tab:notation}
@@ -230,52 +230,22 @@ A text score is produced by a \emph{reader}: a procedure that turns a text into 
 
 \subsubsection{Step 1: a reader gives the tone}
 
-\textbf{Reader 1: FinBERT sentence tone.} Algorithm~\ref{alg:finbert} gives the procedure. The classifier is \texttt{finbert-tone} \citep{huang2023finbert}, a BERT-type transformer encoder with about 110 million parameters, pre-trained on corporate filings, call transcripts and analyst reports up to about 2019 and fine-tuned to label sentences; we use the published model without further training. For document $i$ and group $g$ with $n_{ig}$ sentences, the score is
+\textbf{Reader 1: FinBERT sentence tone.} The classifier is \texttt{finbert-tone} \citep{huang2023finbert}, a BERT-type transformer encoder with about 110 million parameters, pre-trained on corporate filings, call transcripts and analyst reports up to about 2019 and fine-tuned to label sentences; we use the published model without further training. Each sentence of at least four words is labelled positive, neutral or negative. For document $i$ and group $g$ with $n_{ig}$ such sentences,
 \begin{equation}
 T_{ig} \;=\; \frac{\#\{\text{positive}\} - \#\{\text{negative}\}}{n_{ig}} \in [-1,1].
 \end{equation}
 
-\begin{algorithm}[H]
-\caption{Reader 1: FinBERT sentence tone}\label{alg:finbert}
-\begin{algorithmic}[1]
-\Require cleaned text of document $i$, split into groups $g$; sentence classifier $f$ (\texttt{finbert-tone})
-\For{each group $g$}
-  \State split the text into sentences and keep those of at least four words: $n_{ig}$ sentences
-  \State label each sentence $\ell\gets\arg\max f(\text{sentence})\in\{\text{positive},\text{neutral},\text{negative}\}$
-  \State $T_{ig}\gets(\#\{\ell=\text{positive}\}-\#\{\ell=\text{negative}\})/n_{ig}$
-\EndFor
-\Ensure tone $T_{ig}\in[-1,1]$ for each group
-\end{algorithmic}
-\end{algorithm}
+\textbf{Reader 2: dictionary.} With $P_{ig}$ and $N_{ig}$ the numbers of words from the positive and negative lists of the Loughran--McDonald finance dictionary \citep{loughran2011liability},
+\begin{equation}
+T^{D}_{ig}=\frac{P_{ig}-N_{ig}}{P_{ig}+N_{ig}}\in[-1,1].
+\end{equation}
+For press releases the dictionary reading also includes phrase flags for raised, lowered and reaffirmed guidance.
 
-\textbf{Reader 2: dictionary.} Algorithm~\ref{alg:dict} counts the positive and negative words of the Loughran--McDonald finance dictionary \citep{loughran2011liability}. It needs no model at all, which makes it the simplest check. For press releases the dictionary reading also includes phrase flags for raised, lowered and reaffirmed guidance.
-
-\begin{algorithm}[H]
-\caption{Reader 2: dictionary tone}\label{alg:dict}
-\begin{algorithmic}[1]
-\Require the same cleaned text and groups; lists of positive and negative words
-\For{each group $g$}
-  \State $P\gets$ number of words in the positive list;\quad $N\gets$ number of words in the negative list
-  \State $T^{D}_{ig}\gets(P-N)/(P+N)$
-\EndFor
-\Ensure dictionary tone $T^{D}_{ig}\in[-1,1]$ for each group
-\end{algorithmic}
-\end{algorithm}
-
-\textbf{Reader 3: language-model probes (press releases only).} Algorithm~\ref{alg:llm} asks a language model six yes/no questions about the narrative of a press release and records the probability of the answer ``Yes''. The model is \texttt{Qwen1.5-7B-Chat}, an instruction-tuned decoder with about 7 billion parameters, run locally in 4-bit form; its weights are dated 7 March 2024, which is why the test period starts in April 2024. The six questions are: good news, results better than expected, guidance raised, guidance lowered, margins up, material negative surprise. We use the probability of ``Yes'' and not a parsed rating, because ratings from a model of this size barely varied.
-
-\begin{algorithm}[H]
-\caption{Reader 3: language-model probes}\label{alg:llm}
-\begin{algorithmic}[1]
-\Require the first 5{,}000 characters of the release narrative; language model $M$; questions $q_1,\ldots,q_6$
-\For{each question $q_k$}
-  \State prompt $M$ with the text, $q_k$ and ``Answer Yes or No.''
-  \State read the probabilities that $M$ assigns to ``Yes'' and ``No'' as its first output token
-  \State $p_k\gets\Pr(\text{Yes})/\big(\Pr(\text{Yes})+\Pr(\text{No})\big)$
-\EndFor
-\Ensure probabilities $p_1,\ldots,p_6$; net score $p_{\text{good}}-p_{\text{negative}}$
-\end{algorithmic}
-\end{algorithm}
+\textbf{Reader 3: language-model probes (press releases only).} \texttt{Qwen1.5-7B-Chat}, an instruction-tuned decoder with about 7 billion parameters run locally in 4-bit form, reads the first 5{,}000 characters of the release narrative and answers six yes/no questions: good news, results better than expected, guidance raised, guidance lowered, margins up, material negative surprise. For question $k$, with $\Pr(\cdot)$ the model's probability of its first output token,
+\begin{equation}
+p_{k}=\frac{\Pr(\text{Yes})}{\Pr(\text{Yes})+\Pr(\text{No})},\qquad \text{net score}=p_{\text{good}}-p_{\text{negative}}.
+\end{equation}
+The weights are dated 7 March 2024, so the test period starts in April 2024.
 
 \subsubsection{Step 2: from tone to tone change}
 
@@ -331,38 +301,25 @@ The call study has three steps: tests of whether a text score is related to a pi
 
 \subsubsection{Association tests}\label{sec:assocmethod}
 
-We test whether a score is related to a piece of the return in four ways. The four tests answer the same question under different assumptions, and a result that holds in all four does not depend on any one of them.
+We test whether a score $z$ is related to a return piece $y$ in four ways. Let $d(i)$ be the exit day of call $i$ and $D$ the number of exit days.
 
 \textbf{(i) Pooled regression.} For a return piece $y^{p}\in\{d^{LS},d^{SA},r^{A},r^{A_f},\ldots\}$ and a score $z$ standardised to unit variance,
 \begin{equation}\label{eq:reg}
 y^{p}_i \;=\; \alpha_{d(i)} + \beta^{p} z_i + \bm{\gamma}^{\top}\mathbf{x}_i + \varepsilon_i ,
 \end{equation}
-where $\alpha_{d(i)}$ is a fixed effect for the day of the end price, which absorbs the market and any shock common to that day, and $\mathbf{x}_i$ holds controls when stated (three measures of the earnings surprise, the reaction so far, size, book-to-market, momentum, one-month return, volatility, analyst count and dispersion). The slope $\beta^{p}$ is in percentage points of return per standard deviation of the score. Standard errors are clustered by firm and by day \citep{cameron2011multiway}. This test gives the size of the relation and allows many controls, but it assumes that the relation is linear and it can be moved by extreme returns.
+where $\alpha_{d(i)}$ is an exit-day fixed effect and $\mathbf{x}_i$ holds controls when stated (three measures of the earnings surprise, the reaction so far, size, book-to-market, momentum, one-month return, volatility, analyst count and dispersion). $\beta^{p}$ is in percentage points per standard deviation of $z$; standard errors are clustered by firm and day \citep{cameron2011multiway}.
 
-\textbf{(ii) Fama--MacBeth regression.} One cross-sectional regression of the return on the score is run for each exit day, and the test is on the mean of the daily slopes \citep{fama1973risk}. Each day counts once, so the result does not depend on how the errors of calls that share a day are modelled.
+\textbf{(ii) Fama--MacBeth regression} \citep{fama1973risk}. With $b_d$ the slope of $y$ on $z$ among the calls of day $d$ (days with at least ten calls),
+\begin{equation}
+\bar b=\tfrac1D\textstyle\sum_d b_d,\qquad t=\bar b\,\sqrt{D}/\operatorname{sd}_d(b_d).
+\end{equation}
 
-\textbf{(iii) Daily rank correlation.} For each exit day we compute the rank correlation between the score and the return, and test the mean over days. Only the ordering of the two variables is used, so the result is insensitive to extreme values and does not assume a linear relation.
+\textbf{(iii) Daily rank correlation.} $\rho_d$ is the Spearman correlation of $z$ and $y$ among the calls of day $d$; $\bar\rho$ and its $t$ are computed as in (ii).
 
-\textbf{(iv) Permutation test.} The score is shuffled among the calls that exit on the same day, 2{,}000 times, and the statistic is recomputed each time. The $p$-value is the share of shuffles with a result at least as large as the actual one. This test makes no assumption about the distribution of returns.
-
-Algorithm~\ref{alg:tests} states the four tests in one place.
-
-\begin{algorithm}[H]
-\caption{Four tests of the relation between a score and a return}\label{alg:tests}
-\begin{algorithmic}[1]
-\Require calls $i$ with score $z_i$, return $y_i$ and exit day $d(i)$; $D$ exit days
-\State \textbf{(i)} estimate \eqref{eq:reg} on all calls; report $\hat\beta$ and its $t$-statistic clustered by firm and day
-\State \textbf{(ii)} for each day $d$ with at least ten calls: $b_d\gets$ slope of $y$ on $z$ among the calls of day $d$
-\State \hspace{1.6em} report $\bar b=\operatorname{mean}_d b_d$ and $t=\bar b\,\sqrt{D}/\operatorname{sd}_d(b_d)$
-\State \textbf{(iii)} for each day $d$: $\rho_d\gets$ rank correlation of $z$ and $y$ among the calls of day $d$; report $\bar\rho$ and its $t$ as in (ii)
-\State \textbf{(iv)} $S\gets$ the statistic on the actual data (the slope, or the long-short return)
-\For{$m=1,\ldots,2000$}
-  \State shuffle $z$ among the calls of each day;\quad $S_m\gets$ the statistic on the shuffled data
-\EndFor
-\State \hspace{1.6em} report $p=\#\{m:S_m\ge S\}/2000$
-\Ensure $\hat\beta$, $\bar b$, $\bar\rho$ with $t$-statistics; permutation $p$-value
-\end{algorithmic}
-\end{algorithm}
+\textbf{(iv) Permutation test.} With $S$ the statistic on the data (a slope or a long-short return) and $S_m$ the same statistic after shuffling $z$ among the calls of each day,
+\begin{equation}
+p=\frac{\#\{m:\ S_m\ge S\}}{M},\qquad M=2{,}000.
+\end{equation}
 
 Sections~\ref{sec:pieces} to \ref{sec:robust} use the pooled regression, because they need controls. Section~\ref{sec:othertests} applies all four tests to the trading signal of Section~\ref{sec:portfolio}.
 
@@ -415,25 +372,11 @@ The dictionary of Section~\ref{sec:scores} takes the place of FinBERT, and the r
 
 \paragraph{Fitted weights}
 
-The signal $s_i$ is a plain average with no fitted parameters. Nine features are available at entry: the three FinBERT tone changes, the three dictionary tone changes, the change in the share of uncertainty words in prepared remarks and in answers, and the price reaction before entry, each scaled on the trailing 90 days. The target is the return under the first-transcript clock minus the day's average. We fit ridge regression, with the penalty chosen by cross-validation inside the training sample, and gradient-boosted trees \citep{ke2017lightgbm} with fixed settings (300 trees, 8 leaves, learning rate 0.03, average of five seeds). Ridge regression is a linear regression whose weights are shrunk towards zero by a penalty, which keeps them stable when the features are correlated. Gradient-boosted trees add up many small decision trees, each fitted to the errors left by the trees before it, and can therefore represent non-linear effects and interactions between features. A third model is a ridge regression on 80 principal components of the FinBERT sentence embedding of prepared remarks and of its change from the previous call, with the strict return as its target. All models are refitted each quarter on calls that ended at least five days earlier, and each forecast is traded with Algorithm~\ref{alg:signal} in place of $s_i$ (Algorithm~\ref{alg:walk}).
-
-\begin{algorithm}[H]
-\caption{Walk-forward fitted signal}\label{alg:walk}
-\begin{algorithmic}[1]
-\Require calls $i$ with features $\mathbf{x}_i\in\mathbb{R}^{9}$ known at entry, exit day $d(i)$, learner $f$ (ridge regression or gradient-boosted trees)
-\State $y_i\gets\operatorname{clip}\big(r^{P}_i-\operatorname{mean}_{j:\,d(j)=d(i)}r^{P}_j,\,-10,\,10\big)$ \Comment{return in excess of the same-day average}
-\For{each calendar quarter $k$ from 2021Q1}
-  \State $\mathcal{T}_k\gets\{j:\ d(j)<\text{first day of }k-5\text{ days}\}$ \Comment{only calls whose outcome is known}
-  \If{$|\mathcal{T}_k|\ge3000$}
-    \State fit $f_k$ on $\{(\mathbf{x}_j,y_j):j\in\mathcal{T}_k\}$ \Comment{ridge: features standardised and penalty chosen within $\mathcal{T}_k$}
-    \State $\hat s_i\gets f_k(\mathbf{x}_i)$ for every call $i$ dated in quarter $k$
-  \EndIf
-\EndFor
-\State run Algorithm~\ref{alg:signal} with $\hat s_i$ in place of $s_i$ and $c=P$
-\Ensure daily series $R_d$ of the fitted signal; scored once on the test period
-\end{algorithmic}
-\end{algorithm}
-
+The signal $s_i$ is a plain average with no fitted parameters. Three models fit it instead: ridge regression (penalty chosen by cross-validation) and gradient-boosted trees \citep{ke2017lightgbm} (300 trees, 8 leaves, learning rate 0.03, five seeds) on nine features $\mathbf{x}_i$ known at entry (three FinBERT and three dictionary tone changes, the change in uncertainty words in prepared remarks and in answers, the reaction before entry, each scaled on the trailing 90 days); and ridge regression on 40 principal components each of the FinBERT sentence embedding of prepared remarks and of its change from the previous call. The target is the return in excess of the same-day average,
+\begin{equation}
+y_i=\operatorname{clip}\Big(r^{P}_i-\operatorname*{mean}_{j:\,d(j)=d(i)}r^{P}_j,\,-10,\,10\Big),
+\end{equation}
+with $r^{A_f}$ in place of $r^{P}$ for the embedding model. In each calendar quarter $k$ from 2021, model $f_k$ is fitted on $\mathcal{T}_k=\{j:\ d(j)<\text{start of }k-5\text{ days}\}$ (at least 3{,}000 calls) and gives $\hat s_i=f_k(\mathbf{x}_i)$ for the calls of quarter $k$, which are traded with Algorithm~\ref{alg:signal} in place of $s_i$.
 
 \paragraph{Alternative designs}
 
@@ -450,27 +393,13 @@ The signal $s_i$ is a plain average with no fitted parameters. Nine features are
 
 \textbf{Eight trading rules.} The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: trade all calls or drop calls held during the session; weight positions equally or by the inverse of the stock's 20-day volatility; exit at the next close or hold five trading days longer. Everything else is as in Algorithm~\ref{alg:signal}: quintiles of the signal, at least five calls per exit day, first-transcript clock.
 
-Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. The designs are ranked on validation data (January 2021 to March 2024), and only design 1 and the top-ranked design are scored on the test period (Algorithm~\ref{alg:search}).
+Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after costs of 10\bp{} on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
 
 \begin{table}[H]
 \caption{The forty alternative designs: five signals (rows) crossed with eight trading rules (columns). Each cell is the number of a design. Design 1 is the reported rule.}\label{tab:designs}
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/design_ids}}
 \end{table}
-
-\begin{algorithm}[H]
-\caption{Search over alternative designs}\label{alg:search}
-\begin{algorithmic}[1]
-\Require five signals and eight trading rules, hence forty designs; validation period (January 2021 to March 2024); test period (April 2024 onwards)
-\For{each design $j=1,\ldots,40$}
-  \State run Algorithm~\ref{alg:signal} with the signal and the trading rule of design $j$, with $c=P$, on the validation period
-  \State $\mathrm{SR}_j\gets$ annualised Sharpe ratio after costs of 10\bp
-\EndFor
-\State $j^{\star}\gets\arg\max_j \mathrm{SR}_j$
-\State score the reported design and design $j^{\star}$ once on the test period
-\Ensure validation ranking of the forty designs; test-period Sharpe ratios of the reported design and of $j^{\star}$
-\end{algorithmic}
-\end{algorithm}
 
 \subsection{Judging the return}\label{sec:inference}
 
