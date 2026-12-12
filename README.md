@@ -41,7 +41,7 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | 5.3.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
 | 5.3.2 fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 5.3.3 |
 | 5.3.3 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 4 the press release (4.1 association, 4.2 trading, 4.3 checks) | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+| 4 press-release study (4.1 to 4.5) | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
 
 `qwen_calls` (the language model on the calls, `notebooks/qwen_calls_colab.ipynb`) gives Section 5.3.2, which covers
 the 121 firms read before the run stopped. `underreaction` (strong news, weak reaction) still runs and writes to
