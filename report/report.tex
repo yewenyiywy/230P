@@ -920,105 +920,161 @@ The result does not depend on one sample or period. The coefficient on the chang
 
 \subsection{Comparative findings}
 
-The two studies give the same answer at two different moments. On the press release, the language model is the best reader ($+0.69$, $t=2.4$, in the test period), yet trading minutes later earns only what shorting every release earns ($+15.5$\bp{} per trade with no signal), and the highest deflated Sharpe ratio is 0.31. On the call, the change in tone predicts the post-call return (35\bp{} per day, $t=2.9$) and passes four tests, but 46\% of the paper profit accrues before the transcript exists and the quoted spread takes most of the rest (\netStrict\bp, $t=\tNetStrict$). In both studies a better reader or a more flexible model did not produce a better trade.
+The press-release and earnings-call studies examine different stages of the same disclosure process. Despite their differences in data, trading rules and signal construction, both reveal a gap between the information contained in earnings text and the economic value of trading on it.
+
+For press releases, Qwen explains early price movements better than FinBERT, yet trading performance stays the same. Most of the observed profit appears attributable to the average decline that follows releases, with little left for stock selection.
+
+Earnings calls present a different pattern. Changes in call tone remain associated with future returns even after the final transcript becomes available. However, 46\% of the apparent post-call return accrues before the transcript is published. The remaining gross spread of 35\bp{} falls to \netStrict\bp{} after quoted trading costs and loses its statistical significance.
+
+The distinction between these results is important. The press-release study finds little evidence of incremental trading value under the tested designs, whereas the earnings-call study identifies residual predictability that is substantially weakened by information delays and execution costs. Together, they suggest that the economic value of financial text depends on more than the ability to extract information from it.
 
 \subsection{Economic implications}
 
 \subsubsection{Market efficiency}
 
-In our sample the change in call tone still predicts returns after the final transcript is public (35\bp{} per day, $t=2.9$), but the quoted spread takes most of it (\netStrict\bp{} left, $t=\tNetStrict$).
+The earnings-call results illustrate how return predictability can coexist with a market that is close to efficient in economic terms. Changes in tone remain associated with returns after the final transcript is published, and exploiting this relationship requires investors to incur trading costs.
 
-The predictability is therefore statistically real and economically small. Semi-strong market efficiency would have public information in the price at once, so the first half of this result looks like a violation. Trading costs reconcile the two: prices adjust with a delay, and what is left is about as large as the cost of trading on it, so arbitrageurs have little reason to remove it. This is the classic limits-to-arbitrage argument. Limited attention, the cost of processing unstructured text and a risk premium are candidate reasons for the delay itself; telling them apart is left for future work.
+The gross long-short spread of 35\bp{} declines to \netStrict\bp{} after quoted spreads, with its $t$-statistic falling from 2.9 to \tNetStrict. After accounting for strategy selection, the deflated Sharpe ratio is only \dsrNetStrict. The evidence for statistical predictability is therefore considerably stronger than the evidence for profitable trading.
+
+This distinction matters for interpreting market efficiency. In a market with trading frictions, small return predictabilities may persist because the expected gains from exploiting them are too small to compensate investors for execution costs and risk. Our findings are consistent with this interpretation; whether the remaining predictability reflects mispricing, risk compensation or another mechanism remains open.
 
 \subsubsection{Information processing}
 
-The regressions show that numbers and language reach prices at different speeds. The earnings surprise is tied almost entirely to the return before the call, while the change in tone still predicts the return after it (Section~\ref{sec:assoc}). Put simply, the market has finished with the numbers before the call starts and is still working on the language after it ends.
+The remaining question is why some types of earnings information exhibit more persistent return associations than others. Our return decomposition shows that earnings surprises are primarily associated with price movements before the call, whereas changes in managerial tone retain a stronger association with subsequent returns.
 
-A simple view of announcements has everything priced together. The cost of processing is a likely reason for the difference. A surprise is a number set against a published consensus, and a machine computes it in seconds; judging whether management sounds more cautious than expected takes context and a comparison with the firm's own past statements. Our evidence is about timing; how investors actually process the text remains to be observed directly.
+One possible explanation lies in the cost of processing different forms of information. An earnings surprise can be calculated directly by comparing reported earnings with an observable consensus forecast. Interpreting managerial language is harder, because its meaning depends on context, the firm's previous statements and expectations about its current performance.
+
+A decline in tone, for example, may be informative even when management continues to describe the business in broadly positive terms. Identifying such a change requires a comparison with earlier disclosures, which goes beyond classifying the current one.
+
+These differences in information-processing requirements may help explain the observed return patterns. The regressions identify when returns are associated with different disclosures; how individual investors process them remains to be observed.
 
 \subsubsection{Latency and liquidity}
 
-Waiting for the final transcript costs 46\% of the paper return, and the loss depends on when the call is held (Table~\ref{tab:timing}). Calls during the session lose almost everything. Calls after the close lose almost nothing, because either way they are entered at the next open, and the open is exactly when spreads are widest.
+Even when textual information retains predictive value, its economic usefulness depends on whether investors can act on it at a reasonable cost.
 
-The value of the signal thus depends on two things that pull in opposite directions: how early the text is available, and how expensive it is to trade at that moment. The usual intuition is that the fastest trader earns the most; here the calls that lose nothing to delay are also the most expensive to trade. A trader's real problem is to choose the entry time that maximises the expected return net of the cost at that time. Our evidence poses this question and leaves the optimum to be located.
+The variation across trading sessions illustrates this problem. For intraday calls, waiting for the final transcript reduces the gross return spread from 64\bp{} to 6\bp. For after-hours calls, the corresponding reduction is much smaller, from 84\bp{} to 82\bp, because both entry rules typically lead to execution at the next regular-session open.
+
+Preserving the gross return is only half of a profitable trade. After-hours calls face an average round-trip quoted cost of \cAfter\bp{} per position, substantially higher than the costs associated with pre-market and intraday calls.
+
+These findings motivate a trade-off between information latency and execution costs. Entering earlier may preserve more predictive value, but trading when liquidity is limited can consume that advantage. Waiting for better liquidity may reduce execution costs while allowing further price adjustment.
+
+The relevant economic objective is therefore to maximise expected returns net of trading costs, a broader goal than minimising the delay between information arrival and execution. Identifying the optimal entry time requires a more detailed analysis of how both expected returns and execution costs evolve after the disclosure.
 
 \subsubsection{Return asymmetry}
 
-The profit comes from the short side and from the script. Stocks whose tone deteriorated fall by $17.9$\bp{} relative to the day's average ($t=-3.1$), while stocks whose tone improved do not differ from it, and prepared remarks carry far more of the signal than the question-and-answer part (Section~\ref{sec:explain}). The market, in other words, is slower to price a cautious script than an upbeat one.
+Trading frictions become particularly relevant because the earnings-call signal derives much of its predictive value from firms with deteriorating tone. After the final transcript becomes available, these firms underperform the same-day average by 17.9\bp{} ($t=-3.1$), while firms with improving tone outperform it by only 8.5\bp, an estimate that is statistically insignificant ($t=1.4$).
 
-Both points run against common views: prices should respond to good and bad news alike, and the unscripted part of a call is usually regarded as the informative one \citep{matsumoto2011calls}. One explanation covers both. Managers have reason to sound positive, so a script that is less optimistic than last quarter's is a deliberate signal, and acting on bad news requires a short sale, which is costlier and slower than a purchase. Investor optimism and the ambiguity of hedged language are further candidates, and all of them remain to be tested. For trading, the consequence is that borrowing costs come on top of the quoted spread, so the realisable net return is likely lower still.
+This asymmetry suggests that negative changes in managerial language warrant particular attention. The speaker-level results further indicate that changes in prepared remarks are more strongly associated with subsequent returns than changes in the question-and-answer portion of the call.
+
+Prepared remarks are deliberately constructed communications. If managers generally prefer to present their firms favourably, a reduction in optimism relative to previous disclosures may convey information that the level of sentiment alone conceals.
+
+Several mechanisms could explain why negative tone changes exhibit stronger return associations, including strategic disclosure, investor attention and short-sale constraints. Distinguishing among them is left for future work.
+
+The concentration of predictability in the short leg has a direct economic implication. Exploiting the signal requires investors to sell short, making borrowing costs and stock availability particularly important. Since both lie outside our quoted-spread estimates, the remaining net return may overstate the profitability achievable in practice.
 
 \subsubsection{Model complexity}
 
-Across both studies a better reader did not produce a better trade. The language model explains the market's reaction to the press release better than FinBERT, yet its rung of the ladder earns about the same as the rung below it. On the calls a word count matches FinBERT, and the fitted models perform on par with the plain average (Section~\ref{sec:models}).
+The preceding results also help explain why greater model complexity and greater economic value are separate things.
 
-Extracting information and earning from it are evidently two different abilities. One would expect a larger model to forecast returns better, and evidence from news headlines supports that expectation \citep{lopezlira2023chatgpt}. Timing reconciles the two: the extra information a better reader extracts is information the market also sees quickly, so it is already in the price when the trade can be made. What a better reader is worth depends on how much of what it adds is still unpriced at entry. Model capacity may well matter in other settings: here the language model ran in one configuration and on part of the calls (Section~\ref{sec:limits}), so a fuller comparison is left open.
+In the press-release study, Qwen provides a stronger explanation of early price movements than FinBERT, while adding its scores leaves subsequent trading performance statistically unchanged. In the earnings-call study, a financial dictionary reproduces much of the FinBERT result, while fitted signal combinations perform on par with the simple average.
+
+A model can therefore improve the measurement of information while leaving the prediction of returns available at execution unchanged. If the additional information it extracts is already reflected in prices, its contribution to trading performance may be limited.
+
+The appropriate criterion for evaluating financial language models is how much incremental information they provide about future returns given what is already known at the time of trading, a stricter test than how much information they extract from a document.
+
+Our experiments suggest that information availability, signal construction and execution costs deserve at least as much attention as model sophistication. Model capacity may still matter, particularly given the limited range of language models and configurations examined.
 
 \subsection{Limitations}
 
 \subsubsection{Execution}
 
-We charge each call-study position the quoted half-spread at entry and exit (median half-spread \hsMedian\bp), so the true cost of trading is probably higher than the one we report. Several costs lie outside the spread: an order larger than the quoted size pays more, short positions carry a borrowing cost that our data do not contain, and market impact and capacity are left out.
+Quoted bid-ask spreads provide a more realistic estimate of trading costs than a uniform cost assumption, and they still capture only part of the cost of implementing the strategy.
 
-The spread itself is also measured with some error. The quote is the one in force at the end of the entry minute, and the few positions without a usable quote (under 1\%) are charged the median cost of their timing class and year. Gross returns use trade prices while costs are half-spreads around the mid-quote, and how closely the two match at entry is still to be audited. In the other direction, quotes in the first minute after the open, which set the cost of after-close calls, may be wider than what a patient order would pay.
+The earnings-call study assumes execution at a cost equal to the quoted half-spread at entry and exit. Orders exceeding the available quoted size may incur additional costs, while short positions introduce borrowing fees and availability constraints. Market impact and portfolio capacity are also outside the present analysis.
 
-In the press-release study, the release minute is located from the burst of trades in a window that extends 30 minutes past the candidate time. The choice of window uses minutes after the release, so the entry may be slightly earlier than a live system would achieve.
+The alignment between prices and quotes introduces further measurement uncertainty. Gross returns are calculated from trade prices, whereas spread costs are measured relative to the mid-quote. The quote used is the one available at the end of the entry minute, and missing quotes, representing less than 1\% of positions, are replaced with the median cost for the corresponding year and call timing.
+
+For press releases, the release timestamp is refined using trading activity within a window that extends beyond the candidate publication time. Because this procedure uses subsequent market observations, it may identify an earlier entry than would be possible in a real-time implementation.
+
+These limitations imply that the estimated net returns should be interpreted as quote-adjusted backtest results, one step short of fully implementable portfolio returns.
 
 \subsubsection{Timing}
 
-We score the final copy of every transcript, because it is the only copy in our data, so one of our three entry clocks rests on an assumption. A transcript is published twice: a preliminary copy within hours of the call and an edited final copy later. The first-transcript clock, and the comparisons of Section~\ref{sec:models} that use it, enter when the preliminary copy exists but score the final one. This is valid if the two copies have nearly the same tone, which is likely because they record the same call, and which remains to be tested; if they differ, the preliminary copy could put different stocks in the portfolio. The strict clock, which gives the main result, is free of this assumption, and so are calls after the close, where the final copy exists at entry for 98.5\% of calls.
+The interpretation of the entry-clock comparison depends on which transcript version is available when the signal is constructed.
 
-Three smaller gaps concern dates. Transcripts carry no time stamp per sentence, so a signal built from prepared remarks alone, entered before the questions start, is beyond our data. The surprise data end in December 2025, so regressions that control for the surprise stop there while the portfolio runs to November 2026. And a model may have seen the outcomes it is asked about if they occurred before its training ended: FinBERT's training text ends about 2019, before every portfolio result, while the language model's training ended in March 2024, so only its results after that date are free of this concern.
+Our textual data contain only final transcripts. The strict clock therefore provides the main point-in-time result. The first-transcript clock, by contrast, assumes that tone measured from the final transcript is sufficiently similar to tone that could have been measured from the preliminary version. Differences between the two versions could alter signal rankings and portfolio composition, so this clock remains an assumption-dependent comparison.
+
+The absence of sentence-level timestamps also leaves open whether a signal constructed from prepared remarks could be traded before the question-and-answer session begins.
+
+Two additional timing limitations concern the coverage of financial data and language-model training. Earnings-surprise data end in December 2025, restricting the controlled regressions to an earlier period than the portfolio analysis. Furthermore, historical language-model scores may be affected by training-data exposure. We therefore place the Qwen test period after the date of its model weights; other potential sources of research selection bias remain.
 
 \subsubsection{Inference}
 
-We tried about 100 variants of the call strategy, and our tests relate returns to text without an experiment, so part of the result may be luck and all of it is correlation. On luck: the variants are the signals, horizons and periods tried before the rule was fixed, the entry clocks, the forty alternative designs and the three fitted models. Every deflated Sharpe ratio of the call study uses this count, and all of them stay below the conventional threshold of 0.95.
+The statistical evidence should be interpreted in light of both strategy selection and the observational nature of the research.
 
-On correlation: Section~\ref{sec:assoc} shows when each text variable is related to the return, and the cause may lie elsewhere. A change in fundamentals, for example, can move the price at the release and also make managers speak more cautiously later, which produces the association without the text itself moving the price.
+Approximately 100 variants were explored in the earnings-call study, including alternative signals, holding periods, entry clocks and fitted models. All of the resulting cost-adjusted deflated Sharpe ratios fall below the threshold of 0.95. Positive backtested returns alone therefore fall short of establishing a robust trading strategy.
+
+The regressions also identify associations, a weaker claim than causal effects. For example, a deterioration in firm fundamentals may simultaneously generate an adverse price reaction to the press release and more cautious language during the subsequent call. A correlation between call tone and earlier returns would then arise even if the language itself played no causal role in those price movements.
+
+Accordingly, our findings establish the timing and magnitude of measured return associations; the precise mechanisms through which information enters prices remain to be identified.
 
 \subsubsection{Scope}
 
-We ran the language model in one configuration and on part of the sample, so its results describe this setup and leave open what language models can do in general. On the calls it read only the prepared remarks of 1{,}476 calls of 121 firms, so Section~\ref{sec:llmcalls} describes those firms and may differ for the whole S\&P~500. On the press releases it is one model (\texttt{Qwen1.5-7B-Chat} in 4-bit form), six questions and one run, and it reads only the first 5{,}000 characters of each release (the median release has 7{,}300 after cleaning).
+The language-model experiments cover a narrower range of documents and model configurations than the FinBERT analysis.
 
-The press-release conclusion that the profit is drift is based on averages from a summary table; per-trade statistics would be a stronger test. Whether the drift is a feature of the market or of thin quotes outside trading hours is also open.
+For earnings calls, Qwen scores only the prepared remarks of 1{,}476 calls from 121 firms (Section~\ref{sec:llmcalls}). For press releases, the experiment uses a single quantised model, six questions, and the first 5{,}000 characters of each document. The results therefore describe the tested scoring procedure; the general capabilities of large language models are a separate question.
+
+The press-release return attribution also relies on aggregated results across models and entry delays. A trade-level comparison would provide a stronger test of whether stock selection adds value beyond the unconditional drift. The economic origin of that drift, including the possible contribution of limited extended-hours liquidity, remains unresolved.
 
 \subsection{Future research}\label{sec:future}
 
 \subsubsection{Tone surprise}
 
-Does the market respond to the change in tone, or to how far the tone is from what was expected? Our signal compares tone with the firm's previous call, which is only a proxy for expected tone, and no consensus for tone is published.
+A natural extension is to distinguish changes in managerial tone from deviations in tone relative to market expectations.
 
-A simple approach is to build the expectation and trade on the surprise. Three constructions are feasible: (i) the tone of analyst reports and previews issued before the call; (ii) a forecast of call tone from information available before the call (the earnings surprise, the release, the firm's earlier calls and those of peers already held that quarter), with the forecast error as the signal; (iii) a language model that is given the consensus estimates and asked whether the call is better or worse than expected. The test is whether the tone surprise predicts the post-call return beyond the tone change used here.
+Our current signal uses the previous earnings call as a benchmark. However, changes in firm fundamentals may cause investors to anticipate a deterioration in managerial language before the call takes place. In that case, a negative tone change would carry little new information.
+
+Expected tone could be estimated from analyst previews, historical company disclosures, earnings surprises or information from peer companies. Alternatively, a language model could evaluate the current disclosure relative to observable consensus expectations.
+
+The resulting tone surprise would measure the difference between observed and expected language. Its incremental predictive value could then be evaluated against the existing tone-change signal.
 
 \subsubsection{Real-time signals}
 
-Is the delay of the text what limits its value? About half of the paper profit is earned between the end of the call and the publication of the transcript.
+The observed difference between early-entry and final-transcript returns motivates a closer examination of real-time information processing.
 
-A simple approach is to transcribe the call audio with a speech-to-text model as the call runs, score the tone with the same reader, and enter at the end of the call. Two things can then be checked on the same calls: how closely the real-time tone matches the tone of the final transcript, and how much of the 46\% lost to waiting is recovered.
+Live audio and streaming transcription would make portions of the call available before the final transcript is published. Such data would allow signals to be constructed as information arrives, ahead of the completed document.
+
+A direct comparison between real-time and final-transcript signals could establish how much signal quality is lost through earlier measurement and whether the reduction in latency compensates for that loss.
 
 \subsubsection{Execution timing}
 
-When is the best moment to enter, given that the signal decays while spreads narrow? Calls after the close keep their return but are entered at the open, when trading is most expensive.
+Earlier information availability is valuable only if it can be combined with sufficiently inexpensive execution.
 
-A simple approach is to enter the same after-close positions at several delays after the open (for example 1, 5, 15, 30 and 60 minutes), take the quoted spread at each delay, and plot the net return against the delay. The peak of that curve is the entry time to use.
+The high quoted spreads associated with after-hours calls make them a particularly relevant setting for studying this relationship. Evaluating entry at several intervals after the next market open would reveal how expected gross returns and quoted execution costs evolve together.
+
+This analysis could identify whether delaying execution improves net performance despite the potential decay of the signal.
 
 \subsubsection{Return asymmetry}
 
-Why is the association stronger when tone deteriorates? Short-sale constraints and a slow reaction to bad news are the two leading explanations.
+The stronger return association among firms with deteriorating tone raises questions about the role of investor behaviour and trading constraints.
 
-A simple approach is to split the short leg by how hard the stock is to borrow (borrowing fee or short interest) and by how closely it is followed (analyst coverage, size, the number of other firms reporting that day). A return concentrated in hard-to-borrow stocks points to short-sale constraints; a return concentrated in thinly followed stocks points to slow reaction.
+Future tests could examine whether this asymmetry varies with borrowing costs, stock availability, liquidity, analyst coverage and the concentration of earnings announcements. These comparisons could help assess whether the observed pattern is consistent with short-sale constraints, limited attention or other explanations for asymmetric price adjustment.
 
 \subsubsection{Semantic attribution}
 
-What in the text is actually new? We explain the signal by speaker group and by returns, and two readers of the same text agree only partly (rank correlations of 0.54 for releases and 0.57 for calls).
+Speaker-level attribution identifies prepared remarks as an important source of predictability; which specific disclosures account for the result remains unknown.
 
-A simple approach is to use the sentence-level scores that already exist: tag each sentence by topic (guidance, risks, revenue, margins), rebuild the tone change from one topic at a time, and see which topic carries the return. The same split shows where FinBERT and the dictionary disagree.
+The existing sentence-level scores provide a starting point for separating changes in tone related to guidance, revenue, margins, operating risks and other business conditions. Such an analysis would connect the statistical signal more directly to the underlying economic information.
+
+Comparing model scores across these categories could also clarify why different textual readers agree only partially and whether their disagreements contain useful information.
 
 \subsubsection{Model capacity}
 
-Is the constraint the model or the data? The ridge probe suggests that sentence embeddings contain information beyond tone that a fixed encoder and a sample of this size leave unused \citep{lopezlira2023chatgpt}.
+Finally, a broader model comparison could determine whether the limited improvement from complex models reflects the scoring procedure, the available training sample or model capacity.
 
-A simple approach is to hold everything else fixed (the same calls, the strict clock, the same scoring rule and quoted costs) and change only the reader: a FinBERT encoder fine-tuned on returns, and one or two larger language models run on all calls. If none improves on the plain average, the constraint lies in the data and the timing.
+The sentence-embedding experiments suggest that representations beyond simple tone measures may contain additional information, although they have yet to produce robust incremental trading returns.
+
+Comparing alternative encoders and larger language models on identical documents, entry clocks and evaluation criteria would provide a more controlled assessment of their economic value. Any improvement should ultimately be evaluated against future returns after the relevant information becomes available and realistic trading costs are considered.
 
 \FloatBarrier
 
