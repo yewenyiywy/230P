@@ -986,27 +986,39 @@ The press-release conclusion that the profit is drift is based on averages from 
 
 \subsubsection{Tone surprise}
 
-Does the market respond to the change in tone or to its deviation from expectations? The signal measures tone against the firm's previous call, a proxy for expected tone. No consensus for tone is published, so it has to be constructed: (i) from the tone of analyst reports and previews issued before the call; (ii) as the error of a forecast of call tone from information available before the call (the surprise, the release, the firm's earlier calls and those of peers already held that quarter); or (iii) by giving a language model the consensus estimates and asking whether the call is better or worse than expected. The test is whether the tone surprise predicts the post-call return beyond the tone change used here.
+Does the market respond to the change in tone, or to how far the tone is from what was expected? Our signal compares tone with the firm's previous call, which is only a proxy for expected tone, and no consensus for tone is published.
+
+A simple approach is to build the expectation and trade on the surprise. Three constructions are feasible: (i) the tone of analyst reports and previews issued before the call; (ii) a forecast of call tone from information available before the call (the earnings surprise, the release, the firm's earlier calls and those of peers already held that quarter), with the forecast error as the signal; (iii) a language model that is given the consensus estimates and asked whether the call is better or worse than expected. The test is whether the tone surprise predicts the post-call return beyond the tone change used here.
 
 \subsubsection{Real-time signals}
 
-Is the delay of the text what limits its value? About half of the paper profit is earned between the end of the call and the publication of the transcript. A signal from the live audio or a real-time transcription would be available in those hours; whether it matches the final transcript closely enough to trade on is an empirical question.
+Is the delay of the text what limits its value? About half of the paper profit is earned between the end of the call and the publication of the transcript.
+
+A simple approach is to transcribe the call audio with a speech-to-text model as the call runs, score the tone with the same reader, and enter at the end of the call. Two things can then be checked on the same calls: how closely the real-time tone matches the tone of the final transcript, and how much of the 46\% lost to waiting is recovered.
 
 \subsubsection{Execution timing}
 
-How do the decay of the signal and liquidity trade off? Entering after-close calls at several delays after the open, with the quoted spread at each, would trace the net return as a function of entry time and locate the best one.
+When is the best moment to enter, given that the signal decays while spreads narrow? Calls after the close keep their return but are entered at the open, when trading is most expensive.
+
+A simple approach is to enter the same after-close positions at several delays after the open (for example 1, 5, 15, 30 and 60 minutes), take the quoted spread at each delay, and plot the net return against the delay. The peak of that curve is the entry time to use.
 
 \subsubsection{Return asymmetry}
 
-Why is the association stronger for deteriorating tone? Splits by borrowing cost, analyst coverage, liquidity, firm size and busy reporting days would separate short-sale constraints from slow reaction to bad news.
+Why is the association stronger when tone deteriorates? Short-sale constraints and a slow reaction to bad news are the two leading explanations.
+
+A simple approach is to split the short leg by how hard the stock is to borrow (borrowing fee or short interest) and by how closely it is followed (analyst coverage, size, the number of other firms reporting that day). A return concentrated in hard-to-borrow stocks points to short-sale constraints; a return concentrated in thinly followed stocks points to slow reaction.
 
 \subsubsection{Semantic attribution}
 
-What in the text is new? We explain the signal by speaker group and by returns, not by sentence. Sentence scores exist, and attributing the change in tone to guidance, risks, revenue or margins would show what drives it. Two readers of the same text agree only partly (rank correlations of 0.54 for releases and 0.57 for calls), and which measures tone better is open.
+What in the text is actually new? We explain the signal by speaker group and by returns, and two readers of the same text agree only partly (rank correlations of 0.54 for releases and 0.57 for calls).
+
+A simple approach is to use the sentence-level scores that already exist: tag each sentence by topic (guidance, risks, revenue, margins), rebuild the tone change from one topic at a time, and see which topic carries the return. The same split shows where FinBERT and the dictionary disagree.
 
 \subsubsection{Model capacity}
 
-Is the constraint the model or the data? The ridge probe suggests that sentence embeddings contain information beyond tone that a fixed encoder and a sample of this size do not extract. Fine-tuning the encoder on returns, or comparing larger language models on the same sample, strict clock and scoring rule, would test this \citep{lopezlira2023chatgpt}.
+Is the constraint the model or the data? The ridge probe suggests that sentence embeddings contain information beyond tone that a fixed encoder and a sample of this size leave unused \citep{lopezlira2023chatgpt}.
+
+A simple approach is to hold everything else fixed (the same calls, the strict clock, the same scoring rule and quoted costs) and change only the reader: a FinBERT encoder fine-tuned on returns, and one or two larger language models run on all calls. If none improves on the plain average, the constraint lies in the data and the timing.
 
 \FloatBarrier
 
