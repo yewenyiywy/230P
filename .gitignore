@@ -36,7 +36,5 @@ build/
 /report/*.xdv
 /report/*.synctex.gz
 
-# Alpaca quotes and the request list are built from licensed data
-quote_requests.csv
+# a fresh pull of quotes lands here before it is copied to results/data/alpaca_quotes.csv
 quotes_out.csv
-alpaca_quotes.csv

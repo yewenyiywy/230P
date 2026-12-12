@@ -8,7 +8,7 @@ under the strict clock, and 15:59 New York time on the exit day. scripts/pull_al
 asks Alpaca for the first quote at or after each time; its output, saved as
 <handoff folder>/data/alpaca_quotes.csv, is read by report/build_report.py (add_costs).
 
-The request file and the quotes are built from licensed data and are not in the repository.
+The request list and the quotes used in the report are kept in results/data/.
 """
 
 from __future__ import annotations

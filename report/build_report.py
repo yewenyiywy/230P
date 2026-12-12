@@ -330,6 +330,8 @@ def add_costs(df: pd.DataFrame, handoff: Path) -> None:
     quote at or after the end of the entry bar (and at 15:59 ET for the exit). Calls without a usable
     quote get the median cost of their call-timing class and year; NUM records the coverage."""
     f = handoff / "data" / QUOTES
+    if not f.exists():  # the copy kept in the repository
+        f = HERE.parent / "results" / "data" / QUOTES
     NUM["costs_measured"] = f.exists()
     if not f.exists():
         for c in ("c_A", "c_Af", "c_P"):

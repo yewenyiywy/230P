@@ -30,8 +30,8 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 **Measured trading costs.** The call study charges each position the quoted half-spread at entry and exit.
 `scripts/build_quote_requests.py <handoff folder>` lists the (symbol, time) pairs that need a quote;
 `scripts/pull_alpaca_quotes.py` asks Alpaca (free plan, keys from the environment) for the first quote at or after each
-time. Its output, saved as `<handoff folder>/data/alpaca_quotes.csv`, is read by `report/build_report.py`. Neither
-file is in git: both are built from licensed data.
+time. `report/build_report.py` reads the quotes from `<handoff folder>/data/alpaca_quotes.csv` or, if that is missing,
+from the copy in `results/data/alpaca_quotes.csv`; the request list used is `results/data/quote_requests.csv`.
 
 **Which code produces which result.** Every number in the report is written by one function of
 `report/build_report.py` into `report/numbers.json`, `report/tables/` and `report/figures/`.
