@@ -95,6 +95,8 @@
 \setcounter{secnumdepth}{4}
 \titleformat{\paragraph}{\normalsize\bfseries\color{navy}}{\theparagraph}{0.6em}{}
 \titlespacing*{\paragraph}{0pt}{1.6ex plus .3ex}{0.8ex}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.9}\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}\setcounter{topnumber}{3}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{5}
 \begin{document}
 \maketitle
 \vspace{-4mm}
@@ -129,7 +131,7 @@
 表~\ref{tab:data} 列出输入数据。研究面板的一行是一场财报电话会，并与它所属的那次公告相连。面板包含 633 家公司的 17{,}445 场%
 电话会；其中 16{,}710 场有会后收益，16{,}482 场三个语气变化齐全。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small
 \rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
@@ -160,7 +162,7 @@
 
 \subsection{研究框架}\label{sec:framework}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \resizebox{\linewidth}{!}{\begin{tikzpicture}[font=\scriptsize, x=1cm, y=1cm,
   root/.style={draw=navy, fill=navy, text=white, rounded corners=3pt, align=center, inner sep=4pt, font=\scriptsize\bfseries},
@@ -191,7 +193,7 @@
 \caption{研究框架：研究问题、两项研究，以及各自的方法（3.x）和结果（4.x、5.x）所在的节。}\label{fig:framework}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small
 \rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
@@ -442,7 +444,7 @@ y_i=\operatorname{clip}\Big(r^{P}_i-\operatorname*{mean}_{j:\,d(j)=d(i)}r^{P}_j,
 
 \textbf{如何打分。} 第一份文字稿时钟。记 $\mathrm{SR}_j$ 为设计 $j$ 在验证期（2021 年 1 月至 2024 年 3 月）扣除报价成本后的夏普比率，选出的设计为 $j^{\star}=\arg\max_j\mathrm{SR}_j$；只有设计 1 和设计 $j^{\star}$ 在测试期上打分。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables_zh/design_ids}}
 \caption{四十种其他设计：五种信号（行）与八种交易规则（列）交叉。每格是设计编号。设计 1 是报告中的规则。}\label{tab:designs}
@@ -483,14 +485,14 @@ $\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\appr
 
 同一份新闻稿由三位读者打分：FinBERT、词典和语言模型。在三者都读过的 7{,}218 次公告上（2018 至 2025 年；测试期 1{,}698 次），它们只部分一致（图~\ref{fig:agree}）：FinBERT 与语言模型的秩相关为 0.54，两者与词典的秩相关都只有约 0.3。也就是说，一份新闻稿的“语气”取决于谁来读，读者的选择是有影响的。
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.68\linewidth]{agreement}
 \caption{同一份新闻稿的不同读者之间的秩相关。语言模型的各个探针彼此之间的一致程度，远高于它们与 FinBERT 或词典的一致程度。}\label{fig:agree}
 \end{figure}
 
 表~\ref{tab:joint} 考察哪位读者能解释市场对新闻稿的反应，即电话会之前的收益 $d^{LS}$。两位读者单独都能预测它。放在一起时，语言模型的斜率几乎不变（$+0.81$ 到 $+0.72$），FinBERT 的斜率从 $+0.52$ 降到 $+0.20$，再加入盈利意外后为 $+0.12$（$t=1.3$）；测试期语言模型为 $+0.69$（$t=2.4$），FinBERT 为 $+0.29$（$t=1.3$）。通俗地说，FinBERT 在新闻稿里读到的东西语言模型也读得到，而且语言模型读到的更多，这与 \citet{lopezlira2023chatgpt} 一致。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables_zh/readers_joint}
 \caption{同一份新闻稿的两位读者放进同一个回归。每个标准差对应的斜率（$t$），含交易日固定效应，2018--2025 年全部事件。%
@@ -501,7 +503,7 @@ $\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\appr
 
 表~\ref{tab:readers} 考察新闻稿是否还能预测电话会之后的收益，也就是之后唯一还能交易的那一段。全样本上语言模型的斜率为 $+0.16$（$t=3.3$），但测试期为 $+0.14$，不显著（$t=1.3$），而全样本包含模型训练时可能见过的年份。到电话会结束时，新闻稿里的信息大部分已经在价格里了。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables_zh/readers}
 \caption{新闻稿的各位读者对两段收益：每个标准差对应的斜率（$t$），含交易日固定效应。语言模型不可能见过测试期。}\label{tab:readers}
@@ -511,7 +513,7 @@ $\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\appr
 
 新闻稿面板有 9{,}612 个事件，其中语言模型读了 8{,}633 个。表~\ref{tab:release} 对阶梯的每一级给出事先登记的策略和该级在验证期选出的策略。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrr}
@@ -535,7 +537,7 @@ $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0
 
 \subsection{收益归因}\label{sec:relattr}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.92\linewidth]{release_legs}
 \caption{新闻稿研究：每一级的空头赚到的，和无信息那一级差不多；每一个多头都亏。标记是六个入场延迟（2 到 60 分钟）上的均值，%
 线段覆盖各延迟的范围。}\label{fig:release}
@@ -561,7 +563,7 @@ $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0
 
 表~\ref{tab:local} 把式 \eqref{eq:pieces} 中事件收益的每一段分别对每个分数做回归，每次只放一个分数。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables_zh/localisation}
 \caption{每个分数与哪一段收益相关。式 \eqref{eq:reg} 不加控制变量时的斜率，单位为每个标准差对应的百分点；括号内为按公司和%
@@ -576,7 +578,7 @@ $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0
 
 表~\ref{tab:ladder} 考察电话会语气在已公开信息之外的增量， 在同样的 9{,}946 个事件上逐组加入变量：先是数字和控制变量，然后是新闻稿语气，再是电话会语气，最后是电话会语气的变化。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering\setlength{\tabcolsep}{3.2pt}
 \resizebox{\linewidth}{!}{\input{tables_zh/ladder}}
 \caption{电话会语言对会后收益 $r^{A}$ 的增量。每一行加入一组变量；所有行都包含盈利意外、已有的反应和公司控制变量。
@@ -601,7 +603,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 表~\ref{tab:othertests} 用第~\ref{sec:assocmethod} 节的四种检验考察交易信号 $s_i$ 与会后收益的关系。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \input{tables_zh/other_tests}
 \caption{交易信号 $s_i$ 与会后收益的关系，四种方法，2020--2026 年（严格时钟下 11{,}879 场电话会）。斜率为信号每变动一个标准差对应的收益（百分点）。Fama--MacBeth：至少有十场电话会的 364 个出场日；加入控制变量后为截至 2025 年的 246 个出场日。置换检验：在出场日内部把信号随机打乱 2{,}000 次；$p$ 值为打乱后结果不小于真实结果的次数占比。}\label{tab:othertests}
@@ -619,7 +621,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 表~\ref{tab:audit} 报告算法~\ref{alg:signal} 的组合在各入场时钟下的收益。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \resizebox{\linewidth}{!}{\input{tables_zh/audit}}
 \caption{各入场时钟下的语气变化组合，2020 年至 2026 年 11 月。多空收益为每个有持仓交易日的 bp（$t$）：分时期和全样本期为扣成本前，“扣成本后”为扣除报价成本后。成本：每个仓位的平均往返报价成本（bp），见式~\eqref{eq:cost}。SR 和 DSR：扣成本后全样本期的年化夏普比率和折减夏普比率。盈亏平衡：使全样本期均值为零的每仓位往返成本。加粗：严格时钟，即主结论。第三行用终稿打分、却在初稿出现时入场，是假设两份文字稿语气相同时的估计。最后一行在多数文字稿出现之前入场，不可实现。}\label{tab:audit}
@@ -631,7 +633,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 图~\ref{fig:cum} 把三只时钟下的日度多空收益累加起来。
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.9\linewidth]{cumulative}
 \caption{三只入场时钟下的累计多空收益（日收益之和）。最上和最下两条线之间的差距，是电话会结束到打分所用文字稿发布之间那几小时里赚到的部分。}\label{fig:cum}
 \end{figure}
@@ -650,7 +652,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 从宽松时钟到严格时钟，收益下降了将近一半。表~\ref{tab:timing} 说明原因：对每个电话会时段，它给出在入场时刻 $A$ 已有初稿和终稿的电话会占比，以及两只时钟下的收益。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables_zh/timing}
 \caption{按电话会时段，全样本期。“初稿”和“终稿”：入场时刻 $A$ 时初稿或终稿文字稿已经存在的电话会占比。滞后：从入场 $A$
@@ -663,7 +665,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 图~\ref{fig:cost} 展示结果对成本的敏感程度：每仓位假设成本为 $\kappa$ 时的年化夏普比率 $\mathrm{SR}_\kappa$，并标出各时钟的报价成本。
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.9\linewidth]{cost_curve}
 \caption{年化夏普比率 $\mathrm{SR}_\kappa$ 随每仓位假设成本 $\kappa$ 的变化，全样本期。菱形：各时钟的平均报价成本。圆点：盈亏平衡成本，即扣除成本后平均收益为零的成本。}\label{fig:cost}
 \end{figure}
@@ -674,7 +676,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 表~\ref{tab:metrics} 按交易者记账的方式重算同样的组合：每个仓位取固定规模、不使用同一出场日其他电话会的信息，并计入每一个交易日，包括 75\% 没有持仓的交易日。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables_zh/metrics}}
 \caption{按交易者记账方式计算的语气变化组合，2020 年至 2026 年 11 月。每个仓位：固定规模下 $\pi_i r_i$ 的均值，$t$ 由日度加总计算。多空：表~\ref{tab:audit} 的日度价差。年化收益和夏普比率：计入每个交易日，无持仓日记为零，每条腿各 1 美元，简单加总；扣除每个仓位的报价成本。最大回撤：扣成本后累计收益的最大回撤。共同样本：只用新闻稿研究也读过的公告（至 2025 年）计算的多空价差。}\label{tab:metrics}
@@ -684,7 +686,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 图~\ref{fig:year} 给出三只入场时钟下各日历年度的收益，每个数值下方是它的 $t$ 值。
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.95\linewidth]{by_year}
 \caption{三只入场时钟下按日历年度的多空收益。每根柱子上方：每个有持仓交易日的收益（bp），括号内为其 $t$ 值。}\label{fig:year}
 \end{figure}
@@ -742,7 +744,7 @@ $R^2$ 为日内（within-day）。}\label{tab:ladder}
 
 词典和语言模型在严格时钟下评估。拟合的权重和其他设计在第一份文字稿时钟下评估，因为信号在这个时钟下最强，差别最容易被发现；它们是信号之间的探索性比较，不是可交易收益的估计。表~\ref{tab:models} 汇总各项检验。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlll@{}}
 % toprule
@@ -770,7 +772,7 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 
 词典在时间上不如 FinBERT 稳定。它在 2024 年 4 月之前赚 20\bp{}（$t=1.5$），之后赚 70\bp{}（$t=3.7$）；FinBERT 为 34 和 35\bp。只交易两位读者一致的仓位，盈亏平衡成本升至 28\bp，但收益全部来自后一段时期（之前 19\bp，$t=0.9$；之后 109\bp，$t=3.4$），而且这条规则是看过数据后选的，所以不计入结果。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{2.6pt}
 \textbf{A 栏：词典}\par\smallskip
 \input{tables_zh/call_readers}
@@ -792,7 +794,7 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 
 把各模型的预测值与简单平均放进同一个回归，简单平均的斜率保持在 $+0.24$ 到 $+0.29$，只有句向量预测值显著（$+0.14$，$t=2.4$）。最后一次岭回归拟合把最大的权重放在管理层陈述的 FinBERT 语气变化上。扣成本后的折减夏普比率，岭回归为 \mlRidgeDSR，简单平均为 \mlAvgDSR。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \input{tables_zh/ml_models}
 \caption{拟合的组合与简单平均的比较。测试期（2024 年 4 月至 2026 年 11 月），第一份文字稿时钟，四个信号都存在的 5{,}097 场电话会。日度秩 IC：信号与会后收益的日度秩相关的均值（$t$）。斜率：把会后收益同时对模型预测值和简单平均做回归，每个标准差对应的值，含交易日固定效应。}\label{tab:ml}
@@ -804,7 +806,7 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 
 表~\ref{tab:search} 按同样的排列给出每种设计在验证期的夏普比率。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables_zh/design_search}}
 \caption{四十种设计各自在验证期的夏普比率：年化，扣除每个仓位的报价成本，2021 年 1 月至 2024 年 3 月，第一份文字稿时钟。排列与表~\ref{tab:designs} 相同。下划线：报告中的设计（设计 1）。加粗：排名第一的设计（设计 \dsBest）。}\label{tab:search}
@@ -818,7 +820,7 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 
 表~\ref{tab:robust} 在七个样本上重新估计完整模型（表~\ref{tab:ladder} 的 M4）。
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \input{tables_zh/robust}
 \caption{完整模型（表~\ref{tab:ladder} 的 M4）中管理层陈述语气变化的稳健性。}\label{tab:robust}

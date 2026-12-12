@@ -85,6 +85,8 @@
 {\small\color{soft}\pbyline\par}\endgroup\vspace{4pt}}
 \renewenvironment{abstract}{\section*{Abstract}}{\par}
 
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.9}\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}\setcounter{topnumber}{3}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{5}
 \begin{document}
 \maketitle
 \vspace{-4mm}
@@ -120,7 +122,7 @@ Table~\ref{tab:data} lists the inputs. One row of the research panel is one earn
 announcement it belongs to. The panel has 17{,}445 calls of 633 firms; 16{,}710 have a post-call return and 16{,}482
 have all three tone changes.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small
 \rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
@@ -151,7 +153,7 @@ Figure~\ref{fig:framework} maps the research question to the two studies and to 
 
 \subsection{Research framework}\label{sec:framework}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \resizebox{\linewidth}{!}{\begin{tikzpicture}[font=\scriptsize, x=1cm, y=1cm,
   root/.style={draw=navy, fill=navy, text=white, rounded corners=3pt, align=center, inner sep=4pt, font=\scriptsize\bfseries},
@@ -182,7 +184,7 @@ Figure~\ref{fig:framework} maps the research question to the two studies and to 
 \caption{Research framework: the question, the two studies, and the method (3.x) and results (4.x, 5.x) sections of each.}\label{fig:framework}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small
 \rowcolors{2}{band}{white}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
@@ -435,7 +437,7 @@ The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: tra
 
 \textbf{How it is scored.} First-transcript clock. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after quoted costs on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/design_ids}}
 \caption{The forty alternative designs: five signals (rows) crossed with eight trading rules (columns). Each cell is the number of a design. Design 1 is the reported rule.}\label{tab:designs}
@@ -478,7 +480,7 @@ The press release is the first text of an announcement, released hours before th
 
 Three readers score the same press release: FinBERT, a dictionary and a language model. On the 7{,}218 announcements that all three have read (2018 to 2025; 1{,}698 in the test period) they agree only partly (Figure~\ref{fig:agree}): the rank correlation between FinBERT and the language model is 0.54, and each has about 0.3 with the dictionary. The ``tone'' of a release therefore depends on who reads it, and the choice of reader matters.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.68\linewidth]{agreement}
 \caption{Rank correlation between readers of the same press release. The language model's probes agree with one
 another far more than with FinBERT or the dictionary.}\label{fig:agree}
@@ -486,7 +488,7 @@ another far more than with FinBERT or the dictionary.}\label{fig:agree}
 
 Table~\ref{tab:joint} asks which reader explains the market's reaction to the release, the return before the call $d^{LS}$. Each reader predicts it alone. Together, the language model's slope barely moves ($+0.81$ to $+0.72$), while FinBERT's falls from $+0.52$ to $+0.20$, and to $+0.12$ ($t=1.3$) once the earnings surprise is added; in the test period the language model has $+0.69$ ($t=2.4$) and FinBERT $+0.29$ ($t=1.3$). In plain terms, whatever FinBERT sees in a release the language model also sees, and the language model sees more, consistent with \citet{lopezlira2023chatgpt}.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables/readers_joint}
 \caption{Two readers of the same press release in one regression. Slope per standard deviation ($t$), day fixed
@@ -498,7 +500,7 @@ earnings surprise.}\label{tab:joint}
 
 Table~\ref{tab:readers} asks whether the release still predicts the return after the call, the only piece that could be traded later. Over the full sample the language model's slope is $+0.16$ ($t=3.3$), but in the test period it is $+0.14$ and not significant ($t=1.3$), and the full sample includes years the model may have seen in training. By the time the call ends, the information in the release is mostly in the price.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables/readers}
 \caption{Readers of the press release against two return pieces: slope per standard deviation ($t$), day fixed
@@ -509,7 +511,7 @@ effects. The language model cannot have seen the test period.}\label{tab:readers
 
 The release panel has 9{,}612 events, of which the language model read 8{,}633. Table~\ref{tab:release} reports, for each rung of the ladder, the pre-registered strategy and the strategy that the rung chose on validation.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrr}
@@ -533,7 +535,7 @@ Trading minutes after the release does not produce a return that survives the co
 
 \subsection{Return attribution}\label{sec:relattr}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.92\linewidth]{release_legs}
 \caption{Release study: the shorts of every rung earn about what the no-information rung earns, and every long leg
 loses. Markers are means over six entry delays (2 to 60 minutes); lines span the delays.}\label{fig:release}
@@ -559,7 +561,7 @@ The call is the second text of an announcement. Since the press release shows no
 
 Table~\ref{tab:local} regresses each piece of the event return of \eqref{eq:pieces} on each score, one score at a time.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables/localisation}
 \caption{Which return piece each score is related to. Slope from \eqref{eq:reg} without controls, in percentage points per standard
@@ -574,7 +576,7 @@ Most of what the numbers and the words say is in the price before the call start
 
 Table~\ref{tab:ladder} asks what call tone adds to public information. It adds blocks of variables on the same 9{,}946 events: first the numbers and controls, then press-release tone, then call tone, then the change in call tone.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \resizebox{\linewidth}{!}{\input{tables/ladder}}
 \caption{What call language adds for the post-call return $r^{A}$. Each row adds a block; all rows include the
@@ -600,7 +602,7 @@ The slope does not fall when the part related to the surprise and the reaction i
 
 Table~\ref{tab:othertests} tests the trading signal $s_i$ against the post-call return with the four tests of Section~\ref{sec:assocmethod}.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \input{tables/other_tests}
 \caption{The trading signal $s_i$ against the post-call return, by four methods, 2020--2026 (11{,}879 calls under the strict clock). Slopes are percentage points of return per standard deviation of the signal. Fama--MacBeth: 364 exit days with at least ten calls; with controls, 246 days to 2025. Permutation tests: 2{,}000 shuffles of the signal within the exit day; the $p$-value is the share of shuffles with a result at least as large as the actual one.}\label{tab:othertests}
@@ -618,7 +620,7 @@ Four different tests give the same answer, so the relation is not an artefact of
 
 Table~\ref{tab:audit} reports the portfolio of Algorithm~\ref{alg:signal} under each entry clock.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \resizebox{\linewidth}{!}{\input{tables/audit}}
 \caption{The tone-change portfolio under each entry clock, 2020 to November 2026. Long-short return in bp per day with positions ($t$), before costs by period and over the full period, and after costs (net). Cost: mean round-trip quoted cost per position, bp, from \eqref{eq:cost}. SR and DSR: annualised and deflated Sharpe ratio after costs, full period. Break-even: the round-trip cost per position at which the full-period mean is zero. Bold: the strict clock, the main result. The third row scores the final copy but enters when a preliminary copy exists, and is an estimate under the assumption that the two copies have the same tone. The last row enters before most transcripts exist and cannot be realised.}\label{tab:audit}
@@ -630,7 +632,7 @@ This is the main result. Buying the fifth of calls whose tone improved most and 
 
 Figure~\ref{fig:cum} cumulates the daily long-short return under the three clocks.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.9\linewidth]{cumulative}
 \caption{Cumulative long-short return (sum of daily returns) under the three entry clocks. The gap between the top and the bottom line is what is earned in the hours between the end of the call and the publication of the transcript that was scored.}\label{fig:cum}
 \end{figure}
@@ -649,7 +651,7 @@ The first piece has a median length of two to three hours and the same $t$-stati
 
 The return falls by almost half from the loose to the strict clock. Table~\ref{tab:timing} shows why: for each call-timing class, the share of calls with a preliminary and a final transcript at entry $A$, and the return under both clocks.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \footnotesize\centering
 \input{tables/timing}
 \caption{By call timing, full period. ``Prelim.''\ and ``Final'': share of calls whose preliminary or final
@@ -664,7 +666,7 @@ How much is lost by waiting for the transcript depends on when the call is held.
 
 Figure~\ref{fig:cost} shows how the result depends on cost: the annualised Sharpe ratio $\mathrm{SR}_\kappa$ for a hypothetical cost $\kappa$ per position, with the quoted cost of each clock marked.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.9\linewidth]{cost_curve}
 \caption{Annualised Sharpe ratio $\mathrm{SR}_\kappa$ as a function of a hypothetical cost $\kappa$ per position, full period. Diamonds: the mean quoted cost of each clock. Dots: the break-even cost, at which the mean return after costs is zero.}\label{fig:cost}
 \end{figure}
@@ -675,7 +677,7 @@ The margin over the measured spread is thin. The Sharpe ratio falls to zero at a
 
 Table~\ref{tab:metrics} books the same portfolios as a trader would: at a fixed size per position with no information about other calls exiting that day, and over every trading day, including the 75\% without positions.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/metrics}}
 \caption{The tone-change portfolio as a trader would book it, 2020 to November 2026. Per position: mean of $\pi_i r_i$ at a fixed size per position, $t$ from daily sums. Long-short: daily spread of Table~\ref{tab:audit}. Annual returns and Sharpe ratio: every trading day counts, days without positions at zero, per dollar in each leg, simple sums; net of the quoted cost of each position. Maximum drawdown: of the cumulative net return. Common sample: the long-short spread on the announcements also read in the press-release study (to 2025).}\label{tab:metrics}
@@ -685,7 +687,7 @@ Table~\ref{tab:metrics} shows the gross result does not come from how the daily 
 
 Figure~\ref{fig:year} reports the return by calendar year under the three entry clocks, with the $t$-statistic below each value.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering\includegraphics[width=0.95\linewidth]{by_year}
 \caption{Long-short return by calendar year under the three entry clocks. Above each bar: the return in bp per day with positions and, in parentheses, its $t$-statistic.}\label{fig:year}
 \end{figure}
@@ -745,7 +747,7 @@ standard error. The lower tail does more of the work than the upper tail.}\label
 
 The dictionary and the language model are evaluated under the strict clock. The fitted weights and the alternative designs are evaluated under the first-transcript clock, where the signal is strongest and a difference is easiest to detect; they are exploratory comparisons between signals, not estimates of a tradable return. Table~\ref{tab:models} summarises the checks.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlll@{}}
 % toprule
@@ -773,7 +775,7 @@ A plain word count reproduces the effect, so it is a property of the calls and n
 
 The dictionary is less stable over time. It earns 20\bp{} ($t=1.5$) before April 2024 and 70\bp{} ($t=3.7$) after, whereas FinBERT earns 34 and 35\bp. Trading only the positions on which both readers agree raises the break-even cost to 28\bp, but that return comes entirely from the later period (19\bp, $t=0.9$, before; 109\bp, $t=3.4$, after) and the rule was chosen after seeing the data, so we do not count it.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{2.6pt}
 \textbf{Panel A. The dictionary}\par\smallskip
 \input{tables/call_readers}
@@ -807,7 +809,7 @@ Letting a model choose the weights does not beat the plain average by a signific
 
 With each model's forecast and the plain average in one regression, the plain average keeps a slope of $+0.24$ to $+0.29$ and only the embedding forecast is significant ($+0.14$, $t=2.4$). The last ridge fit puts most weight on the FinBERT tone change of prepared remarks. The deflated Sharpe ratio after costs is \mlRidgeDSR{} for the ridge model and \mlAvgDSR{} for the plain average.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \input{tables/ml_models}
 \caption{Fitted combinations against the plain average, test period (April 2024 to November 2026), first-transcript clock, the 5{,}097 calls with all four signals. Daily rank IC: mean daily rank correlation with the post-call return ($t$). Slopes: per standard deviation, from one regression of the post-call return on the model's forecast and the plain average, day fixed effects.}\label{tab:ml}
@@ -819,7 +821,7 @@ The ridge model is therefore a re-weighted version of the reported signal, which
 
 Table~\ref{tab:search} gives the validation Sharpe ratio of each, in the same layout.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/design_search}}
 \caption{Validation Sharpe ratio of each of the forty designs, annualised, after the quoted cost of each position, January 2021 to March 2024, first-transcript clock. Same layout as Table~\ref{tab:designs}. Underlined: the reported design (design 1). Bold: the design ranked first (design \dsBest).}\label{tab:search}
@@ -833,7 +835,7 @@ A rule tuned on past data does worse afterwards than the untuned one. In the tes
 
 Table~\ref{tab:robust} re-estimates the full model (M4 of Table~\ref{tab:ladder}) on seven samples.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \small\centering
 \input{tables/robust}
 \caption{Robustness of the change in prepared-remarks tone in the full model (M4 of Table~\ref{tab:ladder}).}\label{tab:robust}
