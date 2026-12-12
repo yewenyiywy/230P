@@ -39,7 +39,7 @@ GROUPS = {
     "answers": "d_tone_ans",
     "analyst questions": "d_tone_q",
 }
-N_TRIALS = 30  # signal x horizon x period combinations tried in the first write-up, see section 3.5
+N_TRIALS = 100  # every call-strategy variant tried: first write-up (30), entry clocks, 40 designs, fitted models; see 3.5
 BLUE, ORANGE, AQUA, INK, GREY, LIGHT = (
     "#119da0",  # teal: with ORANGE passes the palette checks (lightness, chroma, colour-blind separation)
     "#d9742b",
@@ -86,8 +86,10 @@ ZH = {
     "5. FinBERT and call $-$ release tone": "5. FinBERT 与电话会 $-$ 新闻稿语气", "Trading rule": "交易规则", "All calls": "全部电话会",
     "Without calls during the session": "去掉盘中电话会", "Equal weights": "等权", "Inverse-volatility weights": "波动率倒数加权",
     "To next close": "到下一收盘", "+5 days": "再持有 5 天",
-    "Once a first transcript exists (reported)": "第一份文字稿出现后（报告的）", "Once the final transcript exists (strict)": "终稿出现后（严格）",
+    "Once the final transcript exists (strict, main)": "终稿出现后（严格，主结论）", "Once a first transcript exists (assumes equal tone)": "第一份文字稿出现后（假设语气相同）",
     "Strict, legs matched on call timing": "严格，多空按电话会时段配对", "15 minutes after the call (upper bound)": "会后 15 分钟，不管有无文字稿（上限）", "Entry": "入场时刻",
+    "Strict (main)": "严格（主结论）", "First transcript (assumes equal tone)": "第一份文字稿（假设语气相同）", "Per position, bp": "每个仓位，bp",
+    "Annual, gross, \\%": "年化，扣成本前，\\%", "Annual, net, \\%": "年化，扣成本后，\\%", "Sharpe, net": "夏普，扣成本后", "Max drawdown, \\%": "最大回撤，\\%", "Positions/year": "每年仓位数", "Common sample": "共同样本",
     "Hold five more days": "多持有五天", "FinBERT tone change (the reported design)": "FinBERT 语气变化（报告中的设计）", "Three readers, minus the reaction so far": "三位读者，减去已有的价格反应",
     "Speaker groups weighted by past rank correlation": "按过去的秩相关给发言者组加权", "Three readers and hedging words, minus the reaction": "三位读者加不确定性词汇，减去反应",
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
@@ -324,26 +326,15 @@ def portfolio(df: pd.DataFrame) -> dict:
     NUM["steps"] = res
     # one row per entry clock; bold: the best value per column among the clocks that enter only once a
     # transcript exists. The loose clock is shown last, as an upper bound that cannot be realised.
-    spec = [("P", "Once a first transcript exists (reported)"), ("3", "Once the final transcript exists (strict)"),
-            ("4", "Strict, legs matched on call timing"), ("2", "15 minutes after the call (upper bound)")]  # fmt: skip
-    cols = [
-        ("val", "gross"),
-        ("test", "gross"),
-        ("all", "gross"),
-        ("all", "sr10"),
-        ("all", "dsr10"),
-        ("all", "breakeven"),
-    ]
-    digits = [0, 0, 0, 2, 2, 0]  # ties at the printed precision are all bold
-    val = lambda k, j: round(res[k][cols[j][0]][cols[j][1]], digits[j])  # noqa: E731
-    best = [max(val(k, j) for k in ("P", "3", "4")) for j in range(len(cols))]
+    spec = [("3", "Once the final transcript exists (strict, main)"), ("4", "Strict, legs matched on call timing"),
+            ("P", "Once a first transcript exists (assumes equal tone)"), ("2", "15 minutes after the call (upper bound)")]  # fmt: skip
     fmt = [lambda r: bt(r["val"]), lambda r: bt(r["test"]), lambda r: bt(r["all"]), lambda r: f"{r['all']['sr10']:.2f}",
            lambda r: f"{r['all']['dsr10']:.2f}", lambda r: f"{r['all']['breakeven']:.0f}"]  # fmt: skip
     rows = []
     for k, lab in spec:
         cells = [f(res[k]) for f in fmt]
-        cells = [f"\\textbf{{{c}}}" if k != "2" and val(k, j) == best[j] else c for j, c in enumerate(cells)]  # fmt: skip
-        rows += (["mid"] if k == "2" else []) + [[lab, *cells]]
+        cells = [f"\\textbf{{{c}}}" for c in cells] if k == "3" else cells
+        rows += (["mid"] if k == "P" else []) + [[lab, *cells]]
     table("audit", ["Entry", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
           rows, "lrrrrrr")  # fmt: skip
 
@@ -1119,7 +1110,7 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
         for b in (False, True)
         for r in ("r_P", "r_P5")
     ]
-    n_trials = N_TRIALS + 3 + 24 + len(grid)
+    n_trials = N_TRIALS
     ranked = sorted(
         ((st(daily(s, r, val, a, b), 1), (s, a, b, r)) for s, a, b, r in grid),
         key=lambda q: -q[0]["sr"],
@@ -1140,6 +1131,57 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
     design_grid("design_ids")
     design_grid("design_search", out["validation"])
     return {"d": d, "u": u, "pct": pct, "daily": daily, "st": st, "test": test, "n": n_trials}
+
+
+def trading_metrics(df: pd.DataFrame, periods: dict, qdir: Path) -> None:
+    """The portfolio as a trader would book it, for each entry clock: per-trade return with no
+    same-day information (fixed size per position), calendar-time return and Sharpe ratio (days
+    without positions count as zero), maximum drawdown, positions per year, and the daily spread on
+    the announcements that the press-release study also covers."""
+    m = periods["all"]
+    rel_ids = None
+    f = qdir / "text_llm_Qwen1.5-7B-Chat-4bit_probes_v1.parquet"
+    if f.exists():
+        rel_ids = set(pd.read_parquet(f, columns=["event_id"])["event_id"])
+    days = pd.bdate_range(df.loc[m, "day1"].min(), df.loc[m, "day1"].max())
+    out, rows = {}, []
+    for ret, lab in [
+        ("r_Af", "Strict (main)"),
+        ("r_P", "First transcript (assumes equal tone)"),
+        ("r_A", "15 minutes after the call (upper bound)"),
+    ]:
+        d = df[m & (df["pos"] != 0) & df[ret].notna()]
+        x = d["pos"] * d[ret] * 100  # bp per position, fixed size, no same-day information
+        g = x.groupby(d["day1"]).sum()
+        per_trade, t_trade = x.mean(), x.mean() / (g.std(ddof=1) * np.sqrt(len(g)) / len(x))
+        ls = daily_ls(df, m, df["pos"], ret)
+        cal = (
+            ls.reindex(days, fill_value=0.0) / 100
+        )  # % per trading day, $1 in each leg, before costs
+        net = (ls - 20).reindex(days, fill_value=0.0) / 100  # after 10 bp per position, both legs
+        ann_ret, ann_net = cal.mean() * 252, net.mean() * 252
+        cal_sr = net.mean() / net.std(ddof=1) * np.sqrt(252)
+        cum = net.cumsum()
+        mdd = float((cum - cum.cummax()).min())
+        yrs = len(days) / 252
+        r = {"per_trade": float(per_trade), "t_trade": float(t_trade), "n_trades": len(x), "ls": float(ls.mean()),
+             "t_ls": float(tstat(ls)), "ann_ret": float(ann_ret), "ann_net": float(ann_net), "cal_sr": float(cal_sr), "mdd": mdd,
+             "pos_per_year": float(len(x) / yrs), "days_with_pos": float(len(ls) / len(days))}  # fmt: skip
+        if rel_ids is not None:
+            mm = m & df["event_id"].isin(rel_ids)
+            lc = daily_ls(df, mm, df["pos"], ret)
+            r |= {
+                "common_ls": float(lc.mean()),
+                "common_t": float(tstat(lc)),
+                "common_calls": int(mm.sum()),
+            }
+        out[ret] = r
+        rows.append([lab, f"{r['per_trade']:.1f} ({r['t_trade']:.1f})", f"{r['ls']:.0f} ({r['t_ls']:.1f})",
+                     f"{r['ann_ret']:.1f}", f"{r['ann_net']:.1f}", f"{r['cal_sr']:.2f}", f"{r['mdd']:.1f}", f"{r['pos_per_year']:.0f}",
+                     f"{r['common_ls']:.0f} ({r['common_t']:.1f})" if rel_ids is not None else "--"])  # fmt: skip
+    NUM["trading_metrics"] = out
+    table("metrics", ["Entry", "Per position, bp", "Long-short, bp/day", "Annual, gross, \\%", "Annual, net, \\%", "Sharpe, net",
+                      "Max drawdown, \\%", "Positions/year", "Common sample"], rows, "lrrrrrrrr")  # fmt: skip
 
 
 def ml_models(ctx: dict | None) -> None:
@@ -1195,7 +1237,7 @@ def ml_models(ctx: dict | None) -> None:
     sigs = {"s_fin": "Plain average of three tone changes (the reported signal)", "s_emb": "Ridge on FinBERT sentence embeddings",
             "s_ridge": "Ridge on nine call features", "s_gbm": "Gradient-boosted trees on nine call features"}  # fmt: skip
     common = d[list(sigs)].notna().all(axis=1) & test
-    n_trials = ctx["n"] + 3
+    n_trials = ctx["n"]
     out: dict = {"calls": int(common.sum()), "trials": n_trials, "ridge_coef_last_fold": coef}
     rows, base_ls = [], None
     earlier = d[list(sigs)].notna().all(axis=1) & ~test
@@ -1568,6 +1610,7 @@ def main() -> None:
                     "sd": {k: float(df[k].std()) for k in ["d_LS", "d_SA", "r_A", "r_Af"]}}  # fmt: skip
     periods = portfolio(df)
     other_tests(df, periods)
+    trading_metrics(df, periods, qdir)
     NUM["positions"] = {
         "all": int((df.loc[periods["all"], "pos"] != 0).sum()),
         "test": int((df.loc[periods["test"], "pos"] != 0).sum()),
