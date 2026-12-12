@@ -171,9 +171,9 @@
 \node[leaf] (sh2) at (-4.1,-1.3) {文本分数：FinBERT、\\词典、LLM（3.2）};
 \node[leaf] (sh3) at (-4.1,-2.6) {收益评判：\\$t$、夏普、DSR（3.5）};
 \node[leaf, text width=1.6cm, draw=teal] (s1m) at (4.1, 3.2) {方法 3.3};
-\node[leaf] (s1a) at (8.0, 3.0) {能否交易？（4.1）};
-\node[leaf] (s1b) at (8.0, 2.1) {选股还是漂移？（4.2）};
-\node[leaf] (s1c) at (8.0, 1.2) {LLM 对 FinBERT（4.3）};
+\node[leaf] (s1a) at (8.0, 3.2) {文本与哪一段\\收益相关？（4.1）};
+\node[leaf] (s1b) at (8.0, 2.1) {交易：模型阶梯，\\选股还是漂移（4.2）};
+\node[leaf] (s1c) at (8.0, 1.0) {检验：读者、\\设计（4.3）};
 \node[leaf, text width=1.6cm, draw=teal] (s2m) at (4.1, 0.05) {方法 3.4};
 \node[leaf] (s2a) at (8.0, 0.1) {文本与哪一段\\收益相关？（5.1）};
 \node[leaf] (s2b) at (8.0,-0.9) {按语气变化交易，\\三只时钟（5.2）};
@@ -291,9 +291,15 @@ p_{k}=\frac{\Pr(\text{Yes})}{\Pr(\text{Yes})+\Pr(\text{No})},\qquad \text{净分
 
 \subsection{新闻稿研究的方法}\label{sec:laddermethod}
 
-\textbf{模型阶梯。} 新闻稿研究在盘前盘后交易：发布后 $\delta$ 分钟入场，按买价或卖价成交，用 SPY 对冲，在该发布所属交易日的收盘出场。%
-算法~\ref{alg:ladder} 给出流程。每一级在下一级的基础上只多加一组特征，事件、折（fold）和交易规则完全相同，所以两级之间的%
-差别就是那组特征的价值。
+新闻稿研究与电话会研究按同样的三步进行：相关性检验、交易规则、对读者和设计的检验。
+
+\subsubsection{相关性检验}
+
+新闻稿的三位读者分别与电话会之前的收益 $d^{LS}$ 和会后收益 $r^{A}$ 做第~\ref{sec:assocmethod} 节的合并回归 \eqref{eq:reg}，先逐一放入，再一起放入。
+
+\subsubsection{交易规则：模型阶梯}
+
+新闻稿研究在盘前盘后交易：发布后 $\delta$ 分钟入场，按买价或卖价成交，用 SPY 对冲，在该发布所属交易日的收盘出场。一组滚动向前的模型（算法~\ref{alg:ladder}）预测收益；每一级在下一级的基础上只多加一组特征，事件、折和交易规则完全相同，所以两级之间的差别就是那组特征的价值。
 
 \begin{algorithm}[H]
 \caption{滚动向前的基准阶梯（新闻稿研究）}\label{alg:ladder}
@@ -311,18 +317,16 @@ p_{k}=\frac{\Pr(\text{Yes})}{\Pr(\text{Yes})+\Pr(\text{No})},\qquad \text{净分
 \end{algorithmic}
 \end{algorithm}
 
-各级为：$\mathcal{B}_{\mathrm{drift}}$ 只知道交易时段、延迟和持有期，因此只知道平均漂移；$\mathcal{B}_0$ 加上价格反应、%
-买卖价差、报价活跃度和公司特征；$\mathcal{B}_1$ 加上盈利意外；$\mathcal{B}_2$ 加上词典对新闻稿的读数；$\mathcal{B}_3$
-加上语言模型的六个概率。测试期从 2024 年 4 月 1 日开始，在语言模型权重冻结之后，所以模型不可能见过测试期的结果。
-
-\textbf{漂移还是选股。} 一个只做空的策略赚钱，可能是因为模型挑对了股票，也可能只是因为样本里每只股票都在跌，而模型恰好%
-在做空。对某个方向 $\pi\in\{-1,+1\}$，记 $\mathcal{A}$ 为允许做这个方向的全部行，$\mathcal{M}\subseteq\mathcal{A}$ 为模型%
-选中的行。以 $r_j$ 表示按固定规模在第 $j$ 行做方向 $\pi$ 的净收益，
+各级为：$\mathcal{B}_{\mathrm{drift}}$ 只知道交易时段、延迟和持有期，因此只知道平均漂移；$\mathcal{B}_0$ 加入价格反应、价差、报价活跃度和公司特征；$\mathcal{B}_1$ 加入盈利意外；$\mathcal{B}_2$ 加入新闻稿的词典读数；$\mathcal{B}_3$ 加入语言模型的六个概率。只做空的策略赚钱，可能是因为模型选对了股票，也可能只是因为多数股票下跌。对方向 $\pi\in\{-1,+1\}$，记 $\mathcal{A}$ 为允许该方向的样本行，$\mathcal{M}\subseteq\mathcal{A}$ 为模型选中的行，$r_j$ 为在第 $j$ 行以固定规模做方向 $\pi$ 的净收益：
 \begin{equation}\label{eq:selection}
 \underbrace{\operatorname{mean}_{j\in\mathcal{M}} r_j}_{\text{选中的}}
 =\underbrace{\operatorname{mean}_{j\in\mathcal{A}} r_j}_{\text{漂移}}
 +\underbrace{\Big(\operatorname{mean}_{j\in\mathcal{M}} r_j-\operatorname{mean}_{j\in\mathcal{A}} r_j\Big)}_{\text{选股：模型带来的增量}} .
 \end{equation}
+
+\subsubsection{检验：读者与设计}
+
+读者通过阶梯的级来比较：$\mathcal{B}_2$ 相对 $\mathcal{B}_1$ 加入词典，$\mathcal{B}_3$ 相对 $\mathcal{B}_1$ 加入语言模型，并计算高一级相对低一级的张成 alpha。设计是六个入场延迟（$\delta$ 从 2 到 60 分钟）、持有期和变体（多空或只做空）的组合；每一级按验证期（2020 年至 2024 年 3 月）的夏普比率选出设计，在测试期打分一次，并与一个事先登记的设计（$\delta=2$ 分钟、只做空）比较。
 
 \subsection{电话会研究的方法}\label{sec:callmethod}
 
@@ -456,9 +460,35 @@ $\hat\gamma_3$、$\hat\gamma_4$ 为日度序列的偏度和峰度，$\gamma\appr
 
 新闻稿是一次公告的第一份文本，比电话会早几个小时发布。这项研究有自己的样本（9{,}612 次有报价的公告，2018 年至 2026 年 8 月）、交易规则（盘前盘后，按买卖价成交）和尝试次数（$N=300$），所以它的交易结果不能与第~\ref{sec:callresults} 节直接比较。两项研究共享公告、读者和相关性检验：第~\ref{sec:adds} 节把新闻稿语气和电话会语气放进同一个回归，表~\ref{tab:metrics} 在这里覆盖的公告上重算了电话会组合。
 
-\subsection{新闻稿能交易吗？}
+\subsection{新闻稿文本预测哪一段收益}\label{sec:relassoc}
 
-新闻稿面板有 9{,}612 个事件，语言模型读了其中 8{,}633 个。表~\ref{tab:release} 对五级模型分别给出预先登记的策略和各级在验证期选出的策略。
+样本为同一份新闻稿同时有 FinBERT、词典和语言模型分数的 7{,}218 次公告（2018 至 2025 年；测试期 1{,}698 次）。读者之间只部分一致（图~\ref{fig:agree}）：FinBERT 叙述语气与语言模型“利好”净概率的秩相关为 0.54，两者与词典的秩相关都约为 0.3。
+
+\begin{figure}[H]
+\caption{同一份新闻稿的不同读者之间的秩相关。语言模型的各个探针彼此之间的一致程度，远高于它们与 FinBERT 或词典的一致程度。}\label{fig:agree}
+\centering\includegraphics[width=0.68\linewidth]{agreement}
+\end{figure}
+
+表~\ref{tab:joint} 把两个基于模型的读者放进同一个对电话会之前收益 $d^{LS}$ 的回归。加入 FinBERT 后语言模型的斜率从 $+0.81$ 变为 $+0.72$，而 FinBERT 的斜率从 $+0.52$ 降到 $+0.20$，再加入盈利意外后为 $+0.12$（$t=1.3$）。测试期语言模型为 $+0.69$（$t=2.4$），FinBERT 为 $+0.29$（$t=1.3$）。读同一段文本时两位读者是替代关系：共同部分由语言模型承载，FinBERT 的独有部分不预测收益，与 \citet{lopezlira2023chatgpt} 一致。
+
+\begin{table}[H]
+\caption{同一份新闻稿的两位读者放进同一个回归。每个标准差对应的斜率（$t$），含交易日固定效应，2018--2025 年全部事件。%
+各列：(1) 只有 FinBERT，(2) 只有语言模型，(3) 两者，(4) 两者加盈利意外。}\label{tab:joint}
+\footnotesize\centering
+\input{tables_zh/readers_joint}
+\end{table}
+
+表~\ref{tab:readers} 考察新闻稿的读者是否也能预测电话会之后的收益。在测试期，语言模型净概率的斜率为 $+0.14$，不显著（$t=1.3$）。全样本的斜率为 $+0.16$（$t=3.3$），但全样本包含模型训练结束之前的年份。
+
+\begin{table}[H]
+\caption{新闻稿的各位读者对两段收益：每个标准差对应的斜率（$t$），含交易日固定效应。语言模型不可能见过测试期。}\label{tab:readers}
+\footnotesize\centering
+\input{tables_zh/readers}
+\end{table}
+
+\subsection{新闻稿发布后几分钟内交易}\label{sec:reltrade}
+
+新闻稿面板有 9{,}612 个事件，其中语言模型读了 8{,}633 个。表~\ref{tab:release} 对阶梯的每一级给出事先登记的策略和该级在验证期选出的策略。
 
 \begin{table}[H]
 \caption{新闻稿研究，测试期（2024 年 4 月至 2026 年 8 月），扣除按买卖价成交的成本之后。没有哪一级的折减夏普比率接近 0.95，%
@@ -480,11 +510,7 @@ $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0
 \end{tabular}
 \end{table}
 
-我们没有发现哪一级的收益能通过对尝试次数的校正：各级折减夏普比率最高为 0.31。在选出的策略上，$\mathcal{B}_3$ 相对 $\mathcal{B}_1$ 的张成 alpha 为每年 $+0.3\%$（$t=0.30$），即在这一设置下，语言模型相对盈利意外没有增量。五级中有四级在验证期选出同一策略：只做空，发布后 60 分钟入场。
-
-\subsection{利润来自选股还是漂移？}
-
-赚钱的各级都是在空头一边赚的。问题在于：模型是选对了该做空的股票，还是只是在一个多数股票下跌的样本里做空。图~\ref{fig:release} 把每一级的空头和多头与无信息一级比较；无信息一级不使用任何信号。
+没有哪一级的收益能通过对尝试次数的校正：折减夏普比率最高为 0.31。赚钱的各级都是在空头一边赚的。图~\ref{fig:release} 把每一级的空头和多头与无信息一级比较；无信息一级不使用任何信号。
 
 \begin{figure}[H]
 \caption{新闻稿研究：每一级的空头赚到的，和无信息那一级差不多；每一个多头都亏。标记是六个入场延迟（2 到 60 分钟）上的均值，%
@@ -492,37 +518,15 @@ $\mathcal{B}_3$：+ 语言模型 & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 0
 \centering\includegraphics[width=0.92\linewidth]{release_legs}
 \end{figure}
 
-在六个入场延迟上取平均，无信息一级 $\mathcal{B}_{\mathrm{drift}}$ 的空头每笔赚 $+15.5$\bp，$\mathcal{B}_0$ 到 $\mathcal{B}_3$ 的空头每笔赚 $+7.4$ 到 $+23.0$\bp。多头收益由多空版本与只做空版本之差推算，在全部 24 个“梯级 $\times$ 延迟”组合里亏损，每笔亏 13 到 157\bp。因此利润来自漂移。样本内股票在新闻稿发布后平均下跌，所以任何做空规则都能赚到这段漂移；按式 \eqref{eq:selection}，各级的收益等于漂移项，选股项与零无法区分。模型的预测只决定仓位大小，所以各级夏普比率的差别来自仓位大小，而不是来自选了哪些股票。只做空优于多空，是因为多头同时亏掉漂移和买卖价差。
+在六个入场延迟上取平均，无信息一级 $\mathcal{B}_{\mathrm{drift}}$ 的空头每笔赚 $+15.5$\bp，$\mathcal{B}_0$ 到 $\mathcal{B}_3$ 的空头每笔赚 $+7.4$ 到 $+23.0$\bp。多头收益由多空版本与只做空版本之差推算，在全部 24 个“级 $\times$ 延迟”组合里都亏损，每笔亏 13 到 157\bp。因此利润来自漂移：股票在新闻稿发布后平均下跌，任何做空规则都能赚到它；按式 \eqref{eq:selection}，选股项与零无法区分。预测值只决定仓位大小；只做空优于多空，是因为多头同时亏掉漂移和价差。
 
-\subsection{语言模型读新闻稿是否比 FinBERT 更好？}
+\subsection{检验：读者与设计}\label{sec:relchecks}
 
-按新闻稿交易虽然只赚到漂移，但它的文本与发布后的价格反应相关，而且这里读者之间有差别。样本为同一份新闻稿同时有 FinBERT、词典和语言模型分数的 7{,}218 次公告（2018 至 2025 年；测试期 1{,}698 次）。图~\ref{fig:agree} 先给出各读者之间的一致程度。
+\textbf{读者。} 在价格和盈利意外之外再加入新闻稿的读者，没有提高收益。在事先登记的设计下，$\mathcal{B}_1$ 每笔赚 $+13.1$\bp，加入词典的 $\mathcal{B}_2$ 为 $-1.2$\bp，加入语言模型的 $\mathcal{B}_3$ 为 $+4.0$\bp。在验证期选出的设计下，三者的测试期夏普比率为 1.56、1.27 和 1.37；$\mathcal{B}_3$ 相对 $\mathcal{B}_1$ 的张成 alpha 为每年 $+0.3\%$（$t=0.30$）。语言模型读新闻稿比 FinBERT 好（第~\ref{sec:relassoc} 节），但这没有变成更好的交易。
 
-\begin{figure}[H]
-\caption{同一份新闻稿的不同读者之间的秩相关。语言模型的各个探针彼此之间的一致程度，远高于它们与 FinBERT 或词典的一致程度。}\label{fig:agree}
-\centering\includegraphics[width=0.68\linewidth]{agreement}
-\end{figure}
+\textbf{设计。} 五级中有四级在验证期选出同一个设计：只做空，发布后 60 分钟入场。验证期的排名没有延续到测试期：验证期夏普比率最高的 $\mathcal{B}_0$（1.69）在测试期为 1.32，无信息一级从 0.91 降到 0.23。
 
-FinBERT 叙述语气与语言模型净利好概率的秩相关为 0.54，两者与词典的秩相关约为 0.3。表~\ref{tab:joint} 接着把两位基于模型的读者放进同一个回归，被解释变量是新闻稿后的价格反应 $d^{LS}$。
-
-\begin{table}[H]
-\caption{同一份新闻稿的两位读者放进同一个回归。每个标准差对应的斜率（$t$），含交易日固定效应，2018--2025 年全部事件。%
-各列：(1) 只有 FinBERT，(2) 只有语言模型，(3) 两者，(4) 两者加盈利意外。}\label{tab:joint}
-\footnotesize\centering
-\input{tables_zh/readers_joint}
-\end{table}
-
-加入 FinBERT 后语言模型的斜率从 $+0.81$ 变为 $+0.72$，而 FinBERT 的斜率从 $+0.52$ 降到 $+0.20$，再加入盈利意外后为 $+0.12$（$t=1.3$）。测试期语言模型为 $+0.69$（$t=2.4$），FinBERT 为 $+0.29$（$t=1.3$）。两位读者读同一段文本时是替代关系：共同部分由语言模型承载，FinBERT 的独有部分不预测收益。这个强弱顺序与 \citet{lopezlira2023chatgpt} 一致：他们发现更大的语言模型能用新闻标题预测收益，而 BERT 一级的模型不能。表~\ref{tab:readers} 最后考察新闻稿的读者能否预测电话会之后的收益。
-
-\begin{table}[H]
-\caption{新闻稿的各位读者对两段收益：每个标准差对应的斜率（$t$），含交易日固定效应。语言模型不可能见过测试期。}\label{tab:readers}
-\footnotesize\centering
-\input{tables_zh/readers}
-\end{table}
-
-不能。在测试期，语言模型净概率的斜率为 $+0.14$，不显著（$t=1.3$）。全样本的斜率为 $+0.16$（$t=3.3$），但全样本包含模型训练结束之前的年份。
-
-\finding{\textbf{第~\ref{sec:release} 节的结论。} 在新闻稿发布后几分钟内交易，只赚到“每份新闻稿都做空”的漂移；无论是否使用语言模型，没有哪个模型能选出更好的股票。语言模型读新闻稿比 FinBERT 好，但不能预测电话会之后的收益。}
+\finding{\textbf{第~\ref{sec:release} 节的结论。} 语言模型是新闻稿最好的读者，但在新闻稿发布后几分钟内交易，只赚到“每份新闻稿都做空”的漂移；没有哪位读者或哪种设计能选出更好的股票。}
 
 % ============================================================================================
 \FloatBarrier

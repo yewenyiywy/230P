@@ -162,9 +162,9 @@ Figure~\ref{fig:framework} maps the research question to the two studies and to 
 \node[leaf] (sh2) at (-4.1,-1.3) {Text scores: FinBERT,\\dictionary, LLM (3.2)};
 \node[leaf] (sh3) at (-4.1,-2.6) {Judging returns:\\$t$, Sharpe, DSR (3.5)};
 \node[leaf, text width=1.6cm, draw=teal] (s1m) at (4.1, 3.2) {Method 3.3};
-\node[leaf] (s1a) at (8.0, 3.0) {Can it be traded?\ (4.1)};
-\node[leaf] (s1b) at (8.0, 2.1) {Selection or drift?\ (4.2)};
-\node[leaf] (s1c) at (8.0, 1.2) {LLM vs FinBERT (4.3)};
+\node[leaf] (s1a) at (8.0, 3.2) {Which return piece is\\related to the text?\ (4.1)};
+\node[leaf] (s1b) at (8.0, 2.1) {Trading: model ladder,\\selection or drift (4.2)};
+\node[leaf] (s1c) at (8.0, 1.0) {Checks: readers,\\designs (4.3)};
 \node[leaf, text width=1.6cm, draw=teal] (s2m) at (4.1, 0.05) {Method 3.4};
 \node[leaf] (s2a) at (8.0, 0.1) {Which return piece is\\related to the text?\ (5.1)};
 \node[leaf] (s2b) at (8.0,-0.9) {Trading on the tone\\change, three clocks (5.2)};
@@ -282,10 +282,15 @@ A positive tone is not news in itself, because some managers always sound positi
 
 \subsection{Method of the press-release study}\label{sec:laddermethod}
 
-\textbf{Model ladder.} The release study trades in extended hours, $\delta$ minutes after the release, at the bid or the ask, hedged with
-SPY, and exits at the close of the session the release belongs to. Algorithm~\ref{alg:ladder} gives the procedure.
-Each rung adds one block of features to the rung below it on identical events, folds and trading rule, so a
-difference between rungs is the value of that block.
+The press-release study follows the same three steps as the call study: an association test, a trading rule, and checks on readers and designs.
+
+\subsubsection{Association tests}
+
+The three readers of the release are related to the return before the call, $d^{LS}$, and to the return after the call, $r^{A}$, with the pooled regression \eqref{eq:reg} of Section~\ref{sec:assocmethod}, one reader at a time and jointly.
+
+\subsubsection{Trading rule: the model ladder}
+
+The release study trades in extended hours, $\delta$ minutes after the release, at the bid or the ask, hedged with SPY, and exits at the close of the session the release belongs to. A ladder of walk-forward models (Algorithm~\ref{alg:ladder}) forecasts the return; each rung adds one block of features to the rung below it on identical events, folds and trading rule, so a difference between rungs is the value of that block.
 
 \begin{algorithm}[H]
 \caption{Walk-forward benchmark ladder (release study)}\label{alg:ladder}
@@ -303,21 +308,16 @@ difference between rungs is the value of that block.
 \end{algorithmic}
 \end{algorithm}
 
-The rungs are: $\mathcal{B}_{\mathrm{drift}}$, which knows only the session, the delay and the horizon, hence only
-the average drift; $\mathcal{B}_0$ adds the price reaction, spread, quote activity and firm characteristics;
-$\mathcal{B}_1$ adds the earnings surprise; $\mathcal{B}_2$ adds the dictionary reading of the release;
-$\mathcal{B}_3$ adds the six language-model probabilities. The test period starts on 1 April 2024, after the
-language model's weights were frozen, so the model cannot have seen test-period outcomes.
-
-\textbf{Drift versus selection.} A short-only strategy can profit because the model picks the right stocks, or
-because every stock in the sample fell and the model merely shorted. For a side $\pi\in\{-1,+1\}$ let
-$\mathcal{A}$ be the rows where that side is allowed and $\mathcal{M}\subseteq\mathcal{A}$ the rows the model chose.
-With $r_j$ the net return of taking side $\pi$ on row $j$ at one fixed size,
+The rungs are: $\mathcal{B}_{\mathrm{drift}}$, which knows only the session, the delay and the horizon, hence only the average drift; $\mathcal{B}_0$ adds the price reaction, spread, quote activity and firm characteristics; $\mathcal{B}_1$ adds the earnings surprise; $\mathcal{B}_2$ adds the dictionary reading of the release; $\mathcal{B}_3$ adds the six language-model probabilities. A short-only strategy can profit because the model picks the right stocks or because most stocks fell. For a side $\pi\in\{-1,+1\}$, let $\mathcal{A}$ be the rows where that side is allowed, $\mathcal{M}\subseteq\mathcal{A}$ the rows the model chose, and $r_j$ the net return of taking side $\pi$ on row $j$ at one fixed size:
 \begin{equation}\label{eq:selection}
 \underbrace{\operatorname{mean}_{j\in\mathcal{M}} r_j}_{\text{picked}}
 =\underbrace{\operatorname{mean}_{j\in\mathcal{A}} r_j}_{\text{drift}}
 +\underbrace{\Big(\operatorname{mean}_{j\in\mathcal{M}} r_j-\operatorname{mean}_{j\in\mathcal{A}} r_j\Big)}_{\text{selection: what the model added}} .
 \end{equation}
+
+\subsubsection{Checks: readers and designs}
+
+The readers are compared as rungs: $\mathcal{B}_2$ against $\mathcal{B}_1$ adds the dictionary and $\mathcal{B}_3$ against $\mathcal{B}_1$ adds the language model, with the spanning alpha of the higher rung over the lower one. The designs are the combinations of six entry delays ($\delta$ from 2 to 60 minutes), the horizons and the variants (long-short or short-only); each rung chooses its design by the Sharpe ratio on validation data (2020 to March 2024) and is scored once on the test period, against a pre-registered design ($\delta=2$ minutes, short-only).
 
 \subsection{Method of the call study}\label{sec:callmethod}
 
@@ -453,9 +453,38 @@ We set $N=100$ for every deflated Sharpe ratio of the call study: about 30 combi
 
 The press release is the first text of an announcement, released hours before the call. The study has its own sample (9{,}612 announcements with quotes, 2018 to August 2026), trading rule (extended hours, at the bid or the ask) and count of designs ($N=300$), so its trading results are not directly comparable with those of Section~\ref{sec:callresults}. The two studies share the announcements, the readers and the association tests: Section~\ref{sec:adds} puts press-release tone and call tone into one regression, and Table~\ref{tab:metrics} repeats the call portfolio on the announcements covered here.
 
-\subsection{Can the press release be traded?}
+\subsection{Which return the release text predicts}\label{sec:relassoc}
 
-The release panel has 9{,}612 events, of which the language model read 8{,}633. Table~\ref{tab:release} reports, for each of the five model rungs, the pre-registered strategy and the strategy that the rung chose on validation.
+The sample is the 7{,}218 announcements whose release has FinBERT, dictionary and language-model scores (2018 to 2025; 1{,}698 in the test period). The readers agree only partly (Figure~\ref{fig:agree}): the rank correlation between FinBERT narrative tone and the language model's net probability of good news is 0.54, and each has a rank correlation of about 0.3 with the dictionary.
+
+\begin{figure}[H]
+\caption{Rank correlation between readers of the same press release. The language model's probes agree with one
+another far more than with FinBERT or the dictionary.}\label{fig:agree}
+\centering\includegraphics[width=0.68\linewidth]{agreement}
+\end{figure}
+
+Table~\ref{tab:joint} puts the two model-based readers into one regression for the return before the call, $d^{LS}$. Adding FinBERT moves the language model's slope from $+0.81$ to $+0.72$, while FinBERT's slope falls from $+0.52$ to $+0.20$ and to $+0.12$ ($t=1.3$) once the surprise is added. In the test period the language model has $+0.69$ ($t=2.4$) and FinBERT $+0.29$ ($t=1.3$). On the same text the two readers are substitutes: the language model carries the common part, and the part unique to FinBERT does not predict returns, consistent with \citet{lopezlira2023chatgpt}.
+
+\begin{table}[H]
+\caption{Two readers of the same press release in one regression. Slope per standard deviation ($t$), day fixed
+effects, all events 2018--2025. Columns: (1) FinBERT alone, (2) language model alone, (3) both, (4) both and the
+earnings surprise.}\label{tab:joint}
+\footnotesize\centering
+\input{tables/readers_joint}
+\end{table}
+
+Table~\ref{tab:readers} asks whether a reader of the release also predicts the return after the call. In the test period the slope of the language model's net probability is $+0.14$ and not significant ($t=1.3$). Over the full sample it is $+0.16$ ($t=3.3$), but that sample includes years before the model's training ended.
+
+\begin{table}[H]
+\caption{Readers of the press release against two return pieces: slope per standard deviation ($t$), day fixed
+effects. The language model cannot have seen the test period.}\label{tab:readers}
+\footnotesize\centering
+\input{tables/readers}
+\end{table}
+
+\subsection{Trading minutes after the release}\label{sec:reltrade}
+
+The release panel has 9{,}612 events, of which the language model read 8{,}633. Table~\ref{tab:release} reports, for each rung of the ladder, the pre-registered strategy and the strategy that the rung chose on validation.
 
 \begin{table}[H]
 \caption{Release study, test period (April 2024 to August 2026), after costs at bid and ask. No rung reaches a
@@ -477,11 +506,7 @@ $\mathcal{B}_3$: + language model & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 
 \end{tabular}
 \end{table}
 
-We find no rung whose return survives the correction for the designs tried: the highest deflated Sharpe ratio across rungs is 0.31. On the chosen strategy, the spanning alpha of $\mathcal{B}_3$ over $\mathcal{B}_1$ is $+0.3\%$ per year ($t=0.30$), so in this setting the language model adds nothing to the earnings surprise. Four of the five rungs choose the same strategy on validation: short only, with entry 60 minutes after the release.
-
-\subsection{Is the profit selection or drift?}
-
-The rungs that make money do so on the short side. The question is whether the models pick the right stocks to short, or merely short a sample in which most stocks fell. Figure~\ref{fig:release} compares the short and the long leg of each rung with the no-information rung, which trades without any signal.
+No rung's return survives the correction for the designs tried: the highest deflated Sharpe ratio is 0.31. The rungs that make money do so on the short side. Figure~\ref{fig:release} compares the short and the long leg of each rung with the no-information rung, which trades without any signal.
 
 \begin{figure}[H]
 \caption{Release study: the shorts of every rung earn about what the no-information rung earns, and every long leg
@@ -489,40 +514,15 @@ loses. Markers are means over six entry delays (2 to 60 minutes); lines span the
 \centering\includegraphics[width=0.92\linewidth]{release_legs}
 \end{figure}
 
-Averaged over six entry delays, the shorts of the no-information rung $\mathcal{B}_{\mathrm{drift}}$ earn $+15.5$\bp{} per trade, and the shorts of $\mathcal{B}_0$ to $\mathcal{B}_3$ earn $+7.4$ to $+23.0$\bp. The long leg, inferred as the difference between the long-short and the short-only version, loses in all 24 rung-by-delay cells, by 13 to 157\bp{} per trade. The profit is therefore drift. In this sample stocks fall on average after the release, so any rule that shorts earns this drift; by \eqref{eq:selection}, the return of each rung equals the drift term, and the selection term is indistinguishable from zero. The model's forecasts determine only position sizes, so differences in Sharpe ratio across rungs come from these sizes and not from which stocks are chosen. Short-only beats long-short because the long leg loses both the drift and the spread.
+Averaged over six entry delays, the shorts of the no-information rung $\mathcal{B}_{\mathrm{drift}}$ earn $+15.5$\bp{} per trade, and the shorts of $\mathcal{B}_0$ to $\mathcal{B}_3$ earn $+7.4$ to $+23.0$\bp. The long leg, inferred as the difference between the long-short and the short-only version, loses in all 24 rung-by-delay cells, by 13 to 157\bp{} per trade. The profit is therefore drift: stocks fall on average after the release, so any rule that shorts earns it, and by \eqref{eq:selection} the selection term is indistinguishable from zero. The forecasts determine only position sizes, and short-only beats long-short because the long leg loses both the drift and the spread.
 
-\subsection{Does a language model read the release better than FinBERT?}
+\subsection{Checks: readers and designs}\label{sec:relchecks}
 
-Although trading on the release earns no more than the drift, its text is related to the price reaction to it, and here the reader matters. The sample is the 7{,}218 announcements whose release has FinBERT, dictionary and language-model scores (2018 to 2025; 1{,}698 in the test period). Figure~\ref{fig:agree} first shows how far the readers agree.
+\textbf{Readers.} Adding a reader of the release to the prices and the surprise does not raise the return. With the pre-registered design, $\mathcal{B}_1$ earns $+13.1$\bp{} per trade, $\mathcal{B}_2$ with the dictionary $-1.2$\bp{} and $\mathcal{B}_3$ with the language model $+4.0$\bp. With the designs chosen on validation, the test Sharpe ratios are 1.56, 1.27 and 1.37, and the spanning alpha of $\mathcal{B}_3$ over $\mathcal{B}_1$ is $+0.3\%$ per year ($t=0.30$). The language model reads the release better than FinBERT (Section~\ref{sec:relassoc}), but that does not become a better trade.
 
-\begin{figure}[H]
-\caption{Rank correlation between readers of the same press release. The language model's probes agree with one
-another far more than with FinBERT or the dictionary.}\label{fig:agree}
-\centering\includegraphics[width=0.68\linewidth]{agreement}
-\end{figure}
+\textbf{Designs.} Four of the five rungs choose the same design on validation: short only, with entry 60 minutes after the release. The validation ranking does not carry over: the rung with the highest validation Sharpe ratio, $\mathcal{B}_0$ (1.69), has a test Sharpe ratio of 1.32, and the no-information rung falls from 0.91 to 0.23.
 
-The rank correlation between FinBERT narrative tone and the language model's net probability of good news is 0.54, and each has a rank correlation of about 0.3 with the dictionary. Table~\ref{tab:joint} then puts the two model-based readers into one regression for the reaction to the release, $d^{LS}$.
-
-\begin{table}[H]
-\caption{Two readers of the same press release in one regression. Slope per standard deviation ($t$), day fixed
-effects, all events 2018--2025. Columns: (1) FinBERT alone, (2) language model alone, (3) both, (4) both and the
-earnings surprise.}\label{tab:joint}
-\footnotesize\centering
-\input{tables/readers_joint}
-\end{table}
-
-Adding FinBERT moves the language model's slope from $+0.81$ to $+0.72$, while FinBERT's slope falls from $+0.52$ to $+0.20$ and to $+0.12$ ($t=1.3$) once the surprise is added. In the test period the language model has $+0.69$ ($t=2.4$) and FinBERT $+0.29$ ($t=1.3$). On the same text the two readers are substitutes: the language model carries the common part, and the part unique to FinBERT does not predict returns. This ordering is consistent with \citet{lopezlira2023chatgpt}, who find that larger language models forecast returns from news headlines and BERT-class models do not. Table~\ref{tab:readers} finally asks whether a reader of the release predicts the return after the call.
-
-\begin{table}[H]
-\caption{Readers of the press release against two return pieces: slope per standard deviation ($t$), day fixed
-effects. The language model cannot have seen the test period.}\label{tab:readers}
-\footnotesize\centering
-\input{tables/readers}
-\end{table}
-
-It does not. In the test period the slope of the language model's net probability is $+0.14$ and not significant ($t=1.3$). Over the full sample it is $+0.16$ ($t=3.3$), but that sample includes years before the model's training ended.
-
-\finding{\textbf{What Section~\ref{sec:release} shows.} Trading minutes after the press release earns only the drift of shorting every release; no model, with or without the language model, picks better stocks. The language model reads the release better than FinBERT but does not predict the return after the call.}
+\finding{\textbf{What Section~\ref{sec:release} shows.} The language model is the best reader of the release, but trading minutes after the release earns only the drift of shorting every release; no reader or design picks better stocks.}
 
 % ============================================================================================
 \FloatBarrier
