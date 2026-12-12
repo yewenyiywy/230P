@@ -97,7 +97,9 @@ ZH = {
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
     "Tone change: lowest third": "语气变化：最低三分之一", "Tone change: highest third": "语气变化：最高三分之一", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
     "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
-    "Signal": "信号", "Daily rank IC": "日度秩 IC", "Long-short, bp/day": "多空，bp/天", "Sharpe, 10 bp": "夏普，10 bp", "Long-short, net bp/day": "多空，扣成本后 bp/天", "Slope: model": "斜率：模型", "Slope: average": "斜率：简单平均",
+    "Signal": "信号", "Daily rank IC": "日度秩 IC", "Long-short, bp/day": "多空，bp/天", "Sharpe, 10 bp": "夏普，10 bp", "Reader of the prepared remarks": "管理层陈述的读者",
+    "Language model, net P(good)": "语言模型，净利好概率", "Strict clock, $r^{A_f}$": "严格时钟，$r^{A_f}$",
+    "First transcript, $r^{P}$": "第一份文字稿时钟，$r^{P}$", "Long-short, net bp/day": "多空，扣成本后 bp/天", "Slope: model": "斜率：模型", "Slope: average": "斜率：简单平均",
     "Plain average of three tone changes (the reported signal)": "三个语气变化的简单平均（报告中的信号）", "Ridge on FinBERT sentence embeddings": "岭回归，FinBERT 句向量",
     "Ridge on nine call features": "岭回归，九个电话会特征", "Gradient-boosted trees on nine call features": "梯度提升树，九个电话会特征",
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
@@ -1483,6 +1485,19 @@ def qwen_calls(df: pd.DataFrame, handoff: Path) -> None:
             } | {"n": n}
     NUM["qwen_calls"] = out
 
+    def cell(key: str, x: str) -> str:
+        v = out["reg"].get(key, {}).get(x)
+        if v is None:
+            return ""
+        b, t = (0.0 if abs(x) < 0.005 else x for x in v)  # no "-0.00"
+        return f"{b:+.2f} ({t:.1f})".replace("+0.00", "0.00").replace("-", "$-$")
+
+    rows = [[lab, *(c for yv in ("r_Af", "r_P") for c in (cell(f"{yv}|{k}", k), cell(f"{yv}|d_q_net+d_tone_prep", k)))]
+            for lab, k in [("Language model, net P(good)", "d_q_net"), ("FinBERT sentence tone", "d_tone_prep"),
+                           ("Dictionary (LM) tone", "d_lm_prep")]]  # fmt: skip
+    table("call_llm", ["Reader of the prepared remarks", "Alone", "Jointly", "Alone", "Jointly"], rows, "lrrrr",
+          pre="& \\multicolumn{2}{c}{Strict clock, $r^{A_f}$} & \\multicolumn{2}{c}{First transcript, $r^{P}$} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}")  # fmt: skip
+
 
 # ---------------------------------------------------------------------------------- part 3b
 def change_from_previous(df: pd.DataFrame, col: str, days: int = 200) -> pd.Series:
@@ -1547,6 +1562,8 @@ def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
         }
         for k, v in pos.items()
     }
+    for k, v in pos.items():  # after each position's quoted cost, strict clock, full period
+        port[k]["net"] = net_stats(net_ls(d, periods["all"], v, "r_Af", "c_Af"))
     out["portfolio"] = port
     m = common & periods["all"]
     out["overlap"] = {"long": float(((pos["sig"] == 1) & (pos["sig_lm"] == 1))[m].sum() / (pos["sig"] == 1)[m].sum()),
@@ -1575,12 +1592,12 @@ def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
 
     def port_cells(a: dict) -> list[str]:
         x = a["r_Af"]
-        return [bt(a["r_A"]["all"]), bt(x["val"]), bt(x["test"]), bt(x["all"]), f"{x['all']['sr10']:.2f}", f"{x['all']['dsr10']:.2f}", f"{x['all']['breakeven']:.0f}"]  # fmt: skip
+        return [bt(a["r_A"]["all"]), bt(x["val"]), bt(x["test"]), bt(x["all"]), f"{a['net']['sr_net']:.2f}", f"{a['net']['dsr_net']:.2f}", f"{x['all']['breakeven']:.0f}"]  # fmt: skip
 
     rows = [[lab, cell(f"r_Af|all|{k}", k), cell("r_Af|all|sig+sig_lm", k), *port_cells(port[k])]
             for lab, k in [("FinBERT sentence tone", "sig"), ("Dictionary (LM) tone", "sig_lm")]]  # fmt: skip
     rows += ["mid", ["Both readers agree", "", "", *port_cells(port["agree"])]]
-    table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
+    table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR, net", "DSR, net", "Break-even"],
           rows, "lrrrrrrrrr",
           pre="& \\multicolumn{2}{c}{Slope on $r^{A_f}$} & Entry $+15$ min & \\multicolumn{6}{c}{Strict entry: bp per day ($t$), then full-period ratios} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(lr){5-10}")  # fmt: skip
 
