@@ -19,6 +19,7 @@ Part 4  the release study (results/runs/.../ablation.json): shorts and longs per
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -231,9 +232,35 @@ def head_cell(c: str) -> str:
     return f"\\hd{{{c}}}"
 
 
-def table(name: str, header: list[str], rows: list[list], align: str, pre: str = "") -> None:
+def lead_number(cell) -> float | None:
+    """The first number in a table cell, e.g. 0.16 in '+0.16 (5.7)' or -0.08 in '$-$0.08 ($-$1.0)'."""
+    m = re.match(r"\s*([+-]?\d+(?:\.\d+)?)", str(cell).replace("$-$", "-").replace("$", ""))
+    return float(m.group(1)) if m else None
+
+
+def bold_best(rows: list, cols: list[int]) -> list:
+    """Bold the best (largest) value of each listed column among the body rows."""
+    rows = [list(r) if r != "mid" else r for r in rows]
+    for c in cols:
+        vals = [lead_number(r[c]) for r in rows if r != "mid"]
+        top = max((v for v in vals if v is not None), default=None)
+        for r in rows:
+            if r != "mid" and top is not None and lead_number(r[c]) == top:
+                r[c] = f"\\textbf{{{r[c]}}}"
+    return rows
+
+
+def table(
+    name: str,
+    header: list[str],
+    rows: list[list],
+    align: str,
+    pre: str = "",
+    best: list[int] | None = None,
+) -> None:
     """Header rows on navy with white text, body rows banded. The `% toprule` style comments are read by
-    build_html.py, which turns them back into rules for pandoc."""
+    build_html.py, which turns them back into rules for pandoc. `best`: columns whose best value is bold."""
+    rows = bold_best(rows, best) if best else rows
     for k, v in ZH.items():  # the group header line of a table is free text
         pre = pre.replace(k, v) if LANG == "zh" and len(k) > 12 else pre
     lines = [
@@ -528,6 +555,7 @@ def portfolio(df: pd.DataFrame) -> dict:
         ],
         rows,
         "lrrrrrrrrr",
+        best=[6, 7, 8],
     )
 
     # by year
@@ -705,6 +733,7 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
         ["Signal built from", "Entry $+15$ min", "Strict entry", "Strict, without this group"],
         rows,
         "lrrr",
+        best=[1, 2],
     )
     zs = ["z_" + k for k in GROUPS.values()]
     b, t, n = fe_ols(df[m], "r_Af", zs)
@@ -1442,6 +1471,7 @@ def ml_models(ctx: dict | None) -> None:
         ],
         rows,
         "lrrrrr",
+        best=[1, 2, 3],
     )
 
 
@@ -1495,7 +1525,7 @@ def qwen_calls(df: pd.DataFrame, handoff: Path) -> None:
     rows = [[lab, *(c for yv in ("r_Af", "r_P") for c in (cell(f"{yv}|{k}", k), cell(f"{yv}|d_q_net+d_tone_prep", k)))]
             for lab, k in [("Language model, net P(good)", "d_q_net"), ("FinBERT sentence tone", "d_tone_prep"),
                            ("Dictionary (LM) tone", "d_lm_prep")]]  # fmt: skip
-    table("call_llm", ["Reader of the prepared remarks", "Alone", "Jointly", "Alone", "Jointly"], rows, "lrrrr",
+    table("call_llm", ["Reader of the prepared remarks", "Alone", "Jointly", "Alone", "Jointly"], rows, "lrrrr", best=[1, 2, 3, 4],
           pre="& \\multicolumn{2}{c}{Strict clock, $r^{A_f}$} & \\multicolumn{2}{c}{First transcript, $r^{P}$} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}")  # fmt: skip
 
 
@@ -1598,7 +1628,7 @@ def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
             for lab, k in [("FinBERT sentence tone", "sig"), ("Dictionary (LM) tone", "sig_lm")]]  # fmt: skip
     rows += ["mid", ["Both readers agree", "", "", *port_cells(port["agree"])]]
     table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR, net", "DSR, net", "Break-even"],
-          rows, "lrrrrrrrrr",
+          rows, "lrrrrrrrrr", best=list(range(1, 10)),
           pre="& \\multicolumn{2}{c}{Slope on $r^{A_f}$} & Entry $+15$ min & \\multicolumn{6}{c}{Strict entry: bp per day ($t$), then full-period ratios} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(lr){5-10}")  # fmt: skip
 
 
