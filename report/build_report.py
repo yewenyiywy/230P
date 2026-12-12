@@ -19,6 +19,7 @@ Part 4  the release study (results/runs/.../ablation.json): shorts and longs per
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,14 +40,14 @@ GROUPS = {
     "answers": "d_tone_ans",
     "analyst questions": "d_tone_q",
 }
-N_TRIALS = 30  # signal x horizon x period combinations tried in the first write-up, see section 3.5
+N_TRIALS = 100  # every call-strategy variant tried: first write-up (30), entry clocks, 40 designs, fitted models; see 3.5
 BLUE, ORANGE, AQUA, INK, GREY, LIGHT = (
-    "#257de0",
-    "#f47230",
-    "#00b894",
-    "#191919",
-    "#666666",
-    "#e5e5ea",
+    "#119da0",  # teal: with ORANGE passes the palette checks (lightness, chroma, colour-blind separation)
+    "#d9742b",
+    "#6a5acd",
+    "#172949",  # navy, the report's text colour
+    "#52627b",
+    "#e3ecee",
 )
 NUM: dict = {}
 LANG = "en"
@@ -63,10 +64,10 @@ ZH = {
     "Sorted first on": "先按此变量分组", "Low third": "低三分之一", "Middle third": "中三分之一", "High third": "高三分之一",
     "Reaction before entry": "入场前的价格反应", "Earnings surprise (to 2025)": "盈利意外（至 2025 年）", "Stock": "股票", "Side": "方向",
     "Signal $s$": "信号 $s$", "Reaction so far (\\%)": "已有反应（\\%）", "Position return (\\%)": "仓位收益（\\%）", "Short": "空", "Long": "多",
-    "Score": "读数", "Release reaction $d^{LS}$": "公告反应 $d^{LS}$", "After the call $r^{A}$": "会后 $r^{A}$",
+    "Score": "读数", "Before the call $d^{LS}$": "电话会之前 $d^{LS}$", "After the call $r^{A}$": "会后 $r^{A}$",
     "FinBERT, narrative": "FinBERT，叙述部分", "FinBERT, management quotes": "FinBERT，管理层引语", "Dictionary (LM) tone": "词典（LM）语气",
     "Qwen, good minus negative": "Qwen，利好减利空", "Qwen, P(beat)": "Qwen，P(超预期)", "Qwen, guidance raised minus lowered": "Qwen，指引上调减下调",
-    "Earnings surprise (SUE)": "盈利意外（SUE）", "$d^{LS}$: release to call start": "$d^{LS}$：公告至会议开始", "$d^{SA}$: during call": "$d^{SA}$：会议期间",
+    "Earnings surprise (SUE)": "盈利意外（SUE）", "$d^{LS}$: before the call": "$d^{LS}$：电话会之前", "$d^{SA}$: call start to entry": "$d^{SA}$：会议开始至入场",
     "$r^{A}$: after call": "$r^{A}$：会后", "$+5$ days": "$+5$ 日", "$+20$ days": "$+20$ 日", "Press release: narrative tone": "新闻稿：叙述语气",
     "Press release: quote tone": "新闻稿：引语语气", "Call: prepared-remarks tone": "电话会：陈述语气", "Call: answers tone": "电话会：回答语气",
     "Call: analyst-question tone": "电话会：提问语气", "Change in prepared-remarks tone": "陈述语气的变化", "Change in answers tone": "回答语气的变化",
@@ -81,21 +82,41 @@ ZH = {
     "Return piece": "收益分段", "Entry once a first transcript exists": "第一份文字稿出现后入场",
     "Design (one change from the reported design per row)": "设计（每行相对报告中的设计只改一处）", "Validation, 10 bp": "验证期，10 bp", "Test, 10 bp": "测试期，10 bp", "Test, 5 bp": "测试期，5 bp",
     "The reported design": "报告中的设计", "Drop calls held during the session": "去掉盘中电话会", "Weight positions by inverse volatility": "按波动率倒数加权",
+    "1. FinBERT tone change (reported)": "1. FinBERT 语气变化（报告中的）", "2. Three readers $-$ reaction": "2. 三位读者 $-$ 已有反应",
+    "3. Weighted speaker groups": "3. 发言者组加权", "4. Three readers, hedging $-$ reaction": "4. 三位读者、不确定性词 $-$ 已有反应",
+    "5. FinBERT and call $-$ release tone": "5. FinBERT 与电话会 $-$ 新闻稿语气", "Trading rule": "交易规则", "All calls": "全部电话会",
+    "Without calls during the session": "去掉盘中电话会", "Equal weights": "等权", "Inverse-volatility weights": "波动率倒数加权",
+    "To next close": "到下一收盘", "+5 days": "再持有 5 天",
+    "Once the final transcript exists (strict, main)": "终稿出现后（严格，主结论）", "Once a first transcript exists (assumes equal tone)": "第一份文字稿出现后（假设语气相同）",
+    "Strict, legs matched on call timing": "严格，多空按电话会时段配对", "15 minutes after the call (upper bound)": "会后 15 分钟，不管有无文字稿（上限）", "Entry": "入场时刻",
+    "Strict (main)": "严格（主结论）", "First transcript (assumes equal tone)": "第一份文字稿（假设语气相同）", "Per position, bp": "每个仓位，bp",
+    "Annual, gross, \\%": "年化，扣成本前，\\%", "Annual, net, \\%": "年化，扣成本后，\\%", "Sharpe, net": "夏普，扣成本后", "Max drawdown, \\%": "最大回撤，\\%", "Positions/year": "每年仓位数", "Common sample": "共同样本",
+    "All, gross": "全期，扣成本前", "Cost": "成本", "All, net": "全期，扣成本后", "SR, net": "夏普，扣成本后", "DSR, net": "折减夏普，扣成本后",
+    "Quoted cost": "报价成本", "round-trip cost per position, bp (diamond: quoted spread)": "每仓位往返成本（bp；菱形：实测报价价差）",
     "Hold five more days": "多持有五天", "FinBERT tone change (the reported design)": "FinBERT 语气变化（报告中的设计）", "Three readers, minus the reaction so far": "三位读者，减去已有的价格反应",
     "Speaker groups weighted by past rank correlation": "按过去的秩相关给发言者组加权", "Three readers and hedging words, minus the reaction": "三位读者加不确定性词汇，减去反应",
     "FinBERT and call-minus-press-release tone": "FinBERT 加电话会减新闻稿语气", "Best of the 40 on validation": "验证期 40 种里最好的", "Weakest reaction": "价格反应最弱", "Middle": "居中", "Strongest reaction": "价格反应最强",
     "Tone change: lowest third": "语气变化：最低三分之一", "Tone change: highest third": "语气变化：最高三分之一", "To 2024-03": "至 2024-03", "From 2024-04": "2024-04 起", "Reader of the calls": "电话会的读者", "Alone": "单独", "Jointly": "联合", "Strict, test period": "严格入场，测试期",
     "FinBERT sentence tone": "FinBERT 句子语气", "Both readers agree": "两位读者一致",
-    "Signal": "信号", "Daily rank IC": "日度秩 IC", "Long-short, bp/day": "多空，bp/天", "Sharpe, 10 bp": "夏普，10 bp", "Slope: model": "斜率：模型", "Slope: average": "斜率：简单平均",
+    "Signal": "信号", "Daily rank IC": "日度秩 IC", "Long-short, bp/day": "多空，bp/天", "Sharpe, 10 bp": "夏普，10 bp", "Reader of the prepared remarks": "管理层陈述的读者",
+    "Language model, net P(good)": "语言模型，净利好概率", "Strict clock, $r^{A_f}$": "严格时钟，$r^{A_f}$",
+    "First transcript, $r^{P}$": "第一份文字稿时钟，$r^{P}$", "Long-short, net bp/day": "多空，扣成本后 bp/天", "Slope: model": "斜率：模型", "Slope: average": "斜率：简单平均",
     "Plain average of three tone changes (the reported signal)": "三个语气变化的简单平均（报告中的信号）", "Ridge on FinBERT sentence embeddings": "岭回归，FinBERT 句向量",
     "Ridge on nine call features": "岭回归，九个电话会特征", "Gradient-boosted trees on nine call features": "梯度提升树，九个电话会特征",
     "Slope on $r^{A_f}$": "对 $r^{A_f}$ 的斜率", "Entry $+15$ min} & ": "会后 15 分钟} & ", "Strict entry: bp per day ($t$), then full-period ratios": "严格入场：bp/天（$t$），以及全样本期的比率",
     # figures
     "long-short return, bps per day": "多空收益（基点/天）", "0  as first\nreported": "0  初稿\n原样", "1  raw\nreturns": "1  原始\n收益",
-    "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\ntranscript clock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
+    "2  trailing\nscaling": "2  滚动\n标准化", "3  strict\nclock": "3  严格\n文字稿时钟", "4  legs matched\non timing": "4  多空\n按时段配对",
     "cumulative long-short return, %": "累计多空收益（%）", "  test period": "  测试期", "  entry 15 min\n  after the call": "  会后 15 分钟\n  入场",
     "  entry once the scored\n  transcript exists": "  打分所用文字稿\n  出现后入场", "entry 15 min after the call": "会后 15 分钟入场",
-    "entry once the scored transcript exists": "打分所用文字稿出现后入场", "1\nmost negative\ntone change": "1\n语气变化\n最负",
+    "entry once the scored transcript exists": "打分所用文字稿出现后入场",
+    "5  first\ntranscript": "5  第一份\n文字稿时钟", "  entry once a first\n  transcript exists": "  第一份文字稿\n  出现后入场",
+    "entry once a first transcript exists": "第一份文字稿出现后入场", "assumed cost per position, bp": "假设的每仓位成本（bp）",
+    "Sharpe ratio after costs": "扣除成本后的夏普比率", "First transcript": "第一份文字稿", "Method": "方法", "Strict clock": "严格时钟", "First-transcript clock": "第一份文字稿时钟",
+    "Pooled regression, day fixed effects: slope ($t$)": "合并回归，含交易日固定效应：斜率（$t$）", "Fama--MacBeth: mean daily slope ($t$)": "Fama--MacBeth：逐日斜率的均值（$t$）",
+    "Fama--MacBeth with surprise and reaction (to 2025)": "Fama--MacBeth，加入盈利意外和已有反应（至 2025 年）", "Daily rank correlation: mean ($t$)": "日度秩相关：均值（$t$）",
+    "Permutation test of the slope: $p$-value": "斜率的置换检验：$p$ 值", "Permutation test of the long-short return: value; $p$-value": "多空收益的置换检验：数值；$p$ 值",
+    "1\nmost negative\ntone change": "1\n语气变化\n最负",
     "5\nmost positive\ntone change": "5\n语气变化\n最正", "post-call return minus the\nsame-day average, bps": "会后收益减当日平均（基点）",
     "FinBERT narrative": "FinBERT 叙述", "FinBERT quotes": "FinBERT 引语", "Dictionary tone": "词典语气", "Qwen good - neg.": "Qwen 利好减利空",
     "Qwen P(beat)": "Qwen P(超预期)", "Qwen guidance": "Qwen 指引", "No information\n(drift only)": "无信息\n（仅漂移）", "B0\nprices": "B0\n价格",
@@ -110,7 +131,7 @@ def tr(s):
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
-    "axes.edgecolor": "#c7c7cc", "axes.linewidth": 0.6, "xtick.color": GREY, "ytick.color": GREY,
+    "axes.edgecolor": "#cbd8df", "axes.linewidth": 0.6, "xtick.color": GREY, "ytick.color": GREY,
     "xtick.major.width": 0.6, "ytick.major.width": 0.6, "axes.labelcolor": GREY, "text.color": INK,
     "axes.grid": True, "grid.color": LIGHT, "grid.linewidth": 0.6, "axes.axisbelow": True,
     "legend.frameon": False, "pdf.fonttype": 42, "figure.dpi": 150,
@@ -200,20 +221,70 @@ def bt(s: dict) -> str:
     return f"{s['gross']:.0f} ({s['t']:.1f})" if "gross" in s else "--"
 
 
-def table(name: str, header: list[str], rows: list[list], align: str, pre: str = "") -> None:
+def head_cell(c: str) -> str:
+    """A header cell in white bold; a \\multicolumn keeps its span."""
+    c = c.strip()
+    if not c:
+        return ""
+    if c.startswith("\\multicolumn"):
+        k = c.index("{", c.index("}{") + 2)  # the brace that opens the third argument
+        return c[: k + 1] + "\\hd{" + c[k + 1 : -1] + "}}"
+    return f"\\hd{{{c}}}"
+
+
+def lead_number(cell) -> float | None:
+    """The first number in a table cell, e.g. 0.16 in '+0.16 (5.7)' or -0.08 in '$-$0.08 ($-$1.0)'."""
+    m = re.match(r"\s*([+-]?\d+(?:\.\d+)?)", str(cell).replace("$-$", "-").replace("$", ""))
+    return float(m.group(1)) if m else None
+
+
+def bold_best(rows: list, cols: list[int]) -> list:
+    """Bold the best (largest) value of each listed column among the body rows."""
+    rows = [list(r) if r != "mid" else r for r in rows]
+    for c in cols:
+        vals = [lead_number(r[c]) for r in rows if r != "mid"]
+        top = max((v for v in vals if v is not None), default=None)
+        for r in rows:
+            if r != "mid" and top is not None and lead_number(r[c]) == top:
+                r[c] = f"\\textbf{{{r[c]}}}"
+    return rows
+
+
+def table(
+    name: str,
+    header: list[str],
+    rows: list[list],
+    align: str,
+    pre: str = "",
+    best: list[int] | None = None,
+) -> None:
+    """Header rows on navy with white text, body rows banded. The `% toprule` style comments are read by
+    build_html.py, which turns them back into rules for pandoc. `best`: columns whose best value is bold."""
+    rows = bold_best(rows, best) if best else rows
     for k, v in ZH.items():  # the group header line of a table is free text
         pre = pre.replace(k, v) if LANG == "zh" and len(k) > 12 else pre
     lines = [
+        f"\\rowcolors{{{3 if pre else 2}}}{{band}}{{white}}",
         f"\\begin{{tabular}}{{{align}}}",
-        "\\toprule",
-        *([pre] if pre else []),
-        " & ".join(tr(h) for h in header) + " \\\\",
-        "\\midrule",
+        "% toprule",
+    ]
+    if pre:
+        cells, rules = pre.split("\\\\", 1)
+        lines.append(
+            "\\rowcolor{navy} " + " & ".join(head_cell(c) for c in cells.split("&")) + " \\\\"
+        )
+        lines.append("\\arrayrulecolor{white}" + rules.strip() + "\\arrayrulecolor{black}")
+    lines += [
+        "\\rowcolor{navy} " + " & ".join(head_cell(str(tr(h))) for h in header) + " \\\\",
+        "% midrule",
     ]
     lines += [
-        (" & ".join(str(tr(c)) for c in r) + " \\\\") if r != "mid" else "\\midrule" for r in rows
+        (" & ".join(str(tr(c)) for c in r) + " \\\\")
+        if r != "mid"
+        else "\\arrayrulecolor{rule}\\hline\\arrayrulecolor{black}"
+        for r in rows
     ]
-    lines += ["\\bottomrule", "\\end{tabular}"]
+    lines += ["% bottomrule", "\\end{tabular}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
 
@@ -247,6 +318,64 @@ def fe_ols(d, y, xs, fe="day1"):
 
 
 # ---------------------------------------------------------------------------------- part 1
+
+QUOTES = (
+    "alpaca_quotes.csv"  # in the handoff data folder; bid/ask from Alpaca (SIP NBBO), not in git
+)
+
+
+def add_costs(df: pd.DataFrame, handoff: Path) -> None:
+    """Round-trip cost of each call position in bp: the quoted half-spread at entry plus the quoted
+    half-spread at exit (close of day1), for each entry clock. Quotes are the first consolidated
+    quote at or after the end of the entry bar (and at 15:59 ET for the exit). Calls without a usable
+    quote get the median cost of their call-timing class and year; NUM records the coverage."""
+    f = handoff / "data" / QUOTES
+    if not f.exists():  # the copy kept in the repository
+        f = HERE.parent / "results" / "data" / QUOTES
+    NUM["costs_measured"] = f.exists()
+    if not f.exists():
+        for c in ("c_A", "c_Af", "c_P"):
+            df[c] = 10.0
+        return
+    q = pd.read_csv(f, dtype={"symbol": str, "at_utc": str})
+    q = q[(q["status"] == "ok") & (q["bid"] > 0) & (q["ask"] > q["bid"])]
+    q["hs"] = (q["ask"] - q["bid"]) / (q["ask"] + q["bid"]) * 1e4  # half-spread in bp of the mid
+    q = q[q["hs"] < 250]  # a quote wider than 5% is a stale or crossed book, not a price
+    hs = q.drop_duplicates(["symbol", "at_utc"]).set_index(["symbol", "at_utc"])["hs"]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    key = lambda t: (pd.to_datetime(t, utc=True) + pd.Timedelta(seconds=59)).dt.strftime(fmt)  # noqa: E731
+    ex = (pd.to_datetime(df["day1"]).dt.tz_localize("America/New_York") + pd.Timedelta(hours=15, minutes=59)).dt.tz_convert("UTC").dt.strftime(fmt)  # fmt: skip
+
+    def look(t: pd.Series) -> pd.Series:
+        return pd.Series(
+            hs.reindex(list(zip(df["symbol"], t, strict=True))).to_numpy(), index=df.index
+        )
+
+    h_x, h_a, h_af = look(ex), look(key(df["ts_A"])), look(key(df["ts_Af"]))
+    yr = pd.to_datetime(df["call_date"]).dt.year
+    for c, v in {"c_A": h_a + h_x, "c_Af": h_af + h_x}.items():
+        fill = v.groupby([df["timing"], yr]).transform("median").fillna(v.median())
+        df[c + "_q"] = v.notna()
+        df[c] = v.fillna(fill)
+    pre = df["first_prelim_utc"] <= df["ts_A"]
+    df["c_P"] = np.where(pre, df["c_A"], df["c_Af"])
+    df["c_P_q"] = np.where(pre, df["c_A_q"], df["c_Af_q"])
+    NUM["quotes"] = {"rows": len(q), "median_half_spread": float(q["hs"].median())}
+
+
+def net_ls(df: pd.DataFrame, mask, pos, ret: str, cost: str, matched: bool = False) -> pd.Series:
+    """Daily long-short return after each position pays its own round-trip cost."""
+    df["_net"] = df[ret] - pos * df[cost] / 100
+    return daily_ls(df, mask, pos, "_net", matched)
+
+
+def net_stats(ls: pd.Series) -> dict:
+    years = (ls.index.max() - ls.index.min()).days / 365.25
+    return {"net": float(ls.mean()), "t_net": float(tstat(ls)),
+            "sr_net": float(ls.mean() / ls.std(ddof=1) * np.sqrt(len(ls) / years)),
+            "dsr_net": float(deflated_sharpe(ls, N_TRIALS))}  # fmt: skip
+
+
 def portfolio(df: pd.DataFrame) -> dict:
     z = lambda s: (s - s.mean()) / s.std(ddof=0)  # noqa: E731
     df["sig_orig"] = pd.concat(
@@ -284,56 +413,50 @@ def portfolio(df: pd.DataFrame) -> dict:
         )
     NUM["prelim_share"] = float((df["first_prelim_utc"] <= df["ts_A"])[df["r_A"].notna()].mean())
     NUM["steps"] = res
-    table("audit", ["", "Specification", "2020-01 to 2024-03", "2024-04 to 2026-11", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
-          [[k, lab, bt(res[k]["val"]), bt(res[k]["test"]), bt(res[k]["all"]), f"{res[k]['all']['sr10']:.2f}",
-            f"{res[k]['all']['dsr10']:.2f}", f"{res[k]['all']['breakeven']:.0f}"] for k, lab, *_ in steps]
-          + ["mid", ["5", "Entry once a first transcript exists", bt(res["P"]["val"]), bt(res["P"]["test"]), bt(res["P"]["all"]),
-                     f"{res['P']['all']['sr10']:.2f}", f"{res['P']['all']['dsr10']:.2f}", f"{res['P']['all']['breakeven']:.0f}"]], "clrrrrrr")  # fmt: skip
+    # one row per entry clock; bold: the best value per column among the clocks that enter only once a
+    # transcript exists. The loose clock is shown last, as an upper bound that cannot be realised.
+    cost_of = {
+        "2": ("r_A", "c_A", False),
+        "3": ("r_Af", "c_Af", False),
+        "4": ("r_Af", "c_Af", True),
+        "P": ("r_P", "c_P", False),
+    }
+    for k, (ret, cst, mt) in cost_of.items():
+        for p, m in periods.items():
+            res[k][p] |= net_stats(net_ls(df, m, pr, ret, cst, mt))
+        x = df[periods["all"] & (pr != 0) & df[ret].notna()]
+        res[k]["all"]["cost"] = float(x[cst].mean())
+        res[k]["all"]["quoted_share"] = float(x[cst + "_q"].mean()) if cst + "_q" in x else 0.0
+    spec = [("3", "Once the final transcript exists (strict, main)"), ("4", "Strict, legs matched on call timing"),
+            ("P", "Once a first transcript exists (assumes equal tone)"), ("2", "15 minutes after the call (upper bound)")]  # fmt: skip
+    fmt = [lambda r: bt(r["val"]), lambda r: bt(r["test"]), lambda r: bt(r["all"]), lambda r: f"{r['all']['cost']:.0f}",
+           lambda r: f"{r['all']['net']:.0f} ({r['all']['t_net']:.1f})", lambda r: f"{r['all']['sr_net']:.2f}",
+           lambda r: f"{r['all']['dsr_net']:.2f}", lambda r: f"{r['all']['breakeven']:.0f}"]  # fmt: skip
+    rows = []
+    for k, lab in spec:
+        cells = [f(res[k]) for f in fmt]
+        cells = [f"\\textbf{{{c}}}" for c in cells] if k == "3" else cells
+        rows += (["mid"] if k == "P" else []) + [[lab, *cells]]
+    table("audit", ["Entry", "2020-01 to 2024-03", "2024-04 to 2026-11", "All, gross", "Cost", "All, net", "SR, net", "DSR, net", "Break-even"],
+          rows, "lrrrrrrrr")  # fmt: skip
 
-    # figure: the five specifications, validation next to test
-    fig, ax = plt.subplots(figsize=(6.3, 2.5))
-    x = np.arange(len(steps))
-    for off, p, col, lab in [
-        (-0.19, "val", GREY, "2020-01 to 2024-03"),
-        (0.19, "test", BLUE, "2024-04 to 2026-11"),
-    ]:
-        v = [res[k][p]["gross"] for k, *_ in steps]
-        ax.bar(x + off, v, 0.34, color=col, label=lab)
-        for xi, vi in zip(x + off, v, strict=True):
-            ax.text(xi, vi + 2, f"{vi:.0f}", ha="center", va="bottom", fontsize=7.5, color=INK)
-    ax.set_xticks(
-        x,
-        [
-            tr(v)
-            for v in (
-                "0  as first\nreported",
-                "1  raw\nreturns",
-                "2  trailing\nscaling",
-                "3  strict\ntranscript clock",
-                "4  legs matched\non timing",
-            )
-        ],
-    )
-    ax.set_ylabel("long-short return, bps per day")
-    ax.set_ylim(0, 122)
-    ax.grid(axis="x", visible=False)
-    ax.legend(loc="upper right", ncols=2, fontsize=7.5)
-    save(fig, "audit_steps")
-
-    # cumulative long-short return, two clocks
-    fig, ax = plt.subplots(figsize=(6.3, 2.6))
+    # cumulative long-short return, three clocks
+    fig, ax = plt.subplots(figsize=(6.3, 2.8))
     a = daily_ls(df, periods["all"], pr, "r_A").cumsum() / 100
     b = daily_ls(df, periods["all"], pr, "r_Af").cumsum() / 100
+    c = daily_ls(df, periods["all"], pr, "r_P").cumsum() / 100
     ax.plot(a.index, a.values, color=GREY, lw=1.6)
+    ax.plot(c.index, c.values, color=ORANGE, lw=1.6)
     ax.plot(b.index, b.values, color=BLUE, lw=1.6)
-    ax.axvline(TEST, color="#c7c7cc", lw=0.8)
+    ax.text(c.index[-1], c.values[-1], "  entry once a first\n  transcript exists", color=ORANGE, va="top", fontsize=7.5)  # fmt: skip
+    ax.axvline(TEST, color="#cbd8df", lw=0.8)
     ax.text(TEST, ax.get_ylim()[1] * 0.97, "  test period", fontsize=7.5, color=GREY, va="top")
     ax.text(
         a.index[-1],
         a.values[-1],
         "  entry 15 min\n  after the call",
         color=GREY,
-        va="center",
+        va="bottom",
         fontsize=7.5,
     )
     ax.text(
@@ -345,13 +468,52 @@ def portfolio(df: pd.DataFrame) -> dict:
         fontsize=7.5,
     )
     ax.set_ylabel("cumulative long-short return, %")
-    ax.set_xlim(a.index[0], a.index[-1] + pd.Timedelta(days=620))
+    ax.set_xlim(a.index[0], a.index[-1] + pd.Timedelta(days=760))
     ax.set_xticks(
         [pd.Timestamp(f"{y}-01-01") for y in range(2021, 2027)], [str(y) for y in range(2021, 2027)]
     )
     ax.grid(axis="x", visible=False)
     save(fig, "cumulative")
-    NUM["cum_end"] = {"loose": float(a.iloc[-1]), "strict": float(b.iloc[-1])}
+    NUM["cum_end"] = {
+        "loose": float(a.iloc[-1]),
+        "strict": float(b.iloc[-1]),
+        "first": float(c.iloc[-1]),
+    }
+
+    # Sharpe ratio after costs as a function of the assumed cost, three clocks, full period
+    fig, ax = plt.subplots(figsize=(6.3, 2.6))
+    costs = np.arange(0, 41)
+    curve = {}
+    for ret, col, lab in [("r_A", GREY, "entry 15 min after the call"), ("r_P", ORANGE, "entry once a first transcript exists"),
+                          ("r_Af", BLUE, "entry once the scored transcript exists")]:  # fmt: skip
+        ls = daily_ls(df, periods["all"], pr, ret)
+        ann = np.sqrt(len(ls) / ((ls.index.max() - ls.index.min()).days / 365.25))
+        sr = (ls.mean() - 2 * costs) / ls.std(ddof=1) * ann
+        ax.plot(costs, sr, color=col, lw=1.6)
+        ax.text(costs[-1] + 0.6, sr[-1], lab, color=col, fontsize=7.5, va="center")
+        be = ls.mean() / 2
+        ax.plot([be], [0], "o", color=col, ms=4)
+        cst = {"r_A": "c_A", "r_P": "c_P", "r_Af": "c_Af"}[ret]
+        mc = float(df.loc[periods["all"] & (pr != 0) & df[ret].notna(), cst].mean())
+        ax.plot(
+            [mc], [(ls.mean() - 2 * mc) / ls.std(ddof=1) * ann], "D", color=col, ms=4, mfc="white"
+        )
+        ax.text(be, -0.12, f"{be:.0f}", color=col, fontsize=7.5, ha="center", va="top")
+        curve[ret] = {
+            "sr0": float(sr[0]),
+            "sr5": float(sr[5]),
+            "sr10": float(sr[10]),
+            "breakeven": float(be),
+            "measured_cost": mc,
+        }
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xlabel("round-trip cost per position, bp (diamond: quoted spread)")
+    ax.set_ylabel("Sharpe ratio after costs")
+    ax.set_xlim(0, 62)
+    ax.set_xticks(np.arange(0, 41, 5))
+    ax.grid(axis="x", visible=False)
+    save(fig, "cost_curve")
+    NUM["cost_curve"] = curve
 
     # by call timing
     x = df.dropna(subset=["ts_A"])
@@ -374,7 +536,8 @@ def portfolio(df: pd.DataFrame) -> dict:
         tm_res[tm] = {"loose": la, "strict": st, "final_before": float(final_before[tm]), "prelim_before": float(prelim_before[tm]),
                       "hold_h": float(hold[tm]), "lag_h": float(lag[tm]), "calls": int((df["timing"] == tm).sum())}  # fmt: skip
         rows.append([lab, f"{tm_res[tm]['calls']:,}", f"{100 * prelim_before[tm]:.0f}\\%", f"{100 * final_before[tm]:.1f}\\%",
-                     f"{lag[tm]:.1f}", f"{hold[tm]:.1f}", bt(la), bt(st), f"{st['breakeven']:.0f}"])  # fmt: skip
+                     f"{lag[tm]:.1f}", f"{hold[tm]:.1f}", bt(la), bt(st), f"{st['breakeven']:.0f}",
+                     f"{df.loc[m & (pr != 0) & df['r_Af'].notna(), 'c_Af'].mean():.0f}"])  # fmt: skip
     NUM["timing"] = tm_res
     NUM["final_before_all"] = float((x["first_final_utc"] <= x["ts_A"]).mean())
     NUM["prelim_before_all"] = float((x["first_prelim_utc"] <= x["ts_A"]).mean())
@@ -390,22 +553,133 @@ def portfolio(df: pd.DataFrame) -> dict:
             "Entry $+15$ min",
             "Strict entry",
             "Break-even",
+            "Quoted cost",
         ],
         rows,
-        "lrrrrrrrr",
+        "lrrrrrrrrr",
+        best=[6, 7, 8],
     )
 
     # by year
     rows = []
     for y in range(2020, 2027):
         m = df["call_date"].dt.year == y
-        la, st = daily_ls(df, m, pr, "r_A"), daily_ls(df, m, pr, "r_Af")
-        rows.append(
-            [y, len(st), f"{la.mean():.0f} ({tstat(la):.1f})", f"{st.mean():.0f} ({tstat(st):.1f})"]
+        la, st, fp = (
+            daily_ls(df, m, pr, "r_A"),
+            daily_ls(df, m, pr, "r_Af"),
+            daily_ls(df, m, pr, "r_P"),
         )
-    NUM["years_strict_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
-    table("years", ["Year", "Days", "Entry $+15$ min", "Strict entry"], rows, "rrrr")
+        rows.append(
+            [
+                y,
+                len(st),
+                f"{la.mean():.0f} ({tstat(la):.1f})",
+                f"{fp.mean():.0f} ({tstat(fp):.1f})",
+                f"{st.mean():.0f} ({tstat(st):.1f})",
+            ]  # fmt: skip
+        )
+    NUM["years_strict_positive"] = int(sum(float(r[4].split()[0]) > 0 for r in rows))
+    NUM["years_first_positive"] = int(sum(float(r[3].split()[0]) > 0 for r in rows))
+    cell = lambda c: [float(c.split()[0]), float(c.split()[1].strip("()"))]  # noqa: E731
+    NUM["years"] = {
+        str(r[0]): {"loose": cell(r[2]), "first": cell(r[3]), "strict": cell(r[4])} for r in rows
+    }
+    # one figure carries what the by-year table held: three clocks, with the t-statistic under each value
+    fig, ax = plt.subplots(figsize=(6.3, 3.0))
+    x = np.arange(len(rows))
+    for off, j, col, lab in [(-0.28, 2, GREY, "entry 15 min after the call"), (0.0, 3, ORANGE, "entry once a first transcript exists"),
+                             (0.28, 4, BLUE, "entry once the scored transcript exists")]:  # fmt: skip
+        v, t = zip(*[cell(r[j]) for r in rows], strict=True)
+        ax.bar(x + off, v, 0.26, color=col, label=lab)
+        for xi, vi, ti in zip(x + off, v, t, strict=True):
+            up = vi >= 0
+            ax.text(xi, vi + (11 if up else -3), f"{vi:.0f}", ha="center", va="bottom" if up else "top", fontsize=6.4, color=INK)  # fmt: skip
+            ax.text(xi, vi + (2 if up else -12), f"({ti:.1f})", ha="center", va="bottom" if up else "top", fontsize=5.6, color=GREY)  # fmt: skip
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xticks(x, [str(r[0]) for r in rows])
+    ax.set_ylabel("long-short return, bps per day")
+    ax.set_ylim(-25, 175)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper center", ncols=3, fontsize=6.8, columnspacing=1.2, handlelength=1.2)
+    save(fig, "by_year")
     return periods
+
+
+def other_tests(df: pd.DataFrame, periods: dict) -> None:
+    """The association between the signal and the post-call return by methods other than the pooled
+    regression: Fama-MacBeth (one cross-sectional regression per exit day), daily rank correlation, and a
+    permutation test that shuffles the signal among the calls of the same exit day."""
+    rng = np.random.default_rng(0)
+    n_perm = 2000
+    out: dict = {"permutations": n_perm}
+    rows: dict = {k: [] for k in ("pool", "fm", "fmc", "ic", "perm_slope", "perm_ls")}
+    for ret in ("r_Af", "r_P"):
+        d = df[periods["all"]].dropna(subset=["sig", ret, "day1"]).copy()
+        d = d[d.groupby("day1")[ret].transform("count") >= 5]
+        d["x"] = (d["sig"] - d["sig"].mean()) / d["sig"].std()
+        b, t, n = fe_ols(d, ret, ["x"])
+        res: dict = {"calls": int(n), "pooled": [float(b["x"]), float(t["x"])]}
+
+        def daily_slope(g: pd.DataFrame, cols: list[str], ret: str = ret) -> float:
+            xm = np.column_stack([np.ones(len(g)), g[cols].to_numpy(float)])
+            return float(np.linalg.lstsq(xm, g[ret].to_numpy(float), rcond=None)[0][1])
+
+        big = d[d.groupby("day1")[ret].transform("count") >= 10]
+        fm = big.groupby("day1").apply(lambda g: daily_slope(g, ["x"]))
+        res["fama_macbeth"] = [float(fm.mean()), tstat(fm), len(fm)]
+        c = d.dropna(subset=["sue_std", "pre_A"]).copy()
+        for k in ("sue_std", "pre_A"):
+            c[k] = (c[k] - c[k].mean()) / c[k].std()
+        c = c[c.groupby("day1")[ret].transform("count") >= 15]
+        fmc = c.groupby("day1").apply(lambda g: daily_slope(g, ["x", "sue_std", "pre_A"]))
+        res["fama_macbeth_controls"] = [float(fmc.mean()), tstat(fmc), len(fmc)]
+        ic = (
+            big.groupby("day1")
+            .apply(lambda g, ret=ret: g["x"].corr(g[ret], method="spearman"))
+            .dropna()
+        )
+        res["rank_ic"] = [float(ic.mean()), tstat(ic), len(ic)]
+        # permutation: the signal, and with it the positions, shuffled within the exit day
+        days = [g for _, g in d.assign(pos=df["pos"]).groupby("day1")]
+        xs = [g["x"].to_numpy() - g["x"].mean() for g in days]
+        ys = [g[ret].to_numpy() - g[ret].mean() for g in days]
+        ps, rs = [g["pos"].to_numpy() for g in days], [g[ret].to_numpy() for g in days]
+        sxx = sum(float(x @ x) for x in xs)
+
+        def long_short(pos: list, rs: list = rs) -> float:
+            v = [r[q == 1].mean() - r[q == -1].mean() for q, r in zip(pos, rs, strict=True) if (q == 1).any() and (q == -1).any()]  # fmt: skip
+            return 100 * float(np.mean(v))
+
+        slope0, ls0 = sum(float(x @ y) for x, y in zip(xs, ys, strict=True)) / sxx, long_short(ps)
+        slopes, lss = np.empty(n_perm), np.empty(n_perm)
+        for k in range(n_perm):
+            order = [rng.permutation(len(x)) for x in xs]
+            slopes[k] = sum(float(x[o] @ y) for x, y, o in zip(xs, ys, order, strict=True)) / sxx
+            lss[k] = long_short([q[o] for q, o in zip(ps, order, strict=True)])
+        res["perm_slope"] = {
+            "actual": slope0,
+            "p": float((slopes >= slope0).mean()),
+            "max": float(slopes.max()),
+        }
+        res["perm_ls"] = {"actual": ls0, "p": float((lss >= ls0).mean()), "max": float(lss.max()), "p95": float(np.quantile(lss, 0.95))}  # fmt: skip
+        out[ret] = res
+        pv = lambda p: f"$<{1 / n_perm:.4f}$" if p == 0 else f"{p:.4f}"  # noqa: E731
+        rows["pool"].append(f"{b['x']:+.2f} ({t['x']:.1f})")
+        rows["fm"].append(f"{fm.mean():+.2f} ({tstat(fm):.1f})")
+        rows["fmc"].append(f"{fmc.mean():+.2f} ({tstat(fmc):.1f})")
+        rows["ic"].append(f"{ic.mean():+.3f} ({tstat(ic):.1f})")
+        rows["perm_slope"].append(pv(res["perm_slope"]["p"]))
+        rows["perm_ls"].append(f"{ls0:.0f} bp; {pv(res['perm_ls']['p'])}")
+    NUM["other_tests"] = out
+    names = {"pool": "Pooled regression, day fixed effects: slope ($t$)", "fm": "Fama--MacBeth: mean daily slope ($t$)",
+             "fmc": "Fama--MacBeth with surprise and reaction (to 2025)", "ic": "Daily rank correlation: mean ($t$)",
+             "perm_slope": "Permutation test of the slope: $p$-value", "perm_ls": "Permutation test of the long-short return: value; $p$-value"}  # fmt: skip
+    table(
+        "other_tests",
+        ["Method", "Strict clock", "First-transcript clock"],
+        [[names[k], *v] for k, v in rows.items()],
+        "lrr",
+    )
 
 
 # ---------------------------------------------------------------------------------- part 2
@@ -461,6 +735,7 @@ def explain(df: pd.DataFrame, periods: dict) -> None:
         ["Signal built from", "Entry $+15$ min", "Strict entry", "Strict, without this group"],
         rows,
         "lrrr",
+        best=[1, 2],
     )
     zs = ["z_" + k for k in GROUPS.values()]
     b, t, n = fe_ols(df[m], "r_Af", zs)
@@ -601,7 +876,7 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     im = ax.imshow(
         corr.values,
         cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
-            "b", ["#ffffff", "#cce3fd", "#519ced", "#0e3d7e"]
+            "b", ["#ffffff", "#cfe8e8", "#4fb3b3", "#0b4f52"]
         ),
         vmin=0,
         vmax=1,
@@ -652,9 +927,9 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
         "readers",
         [
             "Score",
-            "Release reaction $d^{LS}$",
+            "Before the call $d^{LS}$",
             "After the call $r^{A}$",
-            "Release reaction $d^{LS}$",
+            "Before the call $d^{LS}$",
             "After the call $r^{A}$",
         ],
         rows,
@@ -665,7 +940,7 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     F, Q, S = "tone_prn_z", "qwen_net_z", "sue_std_z"
     specs = [[F], [Q], [F, Q], [F, Q, S]]
     rows, joint = [], {}
-    for y, ylab in [("d_LS", "Release reaction $d^{LS}$"), ("r_A", "After the call $r^{A}$")]:
+    for y, ylab in [("d_LS", "Before the call $d^{LS}$"), ("r_A", "After the call $r^{A}$")]:
         fits = [fe_ols(c, y, xs) for xs in specs]
         for i, (x, xlab) in enumerate(
             [
@@ -782,6 +1057,43 @@ def underreaction(df: pd.DataFrame, periods: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------- part 2c
+
+SIGNALS = ["S0", "S1", "S2", "S3", "S4"]
+SIGNAL_SHORT = {"S0": "1. FinBERT tone change (reported)", "S1": "2. Three readers $-$ reaction",
+                "S2": "3. Weighted speaker groups", "S3": "4. Three readers, hedging $-$ reaction",
+                "S4": "5. FinBERT and call $-$ release tone"}  # fmt: skip
+RULES = [(a, b, r) for a in (False, True) for b in (False, True) for r in ("r_P", "r_P5")]
+
+
+def design_grid(name: str, validation: dict | None = None) -> None:
+    """The forty designs as a grid: five signals down, eight trading rules across. Without
+    `validation` each cell holds the design's number; with it, the design's validation Sharpe ratio
+    at 10 bp, the best in bold and the reported design marked."""
+    best = max(validation, key=lambda k: validation[k]["sr"]) if validation else None
+    h = lambda c: head_cell(str(tr(c)))  # noqa: E731
+    mc = lambda n, c: head_cell(f"\\multicolumn{{{n}}}{{c}}{{{tr(c)}}}")  # noqa: E731
+    lines = ["\\rowcolors{4}{band}{white}", "\\begin{tabular}{l" + "r" * 8 + "}", "% toprule",
+             "\\rowcolor{navy} " + " & ".join([h("Trading rule")] + [mc(4, "All calls"), mc(4, "Without calls during the session")]) + " \\\\",
+             "\\rowcolor{navy} " + " & ".join([""] + [mc(2, w) for w in ("Equal weights", "Inverse-volatility weights") * 2]) + " \\\\",
+             "\\rowcolor{navy} " + " & ".join([h("Signal")] + [h(x) for x in ("To next close", "+5 days") * 4]) + " \\\\",
+             "% midrule"]  # fmt: skip
+    for i, sg in enumerate(SIGNALS):
+        cells = [str(tr(SIGNAL_SHORT[sg]))]
+        for j, (a, b, r) in enumerate(RULES):
+            if validation is None:
+                cells.append(str(8 * i + j + 1))
+                continue
+            key = f"{sg}|{a}|{b}|{r}"
+            v = f"{validation[key]['sr']:.2f}".replace("-", "$-$")
+            v = f"\\textbf{{{v}}}" if key == best else v
+            cells.append(
+                f"\\underline{{{v}}}" if (sg, a, b, r) == ("S0", False, False, "r_P") else v
+            )
+        lines.append(" & ".join(cells) + " \\\\")
+    lines += ["% bottomrule", "\\end{tabular}"]
+    (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
 def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
     """A fixed list of 40 designs under the first-transcript clock, ranked on 2021-01..2024-03 and
     scored once on the test period: signal x drop intraday calls x inverse-volatility weights x holding
@@ -894,10 +1206,14 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
         s = s[s.groupby("day1")[ret].transform("count") >= 5]
         s = s[s["pos"] != 0].copy()
         s["w"] = 1 / s["vol_20d"].clip(lower=s["vol_20d"].quantile(0.05)) if invvol else 1.0
-        leg = lambda a: (a["w"] * a[ret]).groupby(a["day1"]).sum() / a["w"].groupby(a["day1"]).sum()  # noqa: E731
+        s["_r"] = s[ret] - s["pos"] * s["c_P"] / 100  # each position pays its quoted spread
+
+        def leg(a: pd.DataFrame) -> pd.Series:
+            return (a["w"] * a["_r"]).groupby(a["day1"]).sum() / a["w"].groupby(a["day1"]).sum()
+
         return ((leg(s[s["pos"] > 0]) - leg(s[s["pos"] < 0])) * 100).dropna()
 
-    def st(ls: pd.Series, n: int, cost: float = 10) -> dict:
+    def st(ls: pd.Series, n: int, cost: float = 0) -> dict:
         yrs = (ls.index.max() - ls.index.min()).days / 365.25
         return {"bp": float(ls.mean()), "t": float(tstat(ls)), "sr": float((ls - 2 * cost).mean() / ls.std(ddof=1) * np.sqrt(len(ls) / yrs)),
                 "dsr": float(deflated_sharpe(ls - 2 * cost, n)), "days": len(ls)}  # fmt: skip
@@ -910,7 +1226,7 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
         for b in (False, True)
         for r in ("r_P", "r_P5")
     ]
-    n_trials = N_TRIALS + 3 + 24 + len(grid)
+    n_trials = N_TRIALS
     ranked = sorted(
         ((st(daily(s, r, val, a, b), 1), (s, a, b, r)) for s, a, b, r in grid),
         key=lambda q: -q[0]["sr"],
@@ -925,28 +1241,132 @@ def design_search(df: pd.DataFrame, handoff: Path) -> dict | None:
     }
     for tag, k in [("baseline", base), ("chosen", best)]:
         s, a, b, r = k
-        out[tag] = {"test10": st(daily(s, r, test, a, b), n_trials), "test5": st(daily(s, r, test, a, b), n_trials, 5),
-                    "all10": st(daily(s, r, val | test, a, b), n_trials), "all5": st(daily(s, r, val | test, a, b), n_trials, 5)}  # fmt: skip
+        out[tag] = {
+            "test10": st(daily(s, r, test, a, b), n_trials),
+            "all10": st(daily(s, r, val | test, a, b), n_trials),
+        }
     NUM["design_search"] = out
-    one = lambda k: f"{v[k]['sr']:.2f}"  # noqa: E731
-    rows = [["The reported design", one(base), f"{out['baseline']['test10']['sr']:.2f}", f"{out['baseline']['test5']['sr']:.2f}"], "mid",
-            ["Drop calls held during the session", one(("S0", True, False, "r_P")), "", ""],
-            ["Weight positions by inverse volatility", one(("S0", False, True, "r_P")), "", ""],
-            ["Hold five more days", one(("S0", False, False, "r_P5")), "", ""],
-            *[[names[s], one((s, False, False, "r_P")), "", ""] for s in ["S1", "S2", "S3", "S4"]], "mid",
-            ["Best of the 40 on validation", f"{ranked[0][0]['sr']:.2f}", f"{out['chosen']['test10']['sr']:.2f}", f"{out['chosen']['test5']['sr']:.2f}"]]  # fmt: skip
-    table(
-        "design_search",
-        [
-            "Design (one change from the reported design per row)",
-            "Validation, 10 bp",
-            "Test, 10 bp",
-            "Test, 5 bp",
-        ],
-        rows,
-        "lrrr",
-    )
+    design_grid("design_ids")
+    design_grid("design_search", out["validation"])
     return {"d": d, "u": u, "pct": pct, "daily": daily, "st": st, "test": test, "n": n_trials}
+
+
+def trading_metrics(df: pd.DataFrame, periods: dict, qdir: Path) -> None:
+    """The portfolio as a trader would book it, for each entry clock: per-trade return with no
+    same-day information (fixed size per position), calendar-time return and Sharpe ratio (days
+    without positions count as zero), maximum drawdown, positions per year, and the daily spread on
+    the announcements that the press-release study also covers."""
+    m = periods["all"]
+    rel_ids = None
+    f = qdir / "text_llm_Qwen1.5-7B-Chat-4bit_probes_v1.parquet"
+    if f.exists():
+        rel_ids = set(pd.read_parquet(f, columns=["event_id"])["event_id"])
+    days = pd.bdate_range(df.loc[m, "day1"].min(), df.loc[m, "day1"].max())
+    out, rows = {}, []
+    for ret, lab in [
+        ("r_Af", "Strict (main)"),
+        ("r_P", "First transcript (assumes equal tone)"),
+        ("r_A", "15 minutes after the call (upper bound)"),
+    ]:
+        d = df[m & (df["pos"] != 0) & df[ret].notna()]
+        x = d["pos"] * d[ret] * 100  # bp per position, fixed size, no same-day information
+        g = x.groupby(d["day1"]).sum()
+        per_trade, t_trade = x.mean(), x.mean() / (g.std(ddof=1) * np.sqrt(len(g)) / len(x))
+        ls = daily_ls(df, m, df["pos"], ret)
+        cal = (
+            ls.reindex(days, fill_value=0.0) / 100
+        )  # % per trading day, $1 in each leg, before costs
+        cst = {"r_A": "c_A", "r_P": "c_P", "r_Af": "c_Af"}[ret]
+        net = (
+            net_ls(df, m, df["pos"], ret, cst).reindex(days, fill_value=0.0) / 100
+        )  # after quoted spreads
+        ann_ret, ann_net = cal.mean() * 252, net.mean() * 252
+        cal_sr = net.mean() / net.std(ddof=1) * np.sqrt(252)
+        cum = net.cumsum()
+        mdd = float((cum - cum.cummax()).min())
+        yrs = len(days) / 252
+        r = {"per_trade": float(per_trade), "t_trade": float(t_trade), "n_trades": len(x), "ls": float(ls.mean()),
+             "t_ls": float(tstat(ls)), "ann_ret": float(ann_ret), "ann_net": float(ann_net), "cal_sr": float(cal_sr), "mdd": mdd,
+             "pos_per_year": float(len(x) / yrs), "days_with_pos": float(len(ls) / len(days))}  # fmt: skip
+        if rel_ids is not None:
+            mm = m & df["event_id"].isin(rel_ids)
+            lc = daily_ls(df, mm, df["pos"], ret)
+            r |= {
+                "common_ls": float(lc.mean()),
+                "common_t": float(tstat(lc)),
+                "common_calls": int(mm.sum()),
+            }
+        out[ret] = r
+        rows.append([lab, f"{r['per_trade']:.1f} ({r['t_trade']:.1f})", f"{r['ls']:.0f} ({r['t_ls']:.1f})",
+                     f"{r['ann_ret']:.1f}", f"{r['ann_net']:.1f}", f"{r['cal_sr']:.2f}", f"{r['mdd']:.1f}", f"{r['pos_per_year']:.0f}",
+                     f"{r['common_ls']:.0f} ({r['common_t']:.1f})" if rel_ids is not None else "--"])  # fmt: skip
+    NUM["trading_metrics"] = out
+    table("metrics", ["Entry", "Per position, bp", "Long-short, bp/day", "Annual, gross, \\%", "Annual, net, \\%", "Sharpe, net",
+                      "Max drawdown, \\%", "Positions/year", "Common sample"], rows, "lrrrrrrrr")  # fmt: skip
+
+
+def cost_macros(df: pd.DataFrame, periods: dict) -> None:
+    """LaTeX macros for every number in the text that depends on the measured costs, so that the text
+    follows the quotes file: tables/costnums.tex (and tables_zh/costnums.tex)."""
+    st, tm, cc = NUM["steps"], NUM["trading_metrics"], NUM["cost_curve"]
+    x = df[periods["all"] & (df["pos"] != 0) & df["r_Af"].notna()]
+    by = x.groupby("timing")["c_Af"].mean()
+    v = {"cStrict": f"{st['3']['all']['cost']:.0f}", "cFirst": f"{st['P']['all']['cost']:.0f}",
+         "netStrict": f"{st['3']['all']['net']:.0f}", "tNetStrict": f"{st['3']['all']['t_net']:.1f}",
+         "srNetStrict": f"{st['3']['all']['sr_net']:.2f}", "dsrNetStrict": f"{st['3']['all']['dsr_net']:.2f}",
+         "netFirst": f"{st['P']['all']['net']:.0f}", "tNetFirst": f"{st['P']['all']['t_net']:.1f}",
+         "dsrNetFirst": f"{st['P']['all']['dsr_net']:.2f}", "netLoose": f"{st['2']['all']['net']:.0f}",
+         "netMatched": f"{st['4']['all']['net']:.0f}", "tNetMatched": f"{st['4']['all']['t_net']:.1f}",
+         "testNetFirst": f"{st['P']['test']['net']:.0f}", "srTestNetFirst": f"{st['P']['test']['sr_net']:.2f}",
+         "hsMedian": f"{NUM.get('quotes', {}).get('median_half_spread', float('nan')):.1f}",
+         "quotedShare": f"{100 * st['3']['all'].get('quoted_share', 0):.0f}",
+         "cBefore": f"{by.get('before_open', np.nan):.0f}", "cIntra": f"{by.get('intraday', np.nan):.0f}",
+         "cAfter": f"{by.get('after_close', np.nan):.0f}",
+         "annNet": f"{tm['r_Af']['ann_net']:.1f}", "srCal": f"{tm['r_Af']['cal_sr']:.2f}", "mddNet": f"{-tm['r_Af']['mdd']:.0f}",
+         "beStrict": f"{cc['r_Af']['breakeven']:.0f}"}  # fmt: skip
+    NUM["cost_macros"] = v
+    (TAB / "costnums.tex").write_text(
+        "".join(f"\\newcommand{{\\{k}}}{{{val}}}\n" for k, val in v.items())
+    )
+
+
+def model_macros() -> None:
+    """Macros for the net numbers of the design search and the fitted models (Section 5.3), appended
+    to costnums.tex so that the text follows the quotes file."""
+    ds, ml = NUM.get("design_search"), NUM.get("ml_models")
+    if not ds or not ml:
+        return
+    best = max(ds["validation"], key=lambda k: ds["validation"][k]["sr"]).split("|")
+    sg, a, b, r = best[0], best[1] == "True", best[2] == "True", best[3]
+    neg = "\\ensuremath{-}"  # works in text and in math
+
+    def f0(x: float) -> str:
+        return f"{x:.0f}".replace("-", neg)
+
+    def f1(x: float) -> str:
+        return f"{x:.1f}".replace("-", neg)
+
+    def f2(x: float) -> str:
+        return f"{x:.2f}".replace("-", neg)
+
+    v = {"dsBest": str(8 * list(SIGNALS).index(sg) + RULES.index((a, b, r)) + 1),
+         "dsBaseSR": f2(ds["baseline"]["test10"]["sr"]), "dsBestSR": f2(ds["chosen"]["test10"]["sr"]),
+         "dsBaseDSR": f2(ds["baseline"]["test10"]["dsr"]),
+         "valBase": f2(ds["validation"]["S0|False|False|r_P"]["sr"]), "valAlt": f2(ds["validation"]["S1|False|False|r_P"]["sr"]),
+         "valBest": f2(ds["validation"]["|".join(best)]["sr"])}  # fmt: skip
+    for tag, k in [("Avg", "s_fin"), ("Ridge", "s_ridge"), ("Gbm", "s_gbm"), ("Emb", "s_emb")]:
+        m = ml[k]
+        v |= {f"ml{tag}": f0(m["bp"]), f"ml{tag}T": f1(m["t"]), f"ml{tag}SR": f2(m["sr"]),
+              f"ml{tag}DSR": f2(m["dsr"]), f"ml{tag}Pre": f0(m["before_test"]["bp"]),
+              f"ml{tag}PreT": f1(m["before_test"]["t"]), f"ml{tag}PreSR": f2(m["before_test"]["sr"])}  # fmt: skip
+        if "minus_average" in m:
+            v |= {
+                f"ml{tag}Diff": f0(m["minus_average"]["bp"]),
+                f"ml{tag}DiffT": f1(m["minus_average"]["t"]),
+            }
+    NUM["cost_macros"] |= v
+    with open(TAB / "costnums.tex", "a") as fh:
+        fh.write("".join(f"\\newcommand{{\\{k}}}{{{val}}}\n" for k, val in v.items()))
 
 
 def ml_models(ctx: dict | None) -> None:
@@ -1002,7 +1422,7 @@ def ml_models(ctx: dict | None) -> None:
     sigs = {"s_fin": "Plain average of three tone changes (the reported signal)", "s_emb": "Ridge on FinBERT sentence embeddings",
             "s_ridge": "Ridge on nine call features", "s_gbm": "Gradient-boosted trees on nine call features"}  # fmt: skip
     common = d[list(sigs)].notna().all(axis=1) & test
-    n_trials = ctx["n"] + 3
+    n_trials = ctx["n"]
     out: dict = {"calls": int(common.sum()), "trials": n_trials, "ridge_coef_last_fold": coef}
     rows, base_ls = [], None
     earlier = d[list(sigs)].notna().all(axis=1) & ~test
@@ -1015,7 +1435,6 @@ def ml_models(ctx: dict | None) -> None:
             "ic": float(ic.mean()),
             "ic_t": float(tstat(ic)),
             **st(ls, n_trials),
-            "sr5": st(ls, n_trials, 5)["sr"],
         }
         r["before_test"] = st(ctx["daily"](k, "r_P", earlier, False, False), n_trials)
         joint = ["—", "—"]
@@ -1047,13 +1466,14 @@ def ml_models(ctx: dict | None) -> None:
         [
             "Signal",
             "Daily rank IC",
-            "Long-short, bp/day",
-            "Sharpe, 10 bp",
+            "Long-short, net bp/day",
+            "Sharpe, net",
             "Slope: model",
             "Slope: average",
         ],
         rows,
         "lrrrrr",
+        best=[1, 2, 3],
     )
 
 
@@ -1096,6 +1516,19 @@ def qwen_calls(df: pd.DataFrame, handoff: Path) -> None:
                 x[:-2]: [float(b[x]), float(t[x])] for x in xs
             } | {"n": n}
     NUM["qwen_calls"] = out
+
+    def cell(key: str, x: str) -> str:
+        v = out["reg"].get(key, {}).get(x)
+        if v is None:
+            return ""
+        b, t = (0.0 if abs(x) < 0.005 else x for x in v)  # no "-0.00"
+        return f"{b:+.2f} ({t:.1f})".replace("+0.00", "0.00").replace("-", "$-$")
+
+    rows = [[lab, *(c for yv in ("r_Af", "r_P") for c in (cell(f"{yv}|{k}", k), cell(f"{yv}|d_q_net+d_tone_prep", k)))]
+            for lab, k in [("Language model, net P(good)", "d_q_net"), ("FinBERT sentence tone", "d_tone_prep"),
+                           ("Dictionary (LM) tone", "d_lm_prep")]]  # fmt: skip
+    table("call_llm", ["Reader of the prepared remarks", "Alone", "Jointly", "Alone", "Jointly"], rows, "lrrrr", best=[1, 2, 3, 4],
+          pre="& \\multicolumn{2}{c}{Strict clock, $r^{A_f}$} & \\multicolumn{2}{c}{First transcript, $r^{P}$} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-5}")  # fmt: skip
 
 
 # ---------------------------------------------------------------------------------- part 3b
@@ -1161,6 +1594,8 @@ def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
         }
         for k, v in pos.items()
     }
+    for k, v in pos.items():  # after each position's quoted cost, strict clock, full period
+        port[k]["net"] = net_stats(net_ls(d, periods["all"], v, "r_Af", "c_Af"))
     out["portfolio"] = port
     m = common & periods["all"]
     out["overlap"] = {"long": float(((pos["sig"] == 1) & (pos["sig_lm"] == 1))[m].sum() / (pos["sig"] == 1)[m].sum()),
@@ -1189,13 +1624,13 @@ def call_readers(df: pd.DataFrame, handoff: Path, periods: dict) -> None:
 
     def port_cells(a: dict) -> list[str]:
         x = a["r_Af"]
-        return [bt(a["r_A"]["all"]), bt(x["val"]), bt(x["test"]), bt(x["all"]), f"{x['all']['sr10']:.2f}", f"{x['all']['dsr10']:.2f}", f"{x['all']['breakeven']:.0f}"]  # fmt: skip
+        return [bt(a["r_A"]["all"]), bt(x["val"]), bt(x["test"]), bt(x["all"]), f"{a['net']['sr_net']:.2f}", f"{a['net']['dsr_net']:.2f}", f"{x['all']['breakeven']:.0f}"]  # fmt: skip
 
     rows = [[lab, cell(f"r_Af|all|{k}", k), cell("r_Af|all|sig+sig_lm", k), *port_cells(port[k])]
             for lab, k in [("FinBERT sentence tone", "sig"), ("Dictionary (LM) tone", "sig_lm")]]  # fmt: skip
     rows += ["mid", ["Both readers agree", "", "", *port_cells(port["agree"])]]
-    table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR$_{10}$", "DSR$_{10}$", "Break-even"],
-          rows, "lrrrrrrrrr",
+    table("call_readers", ["Reader of the calls", "Alone", "Jointly", "All", "To 2024-03", "From 2024-04", "All", "SR, net", "DSR, net", "Break-even"],
+          rows, "lrrrrrrrrr", best=list(range(1, 10)),
           pre="& \\multicolumn{2}{c}{Slope on $r^{A_f}$} & Entry $+15$ min & \\multicolumn{6}{c}{Strict entry: bp per day ($t$), then full-period ratios} \\\\ \\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(lr){5-10}")  # fmt: skip
 
 
@@ -1225,8 +1660,8 @@ def first_writeup(handoff: Path) -> None:
         "localisation",
         [
             "Score",
-            "$d^{LS}$: release to call start",
-            "$d^{SA}$: during call",
+            "$d^{LS}$: before the call",
+            "$d^{SA}$: call start to entry",
             "$r^{A}$: after call",
             "$+5$ days",
             "$+20$ days",
@@ -1368,12 +1803,16 @@ def main() -> None:
     TAB.mkdir(exist_ok=True)
     FIG.mkdir(exist_ok=True)
     df = pd.read_parquet(handoff / "data" / "event_panel.parquet")
+    add_costs(df, handoff)
     df["q"] = pd.PeriodIndex(df["call_date"], freq="Q")
     NUM["panel"] = {"calls": len(df), "firms": int(df["permno"].nunique()), "with_rA": int(df["r_A"].notna().sum()),
                     "with_signal": int(df[list(GROUPS.values())].notna().all(axis=1).sum()),
                     "first": str(df["call_date"].min().date()), "last": str(df["call_date"].max().date()),
                     "sd": {k: float(df[k].std()) for k in ["d_LS", "d_SA", "r_A", "r_Af"]}}  # fmt: skip
     periods = portfolio(df)
+    other_tests(df, periods)
+    trading_metrics(df, periods, qdir)
+    cost_macros(df, periods)
     NUM["positions"] = {
         "all": int((df.loc[periods["all"], "pos"] != 0).sum()),
         "test": int((df.loc[periods["test"], "pos"] != 0).sum()),
@@ -1381,6 +1820,7 @@ def main() -> None:
     explain(df, periods)
     underreaction(df, periods)
     ml_models(design_search(df, handoff))
+    model_macros()
     qwen_calls(df, handoff)
     readers(df, qdir)
     call_readers(df, handoff, periods)

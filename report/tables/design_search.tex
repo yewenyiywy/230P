@@ -1,17 +1,14 @@
-\begin{tabular}{lrrr}
-\toprule
-Design (one change from the reported design per row) & Validation, 10 bp & Test, 10 bp & Test, 5 bp \\
-\midrule
-The reported design & 0.50 & 1.47 & 1.75 \\
-\midrule
-Drop calls held during the session & 0.78 &  &  \\
-Weight positions by inverse volatility & 0.69 &  &  \\
-Hold five more days & 0.42 &  &  \\
-Three readers, minus the reaction so far & 0.54 &  &  \\
-Speaker groups weighted by past rank correlation & 0.30 &  &  \\
-Three readers and hedging words, minus the reaction & 0.14 &  &  \\
-FinBERT and call-minus-press-release tone & 0.25 &  &  \\
-\midrule
-Best of the 40 on validation & 0.80 & 1.03 & 1.25 \\
-\bottomrule
+\rowcolors{4}{band}{white}
+\begin{tabular}{lrrrrrrrr}
+% toprule
+\rowcolor{navy} \hd{Trading rule} & \multicolumn{4}{c}{\hd{All calls}} & \multicolumn{4}{c}{\hd{Without calls during the session}} \\
+\rowcolor{navy}  & \multicolumn{2}{c}{\hd{Equal weights}} & \multicolumn{2}{c}{\hd{Inverse-volatility weights}} & \multicolumn{2}{c}{\hd{Equal weights}} & \multicolumn{2}{c}{\hd{Inverse-volatility weights}} \\
+\rowcolor{navy} \hd{Signal} & \hd{To next close} & \hd{+5 days} & \hd{To next close} & \hd{+5 days} & \hd{To next close} & \hd{+5 days} & \hd{To next close} & \hd{+5 days} \\
+% midrule
+1. FinBERT tone change (reported) & \underline{0.16} & 0.20 & 0.37 & 0.23 & 0.31 & 0.41 & 0.34 & \textbf{0.47} \\
+2. Three readers $-$ reaction & 0.39 & $-$0.28 & 0.35 & $-$0.32 & 0.15 & $-$0.31 & $-$0.03 & $-$0.29 \\
+3. Weighted speaker groups & 0.12 & $-$0.58 & 0.24 & $-$0.39 & $-$0.30 & $-$0.83 & $-$0.29 & $-$0.72 \\
+4. Three readers, hedging $-$ reaction & $-$0.01 & $-$0.70 & $-$0.19 & $-$0.75 & $-$0.16 & $-$0.76 & $-$0.42 & $-$0.85 \\
+5. FinBERT and call $-$ release tone & 0.02 & $-$0.21 & $-$0.02 & $-$0.28 & $-$0.43 & 0.11 & $-$0.52 & $-$0.02 \\
+% bottomrule
 \end{tabular}

@@ -35,3 +35,6 @@ build/
 /report/*.out
 /report/*.xdv
 /report/*.synctex.gz
+
+# a fresh pull of quotes lands here before it is copied to results/data/alpaca_quotes.csv
+quotes_out.csv

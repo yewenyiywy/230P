@@ -17,25 +17,38 @@ import sys
 import tempfile
 from pathlib import Path
 
+
+def plain_table(text: str) -> str:
+    """The PDF tables use colour commands that pandoc does not know. Remove them and turn the
+    `% toprule` style comments written next to them back into the rules pandoc reads the header from."""
+    text = re.sub(r"\\rowcolors\{\d+\}\{\w*\}\{\w*\}\n?", "", text)
+    text = re.sub(r"\\rowcolor\{\w+\} ?", "", text)
+    text = re.sub(r"\\arrayrulecolor\{\w+\}", "", text)
+    text = re.sub(r"\\cmidrule(\([lr]+\))?\{[^}]*\}", "", text)
+    text = re.sub(r"(?m)^% (toprule|midrule|bottomrule)$", r"\\\1", text)
+    return macro_arg(text, "hd", lambda a: a)
+
+
 CSS = """
-:root { --ink:#1d1d1f; --soft:#6e6e73; --line:#d2d2d7; --band:#f5f5f7; --accent:#1b64be; }
+:root { --ink:#172949; --soft:#52627b; --line:#cbd8df; --band:#eef5f5; --accent:#066e71; }
 * { box-sizing: border-box; }
 html { font-size: 17px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--ink); background: #fff; line-height: 1.6;
   font-family: SERIF; }
 main { max-width: 820px; margin: 0 auto; padding: 56px 24px 96px; }
 header.top { margin-bottom: 28px; }
-header.top h1 { font: 700 2.05rem/1.2 -apple-system, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; margin: 0 0 8px; letter-spacing: -0.01em; }
-header.top .subtitle { font-size: 1.12rem; color: var(--soft); margin: 0 0 18px; }
-header.top .authors { font-weight: 600; margin: 0; }
+header.top .kicker { font: 700 0.72rem/1 SERIF; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+header.top h1 { font: 700 2.15rem/1.18 SERIF; margin: 0 0 8px; }
+header.top .subtitle { font-size: 1.02rem; font-weight: 700; margin: 0 0 12px; }
+header.top .authors { color: var(--soft); font-size: 0.9rem; margin: 0; }
 header.top .affil, header.top .date { color: var(--soft); font-size: 0.9rem; margin: 2px 0 0; }
-.abstractbox { background: var(--band); border-radius: 10px; padding: 16px 22px 18px; margin: 26px 0 10px; font-size: 0.95rem; }
+.abstractbox { margin: 26px 0 10px; }
 .abstractbox p { margin: 0; }
-.abstractbox p:first-child { font: 700 0.78rem/1 -apple-system, "Helvetica Neue", "PingFang SC", Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin-bottom: 8px; }
-h1, h2, h3 { font-family: -apple-system, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; line-height: 1.25; }
-main h1 { font-size: 1.45rem; margin: 2.6em 0 0.6em; padding-top: 0.6em; border-top: 1px solid var(--line); }
+.abstractbox p:first-child { font: 700 1.3rem/1.25 SERIF; margin-bottom: 10px; }
+h1, h2, h3 { font-family: SERIF; line-height: 1.25; }
+main h1 { font-size: 1.45rem; margin: 2.2em 0 0.6em; }
 main h2 { font-size: 1.08rem; margin: 2em 0 0.4em; }
-.header-section-number { color: var(--accent); margin-right: 0.5em; }
+.header-section-number { margin-right: 0.45em; }
 p { margin: 0.7em 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -55,16 +68,14 @@ table:has(tr > :nth-child(9)) { font-size: 0.7rem; }
 table:has(tr > :nth-child(9)) th, table:has(tr > :nth-child(9)) td { padding: 4px 4px; }
 table { border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; margin: 0 auto; min-width: 60%;
   font-family: -apple-system, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif; }
-thead tr:first-child th { border-top: 1.5px solid var(--ink); }
-thead tr:last-child th { border-bottom: 1px solid var(--ink); }
-tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
-th { font-weight: 600; color: var(--soft); }
+thead th { background: var(--ink); color: #fff; font-weight: 700; }
+tbody tr:nth-child(odd) td { background: var(--band); }
 th, td { padding: 5px 9px; vertical-align: top; white-space: nowrap; }
 td:first-child, th:first-child { white-space: normal; }
-.finding { background: var(--band); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 12px 18px; margin: 1.4em 0; }
+.finding { background: var(--band); border-left: 3px solid var(--accent); padding: 12px 18px; margin: 1.4em 0; }
 .finding p { margin: 0; }
-.algobox { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); margin: 1.8em 0; padding: 4px 0 8px; font-size: 0.9rem; }
-.algobox > p:first-child { border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin: 4px 0 6px; }
+.algobox { background: var(--band); margin: 1.8em 0; padding: 8px 16px 10px; font-size: 0.9rem; }
+.algobox > p:first-child { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin: 4px 0 6px; }
 .algobox ol { margin: 2px 0; padding-left: 2em; }
 .algobox li { margin: 2px 0; }
 .algobox em { color: var(--soft); }
@@ -148,6 +159,16 @@ def main() -> None:
     src = Path(sys.argv[1]).resolve()
     here, zh = src.parent, src.stem.endswith("_zh")
     tex = src.read_text()
+    # number macros written by build_report.py (costnums.tex): expand them here, since pandoc does
+    # not expand macros inside math
+    for m in re.finditer(r"\\input\{(tables(?:_zh)?/costnums)\}", tex):
+        macros = dict(
+            re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", (here / f"{m.group(1)}.tex").read_text())
+        )
+        tex = tex.replace(m.group(0), "")
+        tex = re.sub(
+            r"\\([A-Za-z]+)(?![A-Za-z])", lambda x, mac=macros: mac.get(x.group(1), x.group(0)), tex
+        )
     pre, body = tex.split("\\begin{document}", 1)
     figdir = re.search(r"\\graphicspath\{\{(.*?)/\}\}", pre).group(1)
     tmp = Path(tempfile.mkdtemp())
@@ -171,19 +192,37 @@ def main() -> None:
     )
     date = re.search(r"\\date\{\\small (.*?)\}", pre, re.S).group(1)
     (tmp / "before.html").write_text(
-        f'<header class="top"><h1>{title}</h1><p class="subtitle">{subtitle}</p><p class="authors">{authors}</p>'
+        f'<header class="top"><p class="kicker">MFE 230P &nbsp;/&nbsp; {"课程项目" if zh else "Final project"}</p><h1>{title}</h1><p class="subtitle">{subtitle}</p><p class="authors">{authors}</p>'
         f'<p class="affil">{affil}</p><p class="date">{date}</p></header>'
     )
 
-    # the timeline: compile the TikZ picture on its own, then SVG
-    tikz = re.search(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", body, re.S).group(0)
+    # \resizebox{w}{h}{X} -> X: the HTML page sizes tables and figures itself
+    while (k := body.find("\\resizebox{")) >= 0:
+        i, depth, args = k + len("\\resizebox"), 0, []
+        for _ in range(3):
+            j = i
+            for j in range(i, len(body)):
+                depth += {"{": 1, "}": -1}.get(body[j], 0)
+                if depth == 0:
+                    break
+            args.append(body[i + 1 : j])
+            i = j + 1
+        body = body[:k] + args[2] + body[i:]
+
+    # TikZ pictures (timeline, framework): compile each on its own, then SVG
     keep = "\n".join(ln for ln in pre.splitlines() if re.match(r"\\(usepackage|usetikzlibrary|definecolor|setmainfont|XeTeX|newcommand)", ln)
-                     and not re.search(r"geometry|caption|hyperref|natbib|algorithm|microtype|enumitem|float\}", ln))  # fmt: skip
-    (tmp / "timeline.tex").write_text(
-        f"\\documentclass[border=4pt]{{standalone}}\n{keep}\n\\begin{{document}}\n{tikz}\n\\end{{document}}\n"
-    )
-    run(["xelatex" if zh else "pdflatex", "-interaction=nonstopmode", "timeline.tex"], tmp)
-    body = body.replace(tikz, "\\includegraphics[width=1.0\\linewidth]{timeline}")
+                     and not re.search(r"geometry|caption|hyperref|natbib|algorithm|microtype|enumitem|float\}|titlesec|tcolorbox|ptitle|psubtitle|pbyline|finding|partheading", ln))  # fmt: skip
+    tikz_names = []
+    for k, tikz in enumerate(
+        re.findall(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", body, re.S)
+    ):
+        name = f"tikz{k}"
+        (tmp / f"{name}.tex").write_text(
+            f"\\documentclass[border=4pt]{{standalone}}\n{keep}\n\\begin{{document}}\n{tikz}\n\\end{{document}}\n"
+        )
+        run(["xelatex" if zh else "pdflatex", "-interaction=nonstopmode", f"{name}.tex"], tmp)
+        body = body.replace(tikz, f"\\includegraphics[width=1.0\\linewidth]{{{name}}}", 1)
+        tikz_names.append(name)
 
     # figure widths as written in the source (pandoc drops them for embedded images)
     widths = ""
@@ -194,7 +233,7 @@ def main() -> None:
 
     # figures: PDF -> SVG next to the temporary source
     for name in set(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", body)):
-        pdf = tmp / "timeline.pdf" if name == "timeline" else here / figdir / f"{name}.pdf"
+        pdf = tmp / f"{name}.pdf" if name in tikz_names else here / figdir / f"{name}.pdf"
         run(["pdftocairo", "-svg", str(pdf), str(tmp / f"{name}.svg")], tmp)
     body = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?)\{([^}]+)\}", r"\1{\2.svg}", body)
 
@@ -232,11 +271,14 @@ def main() -> None:
     body = macro_arg(
         body,
         "finding",
-        lambda a: (
-            f"\\begin{{finding}}\\textbf{{{'结论。' if zh else 'Conclusion.'}}} {a}\\end{{finding}}"
-        ),
+        lambda a: f"\\begin{{finding}}{a}\\end{{finding}}",
     )
-    body = re.sub(r"\\cmidrule(\([lr]+\))?\{[^}]*\}", "", body)
+    body = re.sub(
+        r"\\partheading\{(.*?)\}\{(.*?)\}",
+        lambda m: f"\\section*{{{m.group(1)}{'：' if zh else '. '}{m.group(2)}}}",
+        body,
+    )
+    body = plain_table(body)
     body = (
         body.replace("\\maketitle", "")
         .replace("\\vspace{-4mm}", "")
@@ -255,13 +297,12 @@ def main() -> None:
     )
     for f in sorted((here / ("tables_zh" if zh else "tables")).glob("*.tex")):
         (tmp / ("tables_zh" if zh else "tables")).mkdir(exist_ok=True)
-        (tmp / ("tables_zh" if zh else "tables") / f.name).write_text(
-            re.sub(r"\\cmidrule(\([lr]+\))?\{[^}]*\}", "", f.read_text())
-        )
+        (tmp / ("tables_zh" if zh else "tables") / f.name).write_text(plain_table(f.read_text()))
     macros = "\n".join(
         ln
         for ln in pre.splitlines()
-        if ln.startswith("\\newcommand") and "finding" not in ln and "\\bp" not in ln
+        if ln.startswith("\\newcommand")
+        and not re.search(r"finding|partheading|\\bp|\\hd|\\ptitle|\\psubtitle|\\pbyline", ln)
     )
     (tmp / "body.tex").write_text(
         f"\\documentclass{{article}}\n{macros}\n\\begin{{document}}{body}"

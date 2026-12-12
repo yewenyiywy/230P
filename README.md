@@ -16,7 +16,7 @@ profit it adds over the simpler one below it.
 Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
 events, test period 2024-04 to 2026-08). Results of study 3: the report below (its tables are rebuilt by `report/build_report.py`).
 
-**Report (draft):** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
+**Report:** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
 [`report/report.html`](report/report.html) (download and open; GitHub shows the source of an HTML file, not the page).
 Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report_zh.html`](report/report_zh.html).
 
@@ -27,25 +27,35 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | `report_zh.pdf` | `cd report && latexmk -xelatex report_zh.tex` | XeLaTeX and the font Noto Serif CJK SC |
 | `report.html`, `report_zh.html` | `python report/build_html.py report/report.tex` (or `report_zh.tex`) | pandoc 3, poppler (`pdftocairo`), LaTeX |
 
+**Measured trading costs.** The call study charges each position the quoted half-spread at entry and exit.
+`scripts/build_quote_requests.py <handoff folder>` lists the (symbol, time) pairs that need a quote;
+`scripts/pull_alpaca_quotes.py` asks Alpaca (free plan, keys from the environment) for the first quote at or after each
+time. `report/build_report.py` reads the quotes from `<handoff folder>/data/alpaca_quotes.csv` or, if that is missing,
+from the copy in `results/data/alpaca_quotes.csv`; the request list used is `results/data/quote_requests.csv`.
+
 **Which code produces which result.** Every number in the report is written by one function of
 `report/build_report.py` into `report/numbers.json`, `report/tables/` and `report/figures/`.
 
 | Report section | Function in `build_report.py` | Inputs beyond the research panel |
 |---|---|---|
-| 4.1 release study, 5.8 | `release_study` | the run folder under `results/runs/` (written by `newsalpha ablate`) |
-| 4.2 where information is priced, appendix robustness | `first_writeup` | Sanket's result tables in the handoff folder |
-| 4.3 portfolio and entry clocks, appendix | `portfolio` | none |
-| 4.4 readers of the press release | `readers` | `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
-| 4.5 dictionary reader of the calls | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
-| 4.5 language model on the calls | `qwen_calls` | `qwen_calls_cache.jsonl` (`notebooks/qwen_calls_colab.ipynb`) |
-| 4.6 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
-| 4.7 ridge, gradient-boosted trees, embedding probe | `ml_models` | same as 4.6 |
-| 5.1 to 5.5, 5.7 explainability | `explain` | none |
-| 5.6 strong news, weak reaction | `underreaction` | none |
+| 5.1 when the call is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
+| 5.1.4 the trading signal under the four association tests | `other_tests` | none |
+| 5.2 return from trading on the change in call tone (entry clocks, years, costs) | `add_costs`, `portfolio` | `data/alpaca_quotes.csv` in the handoff folder: Alpaca SIP quotes at entry and exit of each position (pulled with `pull_alpaca_quotes.py`; not in git) |
+| numbers in the text that depend on measured costs | `cost_macros`, `model_macros` → `tables/costnums.tex` | none |
+| 5.2.1 the portfolio as a trader would book it (per position, calendar time, drawdown, common sample) | `trading_metrics` | `results/data/` press-release reader scores, for the common sample |
+| 5.2.2 exact split of the return; 5.4 where the return comes from | `explain` | none |
+| 5.3.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |
+| 5.3.2 fitted weights (ridge, gradient-boosted trees, embedding probe) | `ml_models` | same as 5.3.3 |
+| 5.3.3 forty alternative designs | `design_search` | dictionary counts; `call_uncertainty.parquet` (`report/build_call_uncertainty.py`); `finbert_call_embeddings.parquet` (Sanket) |
+| 4 press-release study (4.1 to 4.5) | `release_study`, `readers` | the run folder under `results/runs/` (`newsalpha ablate`); `results/data/` reader scores (`newsalpha read-llm`, `newsalpha prep-text`) |
+
+`qwen_calls` (the language model on the calls, `notebooks/qwen_calls_colab.ipynb`) gives Section 5.3.2, which covers
+the 121 firms read before the run stopped. `underreaction` (strong news, weak reaction) still runs and writes to
+`numbers.json` but is not in the report: it found no support for its hypothesis.
 
 The derived input files hold licensed text or data and are kept in the handoff folder's `data/`, not in git. A part
 whose inputs are missing is skipped with a message. `report/embedding_ladder.py <handoff folder>` is a robustness
-check that is not in the report: the embedding probe of Section 4.7 with 2 to 160 principal components per block.
+check that is not in the report: the embedding probe of Section 5.3.2 with 2 to 160 principal components per block.
 `notebooks/second_classifier_colab.ipynb` scores the calls with a second sentence classifier (ProsusAI/finbert); it
 has not been run.
 

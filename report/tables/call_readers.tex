@@ -1,11 +1,13 @@
+\rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrrrrrr}
-\toprule
-& \multicolumn{2}{c}{Slope on $r^{A_f}$} & Entry $+15$ min & \multicolumn{6}{c}{Strict entry: bp per day ($t$), then full-period ratios} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-10}
-Reader of the calls & Alone & Jointly & All & To 2024-03 & From 2024-04 & All & SR$_{10}$ & DSR$_{10}$ & Break-even \\
-\midrule
-FinBERT sentence tone & +0.16 (5.7) & +0.15 (4.6) & 64 (4.5) & 34 (2.1) & 35 (1.8) & 34 (2.8) & 0.45 & 0.18 & 17 \\
-Dictionary (LM) tone & +0.10 (3.5) & +0.02 (0.5) & 50 (4.1) & 20 (1.5) & 70 (3.7) & 39 (3.5) & 0.64 & 0.35 & 19 \\
-\midrule
-Both readers agree &  &  & 91 (4.4) & 19 (0.9) & 109 (3.4) & 55 (3.0) & 0.74 & 0.44 & 28 \\
-\bottomrule
+% toprule
+\rowcolor{navy}  & \multicolumn{2}{c}{\hd{Slope on $r^{A_f}$}} & \hd{Entry $+15$ min} & \multicolumn{6}{c}{\hd{Strict entry: bp per day ($t$), then full-period ratios}} \\
+\arrayrulecolor{white}\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-10}\arrayrulecolor{black}
+\rowcolor{navy} \hd{Reader of the calls} & \hd{Alone} & \hd{Jointly} & \hd{All} & \hd{To 2024-03} & \hd{From 2024-04} & \hd{All} & \hd{SR, net} & \hd{DSR, net} & \hd{Break-even} \\
+% midrule
+FinBERT sentence tone & \textbf{+0.16 (5.7)} & \textbf{+0.15 (4.6)} & 64 (4.5) & \textbf{34 (2.1)} & 35 (1.8) & 34 (2.8) & 0.19 & 0.02 & 17 \\
+Dictionary (LM) tone & +0.10 (3.5) & +0.02 (0.5) & 50 (4.1) & 20 (1.5) & 70 (3.7) & 39 (3.5) & 0.53 & \textbf{0.13} & 19 \\
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
+Both readers agree &  &  & \textbf{91 (4.4)} & 19 (0.9) & \textbf{109 (3.4)} & \textbf{55 (3.0)} & \textbf{0.54} & \textbf{0.13} & \textbf{28} \\
+% bottomrule
 \end{tabular}

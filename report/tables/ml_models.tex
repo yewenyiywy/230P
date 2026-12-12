@@ -1,10 +1,11 @@
+\rowcolors{2}{band}{white}
 \begin{tabular}{lrrrrr}
-\toprule
-Signal & Daily rank IC & Long-short, bp/day & Sharpe, 10 bp & Slope: model & Slope: average \\
-\midrule
-Plain average of three tone changes (the reported signal) & +0.085 (4.7) & 70 (3.2) & 1.41 & — & — \\
-Ridge on FinBERT sentence embeddings & +0.072 (3.8) & 52 (2.5) & 0.95 & +0.14 (2.4) & +0.29 (5.6) \\
-Ridge on nine call features & +0.082 (4.6) & 94 (4.3) & 2.12 & +0.11 (0.8) & +0.24 (2.0) \\
-Gradient-boosted trees on nine call features & +0.057 (3.1) & 68 (3.5) & 1.55 & +0.08 (1.3) & +0.29 (4.5) \\
-\bottomrule
+% toprule
+\rowcolor{navy} \hd{Signal} & \hd{Daily rank IC} & \hd{Long-short, net bp/day} & \hd{Sharpe, net} & \hd{Slope: model} & \hd{Slope: average} \\
+% midrule
+Plain average of three tone changes (the reported signal) & \textbf{+0.085 (4.7)} & 27 (1.2) & 0.74 & — & — \\
+Ridge on FinBERT sentence embeddings & +0.072 (3.8) & 17 (0.8) & 0.51 & +0.14 (2.4) & +0.29 (5.6) \\
+Ridge on nine call features & +0.082 (4.6) & \textbf{53 (2.5)} & \textbf{1.53} & +0.11 (0.8) & +0.24 (2.0) \\
+Gradient-boosted trees on nine call features & +0.057 (3.1) & 32 (1.7) & 1.04 & +0.08 (1.3) & +0.29 (4.5) \\
+% bottomrule
 \end{tabular}

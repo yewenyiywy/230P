@@ -1,11 +1,13 @@
+\rowcolors{3}{band}{white}
 \begin{tabular}{lrrrrrrrrr}
-\toprule
-& \multicolumn{2}{c}{对 $r^{A_f}$ 的斜率} & 会后 15 分钟入场 & \multicolumn{6}{c}{严格入场：bp/天（$t$），以及全样本期的比率} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-10}
-电话会的读者 & 单独 & 联合 & 全期 & 至 2024-03 & 2024-04 起 & 全期 & SR$_{10}$ & DSR$_{10}$ & 盈亏平衡 \\
-\midrule
-FinBERT 句子语气 & +0.16 (5.7) & +0.15 (4.6) & 64 (4.5) & 34 (2.1) & 35 (1.8) & 34 (2.8) & 0.45 & 0.18 & 17 \\
-词典（LM）语气 & +0.10 (3.5) & +0.02 (0.5) & 50 (4.1) & 20 (1.5) & 70 (3.7) & 39 (3.5) & 0.64 & 0.35 & 19 \\
-\midrule
-两位读者一致 &  &  & 91 (4.4) & 19 (0.9) & 109 (3.4) & 55 (3.0) & 0.74 & 0.44 & 28 \\
-\bottomrule
+% toprule
+\rowcolor{navy}  & \multicolumn{2}{c}{\hd{对 $r^{A_f}$ 的斜率}} & \hd{会后 15 分钟入场} & \multicolumn{6}{c}{\hd{严格入场：bp/天（$t$），以及全样本期的比率}} \\
+\arrayrulecolor{white}\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-10}\arrayrulecolor{black}
+\rowcolor{navy} \hd{电话会的读者} & \hd{单独} & \hd{联合} & \hd{全期} & \hd{至 2024-03} & \hd{2024-04 起} & \hd{全期} & \hd{夏普，扣成本后} & \hd{折减夏普，扣成本后} & \hd{盈亏平衡} \\
+% midrule
+FinBERT 句子语气 & \textbf{+0.16 (5.7)} & \textbf{+0.15 (4.6)} & 64 (4.5) & \textbf{34 (2.1)} & 35 (1.8) & 34 (2.8) & 0.19 & 0.02 & 17 \\
+词典（LM）语气 & +0.10 (3.5) & +0.02 (0.5) & 50 (4.1) & 20 (1.5) & 70 (3.7) & 39 (3.5) & 0.53 & \textbf{0.13} & 19 \\
+\arrayrulecolor{rule}\hline\arrayrulecolor{black}
+两位读者一致 &  &  & \textbf{91 (4.4)} & 19 (0.9) & \textbf{109 (3.4)} & \textbf{55 (3.0)} & \textbf{0.54} & \textbf{0.13} & \textbf{28} \\
+% bottomrule
 \end{tabular}
