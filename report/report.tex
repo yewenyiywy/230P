@@ -34,6 +34,9 @@
 \titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection}{0.6em}{}
+\setcounter{secnumdepth}{4}
+\titleformat{\paragraph}{\normalsize\bfseries\itshape\color{navy}}{\theparagraph}{0.6em}{}
+\titlespacing*{\paragraph}{0pt}{1.6ex plus .3ex}{0.8ex}
 \titlespacing*{\subsubsection}{0pt}{0.9em}{0.2em}
 \titlespacing*{\section}{0pt}{1.5em}{0.5em}
 \titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
@@ -394,27 +397,33 @@ R_d=\frac{1}{|\mathcal{K}_d|}\sum_{k\in\mathcal{K}_d}\Big(\operatorname{mean}_{i
 
 \subsubsection{Checks on the call signal}\label{sec:fitmethod}
 
-Each check changes one element of the design and was fixed before being scored on the test period (April 2024 onwards).
+Each check changes one element of the reported design and keeps the rest; each was fixed before it was scored on the test period (April 2024 onwards). The three checks are described in the same order: the question, what changes, and how the check is scored.
 
 \paragraph{Other readers}
 
-The dictionary takes the place of FinBERT; everything else is unchanged. On the calls it read, the language model of
-Section~\ref{sec:release} takes the place of FinBERT on prepared remarks: the signal is the change from the previous call
-in its net probability that the remarks are good news, $P(\text{good})-P(\text{negative})$.
+\textbf{Question.} Does the result depend on FinBERT, or would another reader of the same calls find it too?
+
+\textbf{What changes.} Only the reader. The dictionary takes the place of FinBERT in all three speaker groups. On the calls it read, the language model of Section~\ref{sec:release} takes the place of FinBERT on prepared remarks: its signal is the change from the previous call in its net probability that the remarks are good news, $P(\text{good})-P(\text{negative})$.
+
+\textbf{How it is scored.} Strict clock. The dictionary is traded with Algorithm~\ref{alg:signal} and compared with FinBERT on the same calls and days; the language model, which read too few calls for a portfolio, is compared by its slope in \eqref{eq:reg}.
 
 \paragraph{Fitted weights}
 
-The signal $s_i$ is a plain average with no fitted parameters. Three models fit it instead: ridge regression (penalty chosen by cross-validation) and gradient-boosted trees \citep{ke2017lightgbm} (300 trees, 8 leaves, learning rate 0.03, five seeds) on nine features $\mathbf{x}_i$ known at entry (three FinBERT and three dictionary tone changes, the change in uncertainty words in prepared remarks and in answers, the reaction before entry, each scaled on the trailing 90 days); and ridge regression on 40 principal components each of the FinBERT sentence embedding of prepared remarks and of its change from the previous call. The target is the return in excess of the same-day average,
+\textbf{Question.} The signal $s_i$ is a plain average with no fitted parameters. Would a model that chooses the weights, or uses more features, do better?
+
+\textbf{What changes.} Only how the inputs are combined. Three models replace the plain average: ridge regression (penalty chosen by cross-validation) and gradient-boosted trees \citep{ke2017lightgbm} (300 trees, 8 leaves, learning rate 0.03, five seeds) on nine features $\mathbf{x}_i$ known at entry (three FinBERT and three dictionary tone changes, the change in uncertainty words in prepared remarks and in answers, the reaction before entry, each scaled on the trailing 90 days); and ridge regression on 40 principal components each of the FinBERT sentence embedding of prepared remarks and of its change from the previous call. The target is the return in excess of the same-day average,
 \begin{equation}
 y_i=\operatorname{clip}\Big(r^{P}_i-\operatorname*{mean}_{j:\,d(j)=d(i)}r^{P}_j,\,-10,\,10\Big),
 \end{equation}
-with $r^{A_f}$ in place of $r^{P}$ for the embedding model. In each calendar quarter $k$ from 2021, model $f_k$ is fitted on $\mathcal{T}_k=\{j:\ d(j)<\text{start of }k-5\text{ days}\}$ (at least 3{,}000 calls) and gives $\hat s_i=f_k(\mathbf{x}_i)$ for the calls of quarter $k$, which are traded with Algorithm~\ref{alg:signal} in place of $s_i$.
+with $r^{A_f}$ in place of $r^{P}$ for the embedding model.
+
+\textbf{How it is scored.} First-transcript clock, walk-forward. In each calendar quarter $k$ from 2021, model $f_k$ is fitted on $\mathcal{T}_k=\{j:\ d(j)<\text{start of }k-5\text{ days}\}$ (at least 3{,}000 calls) and gives $\hat s_i=f_k(\mathbf{x}_i)$ for the calls of quarter $k$, which are traded with Algorithm~\ref{alg:signal} in place of $s_i$ and compared with the plain average on the same test-period calls.
 
 \paragraph{Alternative designs}
 
-\textbf{What the forty designs are for.} The reported rule fixes several choices: which signal, which calls to trade, how to weight the positions and how long to hold them. If these choices were lucky, other reasonable choices would do better on earlier data, and the best of them would also do better in the test period. The forty designs test this. They are not candidate strategies. They are the neighbours of the reported rule, and the question is whether any of them beats it.
+\textbf{Question.} The reported rule fixes several choices: which signal, which calls to trade, how to weight positions and how long to hold them. Were these choices lucky? If so, other reasonable choices would do better on earlier data, and the best of them would also do better in the test period. The forty designs are not candidate strategies; they are the neighbours of the reported rule.
 
-\textbf{Five signals.} Each design uses one of five signals, all computed from what is known at entry and scaled on the trailing 90 days:
+\textbf{What changes.} The signal and the trading rule. Each design uses one of five signals, all computed from what is known at entry and scaled on the trailing 90 days:
 \begin{enumerate}[nosep]
 \item the reported signal $s_i$, the plain average of the three FinBERT tone changes;
 \item the average of three readers of the calls (FinBERT, the dictionary, and a ridge regression on FinBERT sentence embeddings), minus the price reaction between the release and entry;
@@ -422,10 +431,9 @@ with $r^{A_f}$ in place of $r^{P}$ for the embedding model. In each calendar qua
 \item signal 2 with the change in the share of uncertainty words added with a negative sign \citep{matera2025calls};
 \item the average of the reported signal and the tone of prepared remarks relative to the tone of the press release \citep{wu2026novel}.
 \end{enumerate}
+The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: trade all calls or drop calls held during the session; weight positions equally or by the inverse of the stock's 20-day volatility; exit at the next close or hold five trading days longer. Everything else is as in Algorithm~\ref{alg:signal}. Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}; design 1 is the reported rule.
 
-\textbf{Eight trading rules.} The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: trade all calls or drop calls held during the session; weight positions equally or by the inverse of the stock's 20-day volatility; exit at the next close or hold five trading days longer. Everything else is as in Algorithm~\ref{alg:signal}: quintiles of the signal, at least five calls per exit day, first-transcript clock.
-
-Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after quoted costs on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
+\textbf{How it is scored.} First-transcript clock. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after quoted costs on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
 
 \begin{table}[H]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
@@ -468,7 +476,7 @@ The press release is the first text of an announcement, released hours before th
 
 \subsection{Which return the release text predicts}\label{sec:relassoc}
 
-The sample is the 7{,}218 announcements whose release has FinBERT, dictionary and language-model scores (2018 to 2025; 1{,}698 in the test period). The readers agree only partly (Figure~\ref{fig:agree}): FinBERT and the language model agree more with each other than either does with the dictionary.
+Three readers score the same press release: FinBERT, a dictionary and a language model. On the 7{,}218 announcements that all three have read (2018 to 2025; 1{,}698 in the test period) they agree only partly (Figure~\ref{fig:agree}): the rank correlation between FinBERT and the language model is 0.54, and each has about 0.3 with the dictionary. The ``tone'' of a release therefore depends on who reads it, and the choice of reader matters.
 
 \begin{figure}[H]
 \centering\includegraphics[width=0.68\linewidth]{agreement}
@@ -476,7 +484,7 @@ The sample is the 7{,}218 announcements whose release has FinBERT, dictionary an
 another far more than with FinBERT or the dictionary.}\label{fig:agree}
 \end{figure}
 
-Table~\ref{tab:joint} puts the two model-based readers into one regression for the return before the call, $d^{LS}$. Adding FinBERT barely moves the language model's slope, while FinBERT's slope falls by more than half and loses significance once the surprise is added. In the test period, which the table does not cover, the language model keeps a significant slope ($+0.69$, $t=2.4$) and FinBERT does not ($+0.29$, $t=1.3$). On the same text the two readers are substitutes: the language model carries the common part, and the part unique to FinBERT does not predict returns, consistent with \citet{lopezlira2023chatgpt}.
+Table~\ref{tab:joint} asks which reader explains the market's reaction to the release, the return before the call $d^{LS}$. Each reader predicts it alone. Together, the language model's slope barely moves ($+0.81$ to $+0.72$), while FinBERT's falls from $+0.52$ to $+0.20$, and to $+0.12$ ($t=1.3$) once the earnings surprise is added; in the test period the language model has $+0.69$ ($t=2.4$) and FinBERT $+0.29$ ($t=1.3$). In plain terms, whatever FinBERT sees in a release the language model also sees, and the language model sees more, consistent with \citet{lopezlira2023chatgpt}.
 
 \begin{table}[H]
 \footnotesize\centering
@@ -486,7 +494,7 @@ effects, all events 2018--2025. Columns: (1) FinBERT alone, (2) language model a
 earnings surprise.}\label{tab:joint}
 \end{table}
 
-Table~\ref{tab:readers} asks whether a reader of the release also predicts the return after the call. The language model's slope is significant over the full sample but not in the test period, and the full sample includes years before the model's training ended.
+Table~\ref{tab:readers} asks whether the release still predicts the return after the call, the only piece that could be traded later. Over the full sample the language model's slope is $+0.16$ ($t=3.3$), but in the test period it is $+0.14$ and not significant ($t=1.3$), and the full sample includes years the model may have seen in training. By the time the call ends, the information in the release is mostly in the price.
 
 \begin{table}[H]
 \footnotesize\centering
@@ -519,7 +527,7 @@ $\mathcal{B}_3$: + language model & 1.09 (1.69) & $+4.0$ & 1.43 & 1.37 (2.12) & 
 deflated Sharpe ratio near 0.95, and the language-model rung is not better than the rungs below it.}\label{tab:release}
 \end{table}
 
-No rung's return survives the correction for the designs tried (last column of Table~\ref{tab:release}). The rungs that make money do so on the short side. Figure~\ref{fig:release} compares the short and the long leg of each rung with the no-information rung, which trades without any signal.
+Trading minutes after the release does not produce a return that survives the correction for the number of designs tried: the highest deflated Sharpe ratio in Table~\ref{tab:release} is 0.31, far below 0.95. The rungs that make money do so by shorting. Figure~\ref{fig:release} compares the short and the long leg of each rung with the no-information rung, which trades without any signal.
 
 \begin{figure}[H]
 \centering\includegraphics[width=0.92\linewidth]{release_legs}
@@ -527,13 +535,13 @@ No rung's return survives the correction for the designs tried (last column of T
 loses. Markers are means over six entry delays (2 to 60 minutes); lines span the delays.}\label{fig:release}
 \end{figure}
 
-Averaged over the six entry delays, the shorts of every rung earn about what the shorts of the no-information rung $\mathcal{B}_{\mathrm{drift}}$ earn, and the long leg, inferred as the difference between the long-short and the short-only version, loses in all 24 rung-by-delay cells (Figure~\ref{fig:release}). The profit is therefore drift: stocks fall on average after the release, so any rule that shorts earns it, and by \eqref{eq:selection} the selection term is indistinguishable from zero. The forecasts determine only position sizes, and short-only beats long-short because the long leg loses both the drift and the spread.
+The profit is drift, not stock selection. Averaged over six entry delays, shorting every release with no signal at all earns $+15.5$\bp{} per trade, and the shorts of the informed rungs earn about the same, $+7.4$ to $+23.0$\bp. The long leg loses in all 24 rung-by-delay cells, by 13 to 157\bp{} per trade. Stocks fall on average in the minutes after a release, so anyone who shorts earns this with or without a model; by \eqref{eq:selection} the part that comes from choosing which stocks to trade is indistinguishable from zero.
 
 \subsection{Checks: readers and designs}\label{sec:relchecks}
 
-\textbf{Readers.} Adding a reader of the release to the prices and the surprise does not raise the return (Table~\ref{tab:release}). With the pre-registered design, the rungs with the dictionary or the language model earn less per trade than $\mathcal{B}_1$, and with the designs chosen on validation their test Sharpe ratios are lower; the spanning alpha of $\mathcal{B}_3$ over $\mathcal{B}_1$ is $+0.3\%$ per year ($t=0.30$). The language model reads the release better than FinBERT (Section~\ref{sec:relassoc}), but that does not become a better trade.
+\textbf{Readers.} Adding a reader of the release does not raise the return. With the pre-registered design, the rung with prices and the surprise ($\mathcal{B}_1$) earns $+13.1$\bp{} per trade; adding the dictionary gives $-1.2$\bp{} and adding the language model $+4.0$\bp. With the designs chosen on validation the test Sharpe ratios are 1.56, 1.27 and 1.37, and the language-model rung earns $+0.3\%$ a year more than $\mathcal{B}_1$ ($t=0.30$). The language model reads the release better than FinBERT (Section~\ref{sec:relassoc}), but minutes after the release the price has already moved, so a better reading does not become a better trade.
 
-\textbf{Designs.} Four of the five rungs choose the same design on validation: short only, with entry 60 minutes after the release. The validation ranking does not carry over: $\mathcal{B}_0$, first on validation, is not first on test, and the no-information rung loses most of its Sharpe ratio.
+\textbf{Designs.} Choosing the design on past data does not help. Four of the five rungs choose the same design on validation (short only, entry 60 minutes after the release), and the ranking does not carry over: $\mathcal{B}_0$ has the highest validation Sharpe ratio (1.69) but a test Sharpe ratio of 1.32, and the no-information rung falls from 0.91 to 0.23. A design that looked best on old data is not best on new data, which is what fitting noise looks like.
 
 \finding{\textbf{What Section~\ref{sec:release} shows.} The language model is the best reader of the release, but trading minutes after the release earns only the drift of shorting every release; no reader or design picks better stocks.}
 
@@ -556,7 +564,7 @@ Table~\ref{tab:local} regresses each piece of the event return of \eqref{eq:piec
 deviation of the score; $t$-statistics in brackets, clustered by firm and day. Loose clock $A$.}\label{tab:local}
 \end{table}
 
-Every score is strongly related to the return before the call, $d^{LS}$, which contains the reaction to the release; the surprise, for example, moves $d^{LS}$ about twenty times as much as the post-call return. For the post-call return the three tone changes are the strongest scores. No variable predicts the drift over the following 5 or 20 days.
+Most of what the numbers and the words say is in the price before the call starts. Every score is strongly related to the return before the call, $d^{LS}$, which contains the reaction to the release: one standard deviation of earnings surprise moves $d^{LS}$ by $1.25$ percentage points but the post-call return by only $0.06$. What still predicts the post-call return is the change in tone ($t=5.8$ to $7.3$ for the three speaker groups). Nothing predicts the drift over the following 5 or 20 days, so the effect is over by the next close.
 
 \subsubsection{What call language adds to the surprise and the press release}\label{sec:adds}
 
@@ -569,7 +577,7 @@ Table~\ref{tab:ladder} asks what call tone adds to public information. It adds b
 surprise, the reaction so far and firm controls. $R^2$ is within-day.}\label{tab:ladder}
 \end{table}
 
-Press-release tone is significant alone and insignificant once call tone enters, while the change in prepared-remarks tone stays significant with all controls, also under the strict clock (Table~\ref{tab:robust}). The return variation associated with each text thus occurs in the order in which the texts arrive: the numbers and the release are associated with the return before the call. The level of tone overlaps with this public information and loses its predictive power under controls. The change in tone measures the departure from the firm's own previous statement, overlaps less with public information, and therefore keeps its predictive power.
+The call supersedes the release, and the change in tone matters more than its level. Press-release tone predicts the post-call return alone but not once call tone enters. The change in prepared-remarks tone keeps a slope of $+0.12$ ($t=3.1$) with all controls, and $+0.09$ ($t=2.9$) under the strict clock. An intuitive reading: that management sounds positive is largely known from the numbers and the release, whereas that it sounds more negative than last quarter is news, and only news still moves the price.
 
 \subsubsection{Robustness of the tone-change coefficient}\label{sec:robust}
 
@@ -581,7 +589,7 @@ Table~\ref{tab:robust} re-estimates the full model (M4 of Table~\ref{tab:ladder}
 \caption{Robustness of the change in prepared-remarks tone in the full model (M4 of Table~\ref{tab:ladder}).}\label{tab:robust}
 \end{table}
 
-The coefficient on the change in prepared-remarks tone is positive in every sample and significant in all but the two timing splits, where the sign holds but neither class, with 4{,}230 and 2{,}435 events, is significant on its own.
+The result does not depend on one sample or period. The coefficient on the change in prepared-remarks tone is positive in every sample: $+0.12$ ($t=3.1$) on all events, $+0.09$ ($t=2.9$) under the strict clock, $+0.14$ ($t=3.2$) from 2020 and $+0.23$ ($t=2.6$) in the test period. Split by call timing it is $+0.09$ both for calls before the open ($t=1.4$) and after the close ($t=0.9$): the sign holds, but 4{,}230 and 2{,}435 events are too few to be significant alone.
 
 \subsubsection{The trading signal under the four tests}\label{sec:othertests}
 
@@ -593,7 +601,7 @@ Table~\ref{tab:othertests} tests the trading signal $s_i$ against the post-call 
 \caption{The trading signal $s_i$ against the post-call return, by four methods, 2020--2026 (11{,}879 calls under the strict clock). Slopes are percentage points of return per standard deviation of the signal. Fama--MacBeth: 364 exit days with at least ten calls; with controls, 246 days to 2025. Permutation tests: 2{,}000 shuffles of the signal within the exit day; the $p$-value is the share of shuffles with a result at least as large as the actual one.}\label{tab:othertests}
 \end{table}
 
-Every method gives the same answer: under both clocks the slope is positive and significant in all four tests, and no more than one of the 2{,}000 shuffles reaches the actual slope or the actual long-short return. The $t$-statistics are lower under Fama--MacBeth than in the pooled regression, as expected when each day counts once, but the conclusion does not change.
+Four different tests give the same answer, so the relation is not an artefact of one statistical method. Under the strict clock the Fama--MacBeth slope is $+0.13$ ($t=3.5$), the pooled slope $+0.15$ ($t=5.3$), and the mean daily rank correlation $+0.054$ ($t=4.7$). Shuffling the signal among the calls of the same day 2{,}000 times never gives a slope as large as the actual one, and only once a long-short return as large as the actual 35\bp{} ($p=0.0005$).
 
 \finding{\textbf{What Section~\ref{sec:assoc} shows.} Most of the return variation associated with the surprise and the language occurs before the call; only the change in tone from the previous call still predicts the return after it, until the next close, under all four tests.}
 
@@ -611,7 +619,7 @@ Table~\ref{tab:audit} reports the portfolio of Algorithm~\ref{alg:signal} under 
 \caption{The tone-change portfolio under each entry clock, 2020 to November 2026. Long-short return in bp per day with positions ($t$), before costs by period and over the full period, and after costs (net). Cost: mean round-trip quoted cost per position, bp, from \eqref{eq:cost}. SR and DSR: annualised and deflated Sharpe ratio after costs, full period. Break-even: the round-trip cost per position at which the full-period mean is zero. Bold: the strict clock, the main result. The third row scores the final copy but enters when a preliminary copy exists, and is an estimate under the assumption that the two copies have the same tone. The last row enters before most transcripts exist and cannot be realised.}\label{tab:audit}
 \end{table}
 
-Entered once the final transcript exists (bold row), the portfolio earns about the same in both sub-periods. The quoted spread takes \cStrict\bp{} per position, less than half the break-even cost, and the return after costs stays positive ($t=\tNetStrict$). Every earlier clock earns more, before and after costs, and matching the legs on call timing also raises the return. No clock reaches a deflated Sharpe ratio of 0.95.
+This is the main result. Buying the fifth of calls whose tone improved most and shorting the fifth whose tone deteriorated most, once the final transcript exists, earns 35\bp{} per day with positions ($t=2.9$), and 35 and 36\bp{} in the two sub-periods. Paying the quoted spread, \cStrict\bp{} per position, leaves \netStrict\bp{} ($t=\tNetStrict$) and a Sharpe ratio of \srNetStrict; costs would have to reach \beStrict\bp{} to erase the return. Entering earlier earns more, 56\bp{} ($t=4.2$) once a preliminary transcript exists and 66\bp{} fifteen minutes after the call, but those entries rely on a text the trader may not yet have. After the correction for about 100 variants tried, the deflated Sharpe ratio is \dsrNetStrict, below 0.95: the evidence is that the market prices a change in tone slowly, not that the strategy is proven.
 
 Table~\ref{tab:metrics} books the same portfolios as a trader would: at a fixed size per position with no information about other calls exiting that day, and over every trading day, including the 75\% without positions.
 
@@ -621,7 +629,7 @@ Table~\ref{tab:metrics} books the same portfolios as a trader would: at a fixed 
 \caption{The tone-change portfolio as a trader would book it, 2020 to November 2026. Per position: mean of $\pi_i r_i$ at a fixed size per position, $t$ from daily sums. Long-short: daily spread of Table~\ref{tab:audit}. Annual returns and Sharpe ratio: every trading day counts, days without positions at zero, per dollar in each leg, simple sums; net of the quoted cost of each position. Maximum drawdown: of the cumulative net return. Common sample: the long-short spread on the announcements also read in the press-release study (to 2025).}\label{tab:metrics}
 \end{table}
 
-Per position, the strict portfolio earns a significant return with no same-day information, so the daily conditions are not what produces the result. Over calendar time, per dollar in each leg (two dollars of gross exposure on days with positions, none on other days), it keeps a little over half of its annual return after quoted costs. On the announcements that the press-release study also covers, the spread is the same, but with fewer days it is not significant. The cumulative returns in this section are simple sums of daily returns, not compounded account values.
+Table~\ref{tab:metrics} shows the result does not come from how the daily portfolio is built. Per position, at a fixed size and without knowing which other calls exit that day, the strict portfolio earns 20\bp{} ($t=4.5$). Over the calendar year, per dollar in each leg, it earns 22.5\% before costs and \annNet\% after quoted costs, with a Sharpe ratio of \srCal{} and a maximum drawdown of \mddNet\%: the return is real but lumpy, because the portfolio is invested on only a quarter of trading days. On the announcements shared with the press-release study the spread is the same, 35\bp, but with fewer days it is not significant ($t=1.7$). Cumulative returns in this section are simple sums of daily returns.
 
 \subsubsection{The effect of the entry clock}\label{sec:clockeffect}
 
@@ -636,7 +644,7 @@ to the end price. Returns in bp per day with positions ($t$), before costs. Brea
 position. Quoted cost: mean round-trip quoted cost per position under the strict clock, bp.}\label{tab:timing}
 \end{table}
 
-At time $A$ the final copy exists for only a quarter of all calls, almost all of them held after the close, while a preliminary copy exists for 72\% of calls. Calls held after the close are entered the next morning, when the transcript exists under either clock, and earn about the same under both; calls during the session lose almost all of their return under the strict clock. Quoted costs are highest for calls after the close, whose positions are entered in the first minute of the next session, when spreads are widest.
+How much is lost by waiting for the transcript depends on when the call is held. Calls after the close are entered the next morning, when the final transcript exists for 98.5\% of them, and they earn the same under either clock, 84 and 82\bp{} ($t=2.8$). Calls during the session have a final transcript at entry in only 1.0\% of cases; they earn 64\bp{} if entered fifteen minutes after the call but 6\bp{} ($t=0.4$) once the transcript exists, because the market finishes reacting within the two to three hours the transcript takes. Quoted costs are similar across timings: \cBefore, \cIntra{} and \cAfter\bp{} per position.
 
 Figure~\ref{fig:cum} cumulates the daily long-short return under the three clocks.
 
@@ -645,7 +653,7 @@ Figure~\ref{fig:cum} cumulates the daily long-short return under the three clock
 \caption{Cumulative long-short return (sum of daily returns) under the three entry clocks. The gap between the top and the bottom line is what is earned in the hours between the end of the call and the publication of the transcript that was scored.}\label{fig:cum}
 \end{figure}
 
-The loose clock earns the most over the full period and the strict clock the least. The difference between them, about 30\bp{} per day, is earned in the hours between the end of the call and the publication of the final copy. Under the strict clock the two sub-periods agree, so the stronger test period under the other clocks comes from the hours before the final transcript and not from a stronger signal.
+Summed over the full period, the return is 297\% when every call is entered fifteen minutes after it ends, 254\% under the first-transcript clock and 160\% under the strict clock. The gap, about 30\bp{} per day, is earned in the hours between the end of the call and the publication of the final transcript. Under the strict clock the two sub-periods agree (35 and 36\bp), so the stronger test period under the other clocks comes from those hours and not from a stronger signal.
 
 The split between the two clocks can be stated exactly. 46\% of the profit on paper accrues before the scored transcript exists. By \eqref{eq:pieces}, on the same 451 days,
 \begin{equation*}
@@ -664,7 +672,7 @@ Figure~\ref{fig:year} reports the return by calendar year under the three entry 
 \caption{Long-short return by calendar year under the three entry clocks. Above each bar: the return in bp per day with positions and, in parentheses, its $t$-statistic.}\label{fig:year}
 \end{figure}
 
-Under the strict clock the return is positive in all seven years, and under the first-transcript clock in six; no single year accounts for the result. Within a single year the estimate is imprecise, because a year has only about 65 days with positions, and under the strict clock no year reaches $t=2$ on its own.
+No single year carries the result. Under the strict clock the return is positive in all seven years, and under the first-transcript clock in six (the exception is 2023, $-1$\bp). A year has only about 65 days with positions, so under the strict clock no year is significant on its own; the evidence is the consistency across years, not any one of them.
 
 \subsubsection{Sensitivity to trading costs}\label{sec:costs}
 
@@ -675,7 +683,7 @@ Figure~\ref{fig:cost} shows how the result depends on cost: the annualised Sharp
 \caption{Annualised Sharpe ratio $\mathrm{SR}_\kappa$ as a function of a hypothetical cost $\kappa$ per position, full period. Diamonds: the mean quoted cost of each clock. Dots: the break-even cost, at which the mean return after costs is zero.}\label{fig:cost}
 \end{figure}
 
-The break-even cost falls from the loose to the strict clock, and the quoted cost of every clock lies well below its break-even cost.
+The result survives the measured spread with room to spare. The Sharpe ratio falls to zero at a cost of 33\bp{} per position under the loose clock, 28\bp{} under the first-transcript clock and 18\bp{} under the strict clock, while the quoted costs are \cStrict\bp{} (strict) and \cFirst\bp{} (first transcript). The margin is what remains for costs we do not measure, such as market impact and the cost of borrowing shares.
 
 \finding{\textbf{What Section~\ref{sec:clock} shows.} Entered once the final transcript exists, the portfolio earns 35\bp{} per day with positions ($t=2.9$), positive in all seven years, and \netStrict\bp{} after paying the quoted spread of \cStrict\bp{} per position; the break-even cost is \beStrict\bp. Earlier entry would earn up to 66\bp; 46\% of that accrues before the scored transcript exists.}
 
@@ -709,9 +717,9 @@ Best of forty on validation data & test period, first transcript & Sharpe \dsBes
 
 \subsubsection{Other readers: a dictionary and a language model}\label{sec:callreaders}\label{sec:llmcalls}
 
-A word count with no model reproduces the effect. On the 13{,}151 calls with both signals, the rank correlation of the final signal $s_i$ is 0.57; for the tone level it is 0.67 for prepared remarks, 0.69 for answers and 0.47 for questions, and for the tone change 0.55, 0.51 and 0.39. Alone, the dictionary predicts the post-call return, and its portfolio earns slightly more than FinBERT's (Panel A of Table~\ref{tab:callreaders}), but the difference is not significant (10\bp, $t=0.8$) and the two daily return series have a correlation of 0.52. In a joint regression FinBERT keeps its slope and the dictionary's falls to zero. About half of each reader's positions are also the other's (49\% of longs and 53\% of shorts), and 3\% are on opposite sides.
+A plain word count reproduces the effect, so it is a property of the calls and not of one model. On the same 13{,}151 calls the dictionary portfolio earns 39\bp{} per day ($t=3.5$) against 34\bp{} ($t=2.8$) for FinBERT; the difference is 10\bp{} and not significant ($t=0.8$). The two signals have a rank correlation of 0.57 and share about half of their positions (49\% of longs, 53\% of shorts). In one regression FinBERT keeps its slope ($+0.15$, $t=4.6$) and the dictionary's falls to $+0.02$ ($t=0.5$): both measure the same change in tone, and FinBERT measures it with less noise.
 
-The dictionary is less stable over time: it earns little before April 2024 and much after, whereas FinBERT earns the same in both. A second dictionary definition, net words per word spoken, gives 39\bp{} ($t=3.6$) over the full period. Holding only the positions on which both readers agree gives the highest break-even cost, but the return then comes entirely from the later period, and the rule was chosen after the fact.
+The dictionary is less stable over time. It earns 20\bp{} ($t=1.5$) before April 2024 and 70\bp{} ($t=3.7$) after, whereas FinBERT earns 34 and 35\bp. Trading only the positions on which both readers agree raises the break-even cost to 28\bp, but that return comes entirely from the later period (19\bp, $t=0.9$, before; 109\bp, $t=3.4$, after) and the rule was chosen after seeing the data, so we do not count it.
 
 \begin{table}[H]
 \scriptsize\centering\setlength{\tabcolsep}{2.6pt}
@@ -728,12 +736,12 @@ the language model on prepared remarks, test period, 1{,}145 calls (only 121 fir
 with FinBERT's prepared-remarks tone.}\label{tab:callreaders}
 \end{table}
 
-The dictionary works alone and is absorbed by FinBERT in the joint regression, so the two measure the same change in tone and the dictionary is the noisier measurement. More noise is also consistent with its instability across sub-periods. The result sets the threshold for any larger model: reading the calls with one is worth its computing cost only if it exceeds 39\bp{} per day.
+The dictionary sets the bar for any larger model: reading the calls with one is worth its computing cost only if it beats 39\bp{} per day.
 
-The language model read the prepared remarks of part of the calls (only 121 firms), of which 1{,}145 are test-period
-calls with a change from the previous call. On these calls the change in its answer does not predict the post-call
-return under either clock, alone or jointly with FinBERT, while FinBERT and the dictionary do (Panel B of
-Table~\ref{tab:callreaders}).
+The language model does not clear that bar on the calls it read (only 121 firms; 1{,}145 test-period calls with a
+change from the previous call). The change in its answer has a slope of $-0.08$ ($t=-1.0$) on the post-call return under
+the strict clock and $+0.10$ ($t=1.1$) under the first-transcript clock; on the same calls FinBERT has $+0.22$ ($t=2.0$)
+and $+0.40$ ($t=3.0$) (Panel B of Table~\ref{tab:callreaders}).
 
 The question asks whether the remarks are good news in absolute terms, and prepared remarks are almost always positive,
 so the answer sits near its ceiling: the average probability of good news is 0.97, and 88\% of the changes are smaller
@@ -743,9 +751,9 @@ earlier run (rank correlations of 0.96 to 0.99).
 
 \subsubsection{Fitted weights}\label{sec:ml}
 
-Fitting the weights does not give a significant improvement. Table~\ref{tab:ml} scores the models once, after quoted costs, on the 5{,}097 test-period calls for which all four signals exist. The ridge model has the highest return and Sharpe ratio, but on common days its difference from the plain average is not significant (\mlRidgeDiff\bp, $t=\mlRidgeDiffT$), and before the test period the two are equal within noise (Sharpe ratio \mlRidgePreSR{} against \mlAvgPreSR). Gradient-boosted trees match the plain average in the test period and earn nothing before it (\mlGbmPre\bp, $t=\mlGbmPreT$). The ridge probe on embeddings earns less than the plain average.
+Letting a model choose the weights does not beat the plain average by a significant margin. On the 5{,}097 test-period calls with all signals, after quoted costs (Table~\ref{tab:ml}), the ridge model earns \mlRidge\bp{} per day ($t=\mlRidgeT$) with a Sharpe ratio of \mlRidgeSR, against \mlAvg\bp{} ($t=\mlAvgT$) and \mlAvgSR{} for the plain average. On common days, however, the difference is \mlRidgeDiff\bp{} ($t=\mlRidgeDiffT$), and before the test period the two are equal (Sharpe ratio \mlRidgePreSR{} against \mlAvgPreSR). Gradient-boosted trees earn \mlGbm\bp{} ($t=\mlGbmT$), no different from the plain average (\mlGbmDiff\bp, $t=\mlGbmDiffT$), and the model on sentence embeddings earns less (\mlEmb\bp, $t=\mlEmbT$). A more flexible model finds no pattern that the simple average misses.
 
-With each model's forecast and the plain average in one regression, the plain average keeps its slope and only the embedding forecast is significant (last two columns of Table~\ref{tab:ml}). The last ridge fit puts most weight on the FinBERT tone change of prepared remarks. The deflated Sharpe ratio after costs is \mlRidgeDSR{} for the ridge model and \mlAvgDSR{} for the plain average.
+With each model's forecast and the plain average in one regression, the plain average keeps a slope of $+0.24$ to $+0.29$ and only the embedding forecast is significant ($+0.14$, $t=2.4$). The last ridge fit puts most weight on the FinBERT tone change of prepared remarks. The deflated Sharpe ratio after costs is \mlRidgeDSR{} for the ridge model and \mlAvgDSR{} for the plain average.
 
 \begin{table}[H]
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
@@ -765,9 +773,9 @@ Table~\ref{tab:search} gives the validation Sharpe ratio of each, in the same la
 \caption{Validation Sharpe ratio of each of the forty designs, annualised, after the quoted cost of each position, January 2021 to March 2024, first-transcript clock. Same layout as Table~\ref{tab:designs}. Underlined: the reported design (design 1). Bold: the design ranked first (design \dsBest).}\label{tab:search}
 \end{table}
 
-Three patterns are visible. First, the reported signal is the best signal under seven of the eight trading rules. Second, holding five more days lowers the Sharpe ratio in 18 of the 20 comparisons (five signals, four rules each), and makes it negative for signals 2 to 4 under every rule, in line with Section~\ref{sec:assoc}, where the effect ends at the next close. Third, dropping calls held during the session and weighting by inverse volatility raise the validation Sharpe ratio of the reported signal the most; design \dsBest{} is therefore ranked first.
+Three patterns are visible. First, the reported signal is the best signal under seven of the eight trading rules; the exception is the first column, where signal 2 is slightly higher (\valAlt{} against \valBase). Second, holding five more days lowers the Sharpe ratio in 18 of the 20 comparisons (five signals, four rules each), and makes it negative for signals 2 to 4 under every rule, in line with Section~\ref{sec:assoc}, where the effect ends at the next close. Third, dropping calls held during the session and weighting by inverse volatility raise the validation Sharpe ratio of the reported signal from \valBase{} to \valBest; design \dsBest{} is therefore ranked first.
 
-In the test period design \dsBest{} does worse than design 1 (Table~\ref{tab:models}). The improvement found on validation data does not carry over, so the differences between trading rules are mostly noise. The reported result is therefore not a product of tuning, and further tuning should not be expected to raise it. With $N=100$, the deflated Sharpe ratio of the reported design in the test period is \dsBaseDSR.
+A rule tuned on past data does worse afterwards than the untuned one. In the test period design \dsBest, the best on validation, has a Sharpe ratio after costs of \dsBestSR, against \dsBaseSR{} for the reported design. The differences between trading rules are therefore mostly noise: the reported result is not a product of tuning, and further tuning should not be expected to raise it. With $N=100$, the deflated Sharpe ratio of the reported design in the test period is \dsBaseDSR.
 
 \finding{\textbf{What Section~\ref{sec:models} shows.} No check does significantly better than the plain average of three FinBERT tone changes.}
 
@@ -779,7 +787,7 @@ All results use the strict clock, 2020--2026.
 
 \subsubsection{Which leg}
 
-Under the strict clock the return comes from the short leg (Table~\ref{tab:legs}): relative to the average return of all calls ending on the same day, the short leg loses significantly and the long leg is indistinguishable from zero. Stocks whose tone deteriorated keep falling after the transcript is published, while stocks whose tone improved behave like the average: returns respond more slowly to negative tone than to positive tone. A long-only version therefore earns little.
+The return comes from the short leg: bad news in tone is absorbed slowly, good news quickly. Relative to the average return of all calls ending on the same day (Table~\ref{tab:legs}), the short leg earns $-17.9$\bp{} ($t=-3.1$) and the long leg $+8.5$\bp{} ($t=1.4$). Stocks whose tone deteriorated keep falling after the transcript is published, while stocks whose tone improved behave like the average. A long-only version therefore earns little.
 
 \begin{table}[!htb]
 \small\centering
@@ -789,7 +797,7 @@ Under the strict clock the return comes from the short leg (Table~\ref{tab:legs}
 
 \subsubsection{Which part of the call}
 
-The signal comes mainly from prepared remarks, not from the question-and-answer part. When the signal is rebuilt from subsets of its three components (Table~\ref{tab:groups}), prepared remarks alone give the highest return, and dropping them removes most of it. In a joint regression of $r^{A_f}$ on the three components only prepared remarks are significant ($+0.144$, $t=4.9$).
+The signal comes mainly from prepared remarks, not from the question-and-answer part. When the signal is rebuilt from subsets of its three components (Table~\ref{tab:groups}), prepared remarks alone give 57\bp{} ($t=5.0$) under the strict clock, answers and questions give about 21\bp{} each, and dropping prepared remarks leaves 20\bp{} ($t=1.8$). In a joint regression of $r^{A_f}$ on the three components the slopes are $+0.144$ ($t=4.9$) for prepared remarks, $+0.034$ ($t=1.3$) for answers and $+0.045$ ($t=1.9$) for questions.
 
 \begin{table}[!htb]
 \small\centering
@@ -798,11 +806,11 @@ The signal comes mainly from prepared remarks, not from the question-and-answer 
 group from the average.}\label{tab:groups}
 \end{table}
 
-This is the opposite of the usual view that the unscripted part is the informative one \citep{matsumoto2011calls}. One possible explanation is that a script written more negatively than last quarter's is a deliberate statement, whereas answers respond to whatever analysts ask. The three-group average was fixed in advance and a single group was not, so the prepared-remarks return is a decomposition of the result and not a second result.
+This is the opposite of the usual view that the unscripted part is the informative one \citep{matsumoto2011calls}. One possible explanation is that a script written more negatively than last quarter's is a deliberate statement, whereas answers respond to whatever analysts ask. The three-group average was fixed in advance and a single group was not, so the 57\bp{} is a decomposition of the result and not a second result.
 
 \subsubsection{Monotonicity}
 
-The post-call return rises approximately monotonically with the signal and is not produced by one extreme group (Figure~\ref{fig:quint}). The losses of the two lowest fifths exceed the gain of the highest, consistent with the return coming from the short leg.
+The post-call return rises approximately monotonically with the signal and is not produced by one extreme group. Sorting calls into fifths on $s_i$ (Figure~\ref{fig:quint}), the returns relative to the day's average under the strict clock are $-19$, $-14$, $+6$, $+4$ and $+13$\bp. The losses of the two lowest groups exceed the gain of the highest group, consistent with the return coming from the short leg.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=0.9\linewidth]{quintiles}
