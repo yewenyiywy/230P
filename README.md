@@ -16,7 +16,7 @@ profit it adds over the simpler one below it.
 Results of studies 1 and 2: [`results/RESULTS.md`](results/RESULTS.md) (one run, 9,612
 events, test period 2024-04 to 2026-08). Results of study 3: the report below (its tables are rebuilt by `report/build_report.py`).
 
-**Report (draft):** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
+**Report:** [`report/report.pdf`](report/report.pdf) and the same report as one self-contained web page,
 [`report/report.html`](report/report.html) (download and open; GitHub shows the source of an HTML file, not the page).
 Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report_zh.html`](report/report_zh.html).
 
@@ -26,6 +26,12 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 | `report.pdf` | `cd report && latexmk -pdf report.tex` | LaTeX |
 | `report_zh.pdf` | `cd report && latexmk -xelatex report_zh.tex` | XeLaTeX and the font Noto Serif CJK SC |
 | `report.html`, `report_zh.html` | `python report/build_html.py report/report.tex` (or `report_zh.tex`) | pandoc 3, poppler (`pdftocairo`), LaTeX |
+
+**Measured trading costs.** The call study charges each position the quoted half-spread at entry and exit.
+`scripts/build_quote_requests.py <handoff folder>` lists the (symbol, time) pairs that need a quote;
+`scripts/pull_alpaca_quotes.py` asks Alpaca (free plan, keys from the environment) for the first quote at or after each
+time. Its output, saved as `<handoff folder>/data/alpaca_quotes.csv`, is read by `report/build_report.py`. Neither
+file is in git: both are built from licensed data.
 
 **Which code produces which result.** Every number in the report is written by one function of
 `report/build_report.py` into `report/numbers.json`, `report/tables/` and `report/figures/`.

@@ -1,4 +1,4 @@
-% 230P 项目报告（草稿）中文版。编译：cd report && latexmk -xelatex report_zh.tex
+% 230P 项目报告中文版。编译：cd report && latexmk -xelatex report_zh.tex
 % 表格与图由 build_report.py --lang zh 生成，请勿手工修改 tables_zh/ 和 figures_zh/。
 % 内容与 report.tex 逐节对应；数字只在 build_report.py 里算一次，两个版本共用。
 % 正文里行尾的 % 是有意加的：没有 xeCJK 时，换行会在两个汉字之间留下空格。
@@ -85,11 +85,11 @@
 \large 新闻稿、电话会，以及决定还剩多少可以交易的那只时钟}
 \author{Lex Qiu \qquad Wenyi Ye \qquad Sanket Pandhare\\[3pt]
 {\small 加州大学伯克利分校金融工程硕士项目 \quad\textbullet\quad MFE 230P 课程项目}}
-\date{\small 2026 年 12 月 11 日草稿，尚未经全体作者审阅。中文版译自英文版 report.tex。}
+\date{\small 2026 年 12 月 11 日。中文版译自英文版 report.tex。}
 
 \newcommand{\ptitle}{财报语言何时被定价？}
 \newcommand{\psubtitle}{新闻稿、电话会，以及决定还剩多少可以交易的那只时钟}
-\newcommand{\pbyline}{MFE 230P 课程项目\ \ \textperiodcentered\ \ Lex Qiu、Wenyi Ye、Sanket Pandhare\ \ \textperiodcentered\ \ 2026 年 12 月 11 日草稿，尚未经全体作者审阅。中文版译自英文版 report.tex}
+\newcommand{\pbyline}{MFE 230P 课程项目\ \ \textperiodcentered\ \ Lex Qiu、Wenyi Ye、Sanket Pandhare\ \ \textperiodcentered\ \ 2026 年 12 月 11 日。中文版译自英文版 report.tex}
 \renewcommand{\maketitle}{\thispagestyle{fancy}\begingroup\raggedright
 {\fontsize{24}{28}\selectfont\bfseries\color{navy}\ptitle\par}\vspace{7pt}
 {\normalsize\bfseries\psubtitle\par}\vspace{6pt}
@@ -153,7 +153,7 @@
 电话会文字稿（终稿） & Capital IQ；17{,}472 场，2018 年 1 月至 2026 年 11 月 & 第~\ref{sec:callresults} 节 \\
 文字稿发布时间 & Capital IQ 版本历史（第一份初稿和第一份终稿） & 第~\ref{sec:clock} 节 \\
 每场电话会前后的分钟成交 K 线 & Databento（Nasdaq 行情），2018 年 5 月起；16{,}737 场 & 第~\ref{sec:callresults} 节 \\
-电话会研究每个仓位入场和出场时的报价 & Alpaca（SIP NBBO）：入场那一分钟结束时、以及出场日 15:59 时有效的报价 & 第~\ref{sec:callresults} 节 \\
+电话会研究每个仓位入场和出场时的报价 & Alpaca（SIP NBBO）：入场那一分钟结束时及之后、以及出场日 15:59 及之后的第一个报价 & 第~\ref{sec:callresults} 节 \\
 日收益、SPY & CRSP 至 2025 年，2026 年用 Compustat & 漂移窗口 \\
 % bottomrule
 \end{tabularx}
@@ -405,7 +405,7 @@ s_i=\tfrac13\sum_{g} z_{ig}.
 \end{algorithmic}
 \end{algorithm}
 
-组合在每个出场日内部是美元中性的，所以当天任何共同的基准都在 $R_d$ 里抵消，不需要另做对冲。成本是测量的，不是假设的。记 $a$ 和 $b$ 为入场那一分钟结束时、以及出场日 15:59 时有效的全国最优卖价和买价，每个仓位在每笔交易上支付一半的报价价差：
+组合在每个出场日内部是美元中性的，所以当天任何共同的基准都在 $R_d$ 里抵消，不需要另做对冲。成本是测量的，不是假设的。记 $a$ 和 $b$ 为入场那一分钟结束时及之后、以及出场日 15:59 及之后第一个报价中的全国最优卖价和买价，每个仓位在每笔交易上支付一半的报价价差：
 \begin{equation}\label{eq:cost}
 c_i=h_i^{\mathrm{in}}+h_i^{\mathrm{out}},\qquad h=\frac{a-b}{a+b},
 \end{equation}
@@ -936,7 +936,7 @@ FinBERT 语气变化，简单平均 & 13{,}151 场，严格时钟 & 34\bp{}（2.
 
 \subsubsection{交易执行}
 
-与统一的成本假设相比，买卖报价价差对交易成本的估计更贴近实际，但它仍然只覆盖了实施这一策略的部分成本。第一，电话会研究假设入场和出场时各按报价的半价差付出成本；超过报价数量的订单可能产生额外成本，空头带来借券费用和可借数量的约束，市场冲击和组合容量也在本文的分析之外。第二，价格与报价的对应方式带来测量上的不确定性：毛收益按成交价计算，而价差成本是相对中间价衡量的；所用报价是入场那一分钟结束时可得的报价，缺失的报价占仓位的不到 1\%，用相应年份和电话会时段的成本中位数替代。第三，新闻稿的发布时间戳是用一个延伸到候选发布时刻之后的窗口内的交易活动来校准的，所以它确定的入场时刻可能比实时实施所能做到的更早。因此，估计出的净收益应当理解为按报价调整后的回测结果，距离完全可实施的组合收益还差一步。
+与统一的成本假设相比，买卖报价价差对交易成本的估计更贴近实际，但它仍然只覆盖了实施这一策略的部分成本。第一，电话会研究假设入场和出场时各按报价的半价差付出成本；超过报价数量的订单可能产生额外成本，空头带来借券费用和可借数量的约束，市场冲击和组合容量也在本文的分析之外。第二，价格与报价的对应方式带来测量上的不确定性：毛收益按成交价计算，而价差成本是相对中间价衡量的；所用报价是入场那一分钟结束时及之后的第一个报价，缺失的报价占仓位的不到 1\%，用相应年份和电话会时段的成本中位数替代。第三，新闻稿的发布时间戳是用一个延伸到候选发布时刻之后的窗口内的交易活动来校准的，所以它确定的入场时刻可能比实时实施所能做到的更早。因此，估计出的净收益应当理解为按报价调整后的回测结果，距离完全可实施的组合收益还差一步。
 
 \subsubsection{时间测量}
 
