@@ -63,10 +63,10 @@ ZH = {
     "Sorted first on": "先按此变量分组", "Low third": "低三分之一", "Middle third": "中三分之一", "High third": "高三分之一",
     "Reaction before entry": "入场前的价格反应", "Earnings surprise (to 2025)": "盈利意外（至 2025 年）", "Stock": "股票", "Side": "方向",
     "Signal $s$": "信号 $s$", "Reaction so far (\\%)": "已有反应（\\%）", "Position return (\\%)": "仓位收益（\\%）", "Short": "空", "Long": "多",
-    "Score": "读数", "Release reaction $d^{LS}$": "公告反应 $d^{LS}$", "After the call $r^{A}$": "会后 $r^{A}$",
+    "Score": "读数", "Before the call $d^{LS}$": "电话会之前 $d^{LS}$", "After the call $r^{A}$": "会后 $r^{A}$",
     "FinBERT, narrative": "FinBERT，叙述部分", "FinBERT, management quotes": "FinBERT，管理层引语", "Dictionary (LM) tone": "词典（LM）语气",
     "Qwen, good minus negative": "Qwen，利好减利空", "Qwen, P(beat)": "Qwen，P(超预期)", "Qwen, guidance raised minus lowered": "Qwen，指引上调减下调",
-    "Earnings surprise (SUE)": "盈利意外（SUE）", "$d^{LS}$: release to call start": "$d^{LS}$：公告至会议开始", "$d^{SA}$: during call": "$d^{SA}$：会议期间",
+    "Earnings surprise (SUE)": "盈利意外（SUE）", "$d^{LS}$: before the call": "$d^{LS}$：电话会之前", "$d^{SA}$: call start to entry": "$d^{SA}$：会议开始至入场",
     "$r^{A}$: after call": "$r^{A}$：会后", "$+5$ days": "$+5$ 日", "$+20$ days": "$+20$ 日", "Press release: narrative tone": "新闻稿：叙述语气",
     "Press release: quote tone": "新闻稿：引语语气", "Call: prepared-remarks tone": "电话会：陈述语气", "Call: answers tone": "电话会：回答语气",
     "Call: analyst-question tone": "电话会：提问语气", "Change in prepared-remarks tone": "陈述语气的变化", "Change in answers tone": "回答语气的变化",
@@ -815,9 +815,9 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
         "readers",
         [
             "Score",
-            "Release reaction $d^{LS}$",
+            "Before the call $d^{LS}$",
             "After the call $r^{A}$",
-            "Release reaction $d^{LS}$",
+            "Before the call $d^{LS}$",
             "After the call $r^{A}$",
         ],
         rows,
@@ -828,7 +828,7 @@ def readers(df: pd.DataFrame, qdir: Path) -> None:
     F, Q, S = "tone_prn_z", "qwen_net_z", "sue_std_z"
     specs = [[F], [Q], [F, Q], [F, Q, S]]
     rows, joint = [], {}
-    for y, ylab in [("d_LS", "Release reaction $d^{LS}$"), ("r_A", "After the call $r^{A}$")]:
+    for y, ylab in [("d_LS", "Before the call $d^{LS}$"), ("r_A", "After the call $r^{A}$")]:
         fits = [fe_ols(c, y, xs) for xs in specs]
         for i, (x, xlab) in enumerate(
             [
@@ -1460,8 +1460,8 @@ def first_writeup(handoff: Path) -> None:
         "localisation",
         [
             "Score",
-            "$d^{LS}$: release to call start",
-            "$d^{SA}$: during call",
+            "$d^{LS}$: before the call",
+            "$d^{SA}$: call start to entry",
             "$r^{A}$: after call",
             "$+5$ days",
             "$+20$ days",

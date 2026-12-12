@@ -186,15 +186,33 @@ def main() -> None:
         f'<p class="affil">{affil}</p><p class="date">{date}</p></header>'
     )
 
-    # the timeline: compile the TikZ picture on its own, then SVG
-    tikz = re.search(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", body, re.S).group(0)
+    # \resizebox{w}{h}{X} -> X: the HTML page sizes tables and figures itself
+    while (k := body.find("\\resizebox{")) >= 0:
+        i, depth, args = k + len("\\resizebox"), 0, []
+        for _ in range(3):
+            j = i
+            for j in range(i, len(body)):
+                depth += {"{": 1, "}": -1}.get(body[j], 0)
+                if depth == 0:
+                    break
+            args.append(body[i + 1 : j])
+            i = j + 1
+        body = body[:k] + args[2] + body[i:]
+
+    # TikZ pictures (timeline, framework): compile each on its own, then SVG
     keep = "\n".join(ln for ln in pre.splitlines() if re.match(r"\\(usepackage|usetikzlibrary|definecolor|setmainfont|XeTeX|newcommand)", ln)
                      and not re.search(r"geometry|caption|hyperref|natbib|algorithm|microtype|enumitem|float\}|titlesec|tcolorbox|ptitle|psubtitle|pbyline|finding|partheading", ln))  # fmt: skip
-    (tmp / "timeline.tex").write_text(
-        f"\\documentclass[border=4pt]{{standalone}}\n{keep}\n\\begin{{document}}\n{tikz}\n\\end{{document}}\n"
-    )
-    run(["xelatex" if zh else "pdflatex", "-interaction=nonstopmode", "timeline.tex"], tmp)
-    body = body.replace(tikz, "\\includegraphics[width=1.0\\linewidth]{timeline}")
+    tikz_names = []
+    for k, tikz in enumerate(
+        re.findall(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", body, re.S)
+    ):
+        name = f"tikz{k}"
+        (tmp / f"{name}.tex").write_text(
+            f"\\documentclass[border=4pt]{{standalone}}\n{keep}\n\\begin{{document}}\n{tikz}\n\\end{{document}}\n"
+        )
+        run(["xelatex" if zh else "pdflatex", "-interaction=nonstopmode", f"{name}.tex"], tmp)
+        body = body.replace(tikz, f"\\includegraphics[width=1.0\\linewidth]{{{name}}}", 1)
+        tikz_names.append(name)
 
     # figure widths as written in the source (pandoc drops them for embedded images)
     widths = ""
@@ -205,7 +223,7 @@ def main() -> None:
 
     # figures: PDF -> SVG next to the temporary source
     for name in set(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", body)):
-        pdf = tmp / "timeline.pdf" if name == "timeline" else here / figdir / f"{name}.pdf"
+        pdf = tmp / f"{name}.pdf" if name in tikz_names else here / figdir / f"{name}.pdf"
         run(["pdftocairo", "-svg", str(pdf), str(tmp / f"{name}.svg")], tmp)
     body = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?)\{([^}]+)\}", r"\1{\2.svg}", body)
 
