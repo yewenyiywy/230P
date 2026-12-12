@@ -991,14 +991,14 @@ Text is associated with the price moves around earnings announcements, but this 
 The evidence has limits. It does not show that the market is efficient with respect to earnings text, or that a larger model could not add value; it shows that, with the timing and the quoted costs we measured, the predictability we find does not amount to a profitable strategy. The most direct next steps are to measure tone against a consensus expectation instead of the previous call and to study when to enter (Section~\ref{sec:future}).
 
 \section*{Reproducibility and division of work}
-Code: \texttt{github.com/yewenyiywy/230P} (private). The release study is run by \texttt{newsalpha ablate}; its
+Code: \texttt{github.com/yewenyiywy/230P}. The release study is run by \texttt{newsalpha ablate}; its
 reports are under \texttt{results/}. The dictionary reading of the calls is
 written by \texttt{newsalpha call-dictionary}. Every table and figure of the call study is written by
 \texttt{report/build\_report.py} from the research panel, which is licensed data (WRDS, Capital IQ, IBES) and is
-not in the repository; the repository's \texttt{README} maps each section of this report to the function that produces it and to its inputs. The design search and the fitted models of Sections~\ref{sec:search} and \ref{sec:ml} are part of \texttt{build\_report.py}. L.Q.: the release study, quote data and benchmark ladder. S.P.: the call data, the FinBERT
-scores, the research panel and the first association and portfolio tests. W.Y.: the pipeline architecture, the
+not in the repository; the repository's \texttt{README} maps each section of this report to the function that produces it and to its inputs. The design search and the fitted models of Sections~\ref{sec:search} and \ref{sec:ml} are part of \texttt{build\_report.py}. W.Y.: the pipeline architecture, the
 clock and reliability tools, the clock audit, the dictionary reading of the calls and
-the comparison of readers. An AI
+the comparison of readers. L.Q.: the release study, quote data and benchmark ladder. S.P.: the call data, the FinBERT
+scores, the research panel and the first association and portfolio tests. An AI
 assistant (Claude) was used for code, checking and drafting; all numbers are computed by the scripts named above.
 
 \bibliographystyle{plainnat}
