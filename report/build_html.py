@@ -159,6 +159,16 @@ def main() -> None:
     src = Path(sys.argv[1]).resolve()
     here, zh = src.parent, src.stem.endswith("_zh")
     tex = src.read_text()
+    # number macros written by build_report.py (costnums.tex): expand them here, since pandoc does
+    # not expand macros inside math
+    for m in re.finditer(r"\\input\{(tables(?:_zh)?/costnums)\}", tex):
+        macros = dict(
+            re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", (here / f"{m.group(1)}.tex").read_text())
+        )
+        tex = tex.replace(m.group(0), "")
+        tex = re.sub(
+            r"\\([A-Za-z]+)(?![A-Za-z])", lambda x, mac=macros: mac.get(x.group(1), x.group(0)), tex
+        )
     pre, body = tex.split("\\begin{document}", 1)
     figdir = re.search(r"\\graphicspath\{\{(.*?)/\}\}", pre).group(1)
     tmp = Path(tempfile.mkdtemp())

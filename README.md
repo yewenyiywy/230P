@@ -34,7 +34,8 @@ Chinese version: [`report/report_zh.pdf`](report/report_zh.pdf), [`report/report
 |---|---|---|
 | 5.1 when the call is priced, including the robustness table | `first_writeup` | Sanket's result tables in the handoff folder |
 | 5.1.4 the trading signal under the four association tests | `other_tests` | none |
-| 5.2 return from trading on the change in call tone (entry clocks, years, costs) | `portfolio` | none |
+| 5.2 return from trading on the change in call tone (entry clocks, years, costs) | `add_costs`, `portfolio` | `data/alpaca_quotes.csv` in the handoff folder: Alpaca SIP quotes at entry and exit of each position (pulled with `pull_alpaca_quotes.py`; not in git) |
+| numbers in the text that depend on measured costs | `cost_macros`, `model_macros` → `tables/costnums.tex` | none |
 | 5.2.1 the portfolio as a trader would book it (per position, calendar time, drawdown, common sample) | `trading_metrics` | `results/data/` press-release reader scores, for the common sample |
 | 5.2.2 exact split of the return; 5.4 where the return comes from | `explain` | none |
 | 5.3.1 second reader: the dictionary | `call_readers` | `dictionary_call_counts.parquet` (`newsalpha call-dictionary`) |

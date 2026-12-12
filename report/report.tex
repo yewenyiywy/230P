@@ -62,6 +62,7 @@
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \newcommand{\bp}{\,bp}
+\input{tables/costnums}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\finding}[1]{\begin{callout}#1\end{callout}}
 \newcommand{\partheading}[2]{\FloatBarrier\clearpage\begingroup\raggedright{\large\bfseries\color{teal}#1\par}\vspace{2pt}{\Large\bfseries\color{navy}#2\par}\vspace{4pt}{\color{rule}\rule{\linewidth}{0.6pt}}\par\endgroup\vspace{0.6em}}
@@ -87,7 +88,7 @@
 
 \begin{abstract}
 \noindent
-Text predicts returns around earnings announcements, but a prediction is worth money only if it can be acted on once the text exists. We ask how much of the predictive power of earnings text remains by the time the text can be read. For S\&P~500 firms from 2018 to November 2026 we time-stamp the press release, the conference call and the publication of the call's transcript, split the event return into pieces that add up, and count as tradable only the piece earned after the text exists. Minutes after the press release, a walk-forward model that includes a large language model earns no more than the drift of shorting every release. Most of the return variation associated with the surprise and with the language occurs before the call starts. The one text variable that still predicts the return after the final transcript is published is the change in management's tone relative to the firm's previous call: a backtested long-short portfolio on it earns 35\bp{} per day with positions before costs ($t=2.9$), or about 15\bp{} after an assumed 10\bp{} per position. Entering earlier, before the scored transcript exists, would have earned up to twice as much, so about half of the measured predictability is gone by the time the text can be read. The loss depends on when the call is held: calls after the close keep almost all of it (84 against 82\bp), calls during the session almost none (64 against 6\bp). After correcting for the about 100 variants tried, the deflated Sharpe ratio is 0.10: the evidence supports an incremental association, not a proven trading strategy.
+Text predicts returns around earnings announcements, but a prediction is worth money only if it can be acted on once the text exists. We ask how much of the predictive power of earnings text remains by the time the text can be read. For S\&P~500 firms from 2018 to November 2026 we time-stamp the press release, the conference call and the publication of the call's transcript, split the event return into pieces that add up, and count as tradable only the piece earned after the text exists. Minutes after the press release, a walk-forward model that includes a large language model earns no more than the drift of shorting every release. Most of the return variation associated with the surprise and with the language occurs before the call starts. The one text variable that still predicts the return after the final transcript is published is the change in management's tone relative to the firm's previous call: a backtested long-short portfolio on it earns 35\bp{} per day with positions before costs ($t=2.9$) and \netStrict\bp{} ($t=\tNetStrict$) after paying the quoted bid-ask spread of each position. Entering earlier, before the scored transcript exists, would have earned up to twice as much, so about half of the measured predictability is gone by the time the text can be read. The loss depends on when the call is held: calls after the close keep almost all of it (84 against 82\bp), calls during the session almost none (64 against 6\bp). After costs and a correction for the about 100 variants tried, the deflated Sharpe ratio is \dsrNetStrict: the evidence supports an incremental association, not a proven trading strategy.
 \end{abstract}
 
 \noindent\textbf{Keywords:} earnings announcements, earnings calls, textual tone, FinBERT, large language models,
@@ -108,7 +109,7 @@ This report measures how much of the predictive power of earnings text survives 
 
 The report makes three contributions. First, it evaluates earnings text point in time: each event return is split at the actual moments at which each text became available, so the part of a text's predictive power that is earned before the text exists can be measured rather than assumed away. Second, it measures how fast that predictive power decays: of the post-call return predicted by the change in call tone, about half accrues before the final transcript is published. Third, it compares model complexity with economic value: a word-count dictionary reproduces the FinBERT result, and neither fitted weights nor a large language model on the press release adds tradable value, which suggests that the binding constraint is the arrival of information and the cost of trading on it, not the capacity of the model.
 
-We study S\&P~500 earnings announcements from January 2018 to November 2026, in the order in which the text is released. Section~\ref{sec:data} describes the data and Section~\ref{sec:method} the method, which splits the event return over the time-stamped moments of each announcement so that only the part earned after the text exists counts as tradable. Section~\ref{sec:release} studies the press release: a model that trades minutes after the release, with and without a large language model, earns no more than the drift of shorting every release. Section~\ref{sec:callresults} studies the call. Most of the return variation associated with the surprise and the language occurs before the call starts, and the change in call tone still predicts the return after it (Section~\ref{sec:assoc}). A long-short portfolio on this change, entered once the final transcript exists, earns 35\bp{} per day with positions ($t=2.9$), about half of what earlier, unrealisable entry would give (Section~\ref{sec:clock}). The result is checked against a second reader, fitted weights and forty alternative designs (Section~\ref{sec:models}) and decomposed by leg and speaker group (Section~\ref{sec:explain}). Section~\ref{sec:limits} discusses limitations and future work, and Section~\ref{sec:conclusion} concludes.
+We study S\&P~500 earnings announcements from January 2018 to November 2026, in the order in which the text is released. Section~\ref{sec:data} describes the data and Section~\ref{sec:method} the method, which splits the event return over the time-stamped moments of each announcement so that only the part earned after the text exists counts as tradable. Section~\ref{sec:release} studies the press release: a model that trades minutes after the release, with and without a large language model, earns no more than the drift of shorting every release. Section~\ref{sec:callresults} studies the call. Most of the return variation associated with the surprise and the language occurs before the call starts, and the change in call tone still predicts the return after it (Section~\ref{sec:assoc}). A long-short portfolio on this change, entered once the final transcript exists, earns 35\bp{} per day with positions ($t=2.9$) before costs and \netStrict\bp{} after the quoted spread, about half of what earlier, unrealisable entry would give (Section~\ref{sec:clock}). The result is checked against a second reader, fitted weights and forty alternative designs (Section~\ref{sec:models}) and decomposed by leg and speaker group (Section~\ref{sec:explain}). Section~\ref{sec:limits} discusses limitations and future work, and Section~\ref{sec:conclusion} concludes.
 
 % ============================================================================================
 \FloatBarrier
@@ -133,6 +134,7 @@ Press releases & 8-K Exhibit 99.1 from EDGAR; 14{,}418 releases, 2018 to Aug.\ 2
 Call transcripts (final copies) & Capital IQ; 17{,}472 calls, Jan.\ 2018 to Nov.\ 2026 & Section~\ref{sec:callresults} \\
 Transcript publication times & Capital IQ version history (first preliminary and first final copy) & Section~\ref{sec:clock} \\
 Minute trade bars around each call & Databento (Nasdaq feed), from May 2018; 16{,}737 calls & Section~\ref{sec:callresults} \\
+Quotes at entry and exit of each call-study position & Alpaca (SIP NBBO): the quote in force at the end of the entry minute and at 15:59 on the exit day & Section~\ref{sec:callresults} \\
 Daily returns, SPY & CRSP to 2025, Compustat for 2026 & drift windows \\
 % bottomrule
 \end{tabularx}
@@ -193,7 +195,8 @@ $r^{P}$ & return under the first-transcript clock: $r^{A}$ if a preliminary tran
 $T_{ig}$, $\Delta T_{ig}$ & tone of speaker group $g$ in call $i$; its change from the firm's previous call \\
 $z_{ig}$, $s_i$ & tone change standardised on the trailing 90 days; average over the three groups \\
 $R_d$ & long-minus-short return on exit day $d$, equal-weighted within each leg \\
-SR$_\kappa$, DSR$_\kappa$ & annualised and deflated Sharpe ratio at a round-trip cost of $\kappa$ per position \\
+$c_i$ & round-trip quoted cost of position $i$: half-spread at entry plus half-spread at exit \\
+SR, DSR & annualised and deflated Sharpe ratio after the quoted cost of each position; SR$_\kappa$ at a hypothetical cost $\kappa$ \\
 $\mathcal{B}_{\mathrm{drift}},\mathcal{B}_0,\ldots,\mathcal{B}_3$ & feature blocks of the press-release model ladder \\
 % bottomrule
 \end{tabularx}
@@ -359,23 +362,28 @@ s_i=\tfrac13\sum_{g} z_{ig}.
 \begin{algorithm}[H]
 \caption{Point-in-time tone-change portfolio}\label{alg:signal}
 \begin{algorithmic}[1]
-\Require calls $i$ with tone changes $\Delta T_{ig}$, call day $t_i$, entry clock $c\in\{A,\,A_f,\,P\}$, cost $\kappa$ per position
+\Require calls $i$ with tone changes $\Delta T_{ig}$, call day $t_i$, entry clock $c\in\{A,\,A_f,\,P\}$, quotes at entry and exit
 \For{each call $i$ in time order}
   \State compute $s_i$ from \eqref{eq:signal} using calls dated in $[t_i-90\text{ days},\,t_i)$
   \State $q^{0.2},q^{0.8}\gets$ 20th and 80th percentile of $s$ over the same trailing window
   \State $\pi_i \gets +1$ if $s_i\ge q^{0.8}$;\quad $-1$ if $s_i\le q^{0.2}$;\quad $0$ otherwise
-  \State if $\pi_i\neq0$: enter at $P^{c}_i$, exit at $P^{X}_i$; position return $\pi_i\,r^{c}_i$
+  \State if $\pi_i\neq0$: enter at $P^{c}_i$, exit at $P^{X}_i$; position return $\pi_i\,r^{c}_i$; quoted cost $c_i$ from \eqref{eq:cost}
 \EndFor
 \For{each exit day $d$ with at least five calls, one long and one short}
   \State $R_d \gets \operatorname{mean}_{i\in\mathcal{L}_d} r^{c}_i-\operatorname{mean}_{i\in\mathcal{S}_d} r^{c}_i$ \Comment{equal weights within each leg}
-  \State $R^{\mathrm{net}}_d \gets R_d-2\kappa$ \Comment{one round trip per leg}
+  \State $R^{\mathrm{net}}_d \gets R_d-\operatorname{mean}_{i\in\mathcal{L}_d} c_i-\operatorname{mean}_{i\in\mathcal{S}_d} c_i$ \Comment{one round trip per leg}
 \EndFor
 \Ensure daily series $R_d$, $R^{\mathrm{net}}_d$ over the $D$ days with positions
 \end{algorithmic}
 \end{algorithm}
 
 The portfolio is dollar-neutral within each exit day, so any benchmark that is common to that day cancels in $R_d$;
-no separate hedge is needed.
+no separate hedge is needed. Costs are measured, not assumed. With $a$ and $b$ the national best ask and bid in force
+at the end of the entry minute and at 15:59 on the exit day, a position pays half the quoted spread on each trade:
+\begin{equation}\label{eq:cost}
+c_i=h_i^{\mathrm{in}}+h_i^{\mathrm{out}},\qquad h=\frac{a-b}{a+b},
+\end{equation}
+in bp. A position without a usable quote is charged the median $c$ of positions with the same call timing and year.
 
 \paragraph{Entry clocks and one variant}
 
@@ -415,7 +423,7 @@ with $r^{A_f}$ in place of $r^{P}$ for the embedding model. In each calendar qua
 
 \textbf{Eight trading rules.} The trading rule is defined by three yes-or-no choices, hence $2^3=8$ rules: trade all calls or drop calls held during the session; weight positions equally or by the inverse of the stock's 20-day volatility; exit at the next close or hold five trading days longer. Everything else is as in Algorithm~\ref{alg:signal}: quintiles of the signal, at least five calls per exit day, first-transcript clock.
 
-Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after costs of 10\bp{} on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
+Crossing the five signals with the eight rules gives the forty designs of Table~\ref{tab:designs}. Design 1 is the reported rule. With $\mathrm{SR}_j$ the Sharpe ratio of design $j$ after quoted costs on validation data (January 2021 to March 2024), the selected design is $j^{\star}=\arg\max_j\mathrm{SR}_j$; only design 1 and design $j^{\star}$ are scored on the test period.
 
 \begin{table}[H]
 \caption{The forty alternative designs: five signals (rows) crossed with eight trading rules (columns). Each cell is the number of a design. Design 1 is the reported rule.}\label{tab:designs}
@@ -430,8 +438,11 @@ Crossing the five signals with the eight rules gives the forty designs of Table~
 With $D$ days with positions over $Y$ years, mean $\bar R$ and standard deviation $\hat\sigma$,
 \begin{equation}
 t=\frac{\bar R}{\hat\sigma}\sqrt{D},\qquad
+\mathrm{SR}=\frac{\bar R^{\mathrm{net}}}{\hat\sigma}\sqrt{D/Y},\qquad
 \mathrm{SR}_{\kappa}=\frac{\bar R-2\kappa}{\hat\sigma}\sqrt{D/Y}.
 \end{equation}
+$\mathrm{SR}$ uses the quoted costs; $\mathrm{SR}_{\kappa}$, at a hypothetical cost $\kappa$ per position, is used only to
+show how the result depends on cost.
 The portfolio is invested on about 65 days a year, so $\mathrm{SR}$ is annualised with $D/Y$, not 252.
 
 \subsubsection{Deflated Sharpe ratio and the number of trials}
@@ -451,7 +462,7 @@ We set $N=100$ for every deflated Sharpe ratio of the call study: about 30 combi
 \FloatBarrier
 \section{Results I: the press release}\label{sec:release}\label{sec:readers}
 
-The press release is the first text of an announcement, released hours before the call. The study has its own sample (9{,}612 announcements with quotes, 2018 to August 2026), trading rule (extended hours, at the bid or the ask) and count of designs ($N=300$), so its trading results are not directly comparable with those of Section~\ref{sec:callresults}. The two studies share the announcements, the readers and the association tests: Section~\ref{sec:adds} puts press-release tone and call tone into one regression, and Table~\ref{tab:metrics} repeats the call portfolio on the announcements covered here.
+The press release is the first text of an announcement, released hours before the call. The study has its own sample (9{,}612 announcements with quotes, 2018 to August 2026), trading rule (minutes after the release, in extended hours) and count of designs ($N=300$), so its trading results are not directly comparable with those of Section~\ref{sec:callresults}. Both studies pay the quoted spread: here each trade is at the bid or the ask, and in the call study the quoted half-spread is charged at entry and exit. The two studies share the announcements, the readers and the association tests: Section~\ref{sec:adds} puts press-release tone and call tone into one regression, and Table~\ref{tab:metrics} repeats the call portfolio on the announcements covered here.
 
 \subsection{Which return the release text predicts}\label{sec:relassoc}
 
@@ -593,22 +604,22 @@ Every method gives the same answer. Under the strict clock the Fama--MacBeth slo
 Table~\ref{tab:audit} reports the portfolio of Algorithm~\ref{alg:signal} under each entry clock.
 
 \begin{table}[H]
-\caption{The tone-change portfolio under each entry clock, 2020 to November 2026. Long-short return in bp per day with positions ($t$). SR$_{10}$ and DSR$_{10}$: annualised and deflated Sharpe ratio at 10\bp{} per position, full period. Break-even: the round-trip cost per position at which the full-period mean is zero. Bold: the strict clock, the main result. The third row scores the final copy but enters when a preliminary copy exists, and is an estimate under the assumption that the two copies have the same tone. The last row enters before most transcripts exist and cannot be realised.}\label{tab:audit}
+\caption{The tone-change portfolio under each entry clock, 2020 to November 2026. Long-short return in bp per day with positions ($t$), before costs by period and over the full period, and after costs (net). Cost: mean round-trip quoted cost per position, bp, from \eqref{eq:cost}. SR and DSR: annualised and deflated Sharpe ratio after costs, full period. Break-even: the round-trip cost per position at which the full-period mean is zero. Bold: the strict clock, the main result. The third row scores the final copy but enters when a preliminary copy exists, and is an estimate under the assumption that the two copies have the same tone. The last row enters before most transcripts exist and cannot be realised.}\label{tab:audit}
 \footnotesize\centering
 \resizebox{\linewidth}{!}{\input{tables/audit}}
 \end{table}
 
-Entered once the final transcript exists, the portfolio earns 35\bp{} per day with positions ($t=2.9$) over the full period, and 35 and 36\bp{} in the two sub-periods. Its Sharpe ratio at 10\bp{} is 0.49 and its break-even cost is 18\bp{} per position. Matching the legs on call timing gives 45\bp{} ($t=3.3$). Entering once a preliminary transcript exists gives 56\bp{} ($t=4.2$), and entering every call 15 minutes after it ends 66\bp. With $N=100$ the deflated Sharpe ratio is 0.10 for the strict clock and 0.57 for the first-transcript clock; no clock reaches 0.95.
+Entered once the final transcript exists, the portfolio earns 35\bp{} per day with positions ($t=2.9$) over the full period, and 35 and 36\bp{} in the two sub-periods. The quoted spread costs \cStrict\bp{} per position, which leaves \netStrict\bp{} ($t=\tNetStrict$) after costs, with a Sharpe ratio of \srNetStrict; the break-even cost, \beStrict\bp, is about twice the quoted cost. Matching the legs on call timing gives 45\bp{} ($t=3.3$) before costs and \netMatched\bp{} ($t=\tNetMatched$) after. Entering once a preliminary transcript exists gives 56\bp{} ($t=4.2$) before costs and \netFirst\bp{} after, and entering every call 15 minutes after it ends 66 and \netLoose\bp. With $N=100$ the deflated Sharpe ratio after costs is \dsrNetStrict{} for the strict clock and \dsrNetFirst{} for the first-transcript clock; no clock reaches 0.95.
 
 Table~\ref{tab:metrics} books the same portfolios as a trader would: at a fixed size per position with no information about other calls exiting that day, and over every trading day, including the 75\% without positions.
 
 \begin{table}[H]
-\caption{The tone-change portfolio as a trader would book it, 2020 to November 2026. Per position: mean of $\pi_i r_i$ at a fixed size per position, $t$ from daily sums. Long-short: daily spread of Table~\ref{tab:audit}. Annual returns and Sharpe ratio: every trading day counts, days without positions at zero, per dollar in each leg, simple sums; net of 10\bp{} per position. Maximum drawdown: of the cumulative net return. Common sample: the long-short spread on the announcements also read in the press-release study (to 2025).}\label{tab:metrics}
+\caption{The tone-change portfolio as a trader would book it, 2020 to November 2026. Per position: mean of $\pi_i r_i$ at a fixed size per position, $t$ from daily sums. Long-short: daily spread of Table~\ref{tab:audit}. Annual returns and Sharpe ratio: every trading day counts, days without positions at zero, per dollar in each leg, simple sums; net of the quoted cost of each position. Maximum drawdown: of the cumulative net return. Common sample: the long-short spread on the announcements also read in the press-release study (to 2025).}\label{tab:metrics}
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/metrics}}
 \end{table}
 
-Per position, the strict portfolio earns 20\bp{} ($t=4.5$) with no same-day information, so the daily conditions are not what produces the result. Over calendar time, per dollar in each leg (two dollars of gross exposure on days with positions, none on other days), it earns 22.5\% a year before costs and 9.8\% after costs of 10\bp, with a Sharpe ratio of 0.47 and a maximum drawdown of 41\%. On the announcements that the press-release study also covers, the spread is the same, 35\bp, but with fewer days it is not significant ($t=1.7$). The cumulative returns in this section are simple sums of daily returns, not compounded account values.
+Per position, the strict portfolio earns 20\bp{} ($t=4.5$) with no same-day information, so the daily conditions are not what produces the result. Over calendar time, per dollar in each leg (two dollars of gross exposure on days with positions, none on other days), it earns 22.5\% a year before costs and \annNet\% after quoted costs, with a Sharpe ratio of \srCal{} and a maximum drawdown of \mddNet\%. On the announcements that the press-release study also covers, the spread is the same, 35\bp, but with fewer days it is not significant ($t=1.7$). The cumulative returns in this section are simple sums of daily returns, not compounded account values.
 
 \subsubsection{The effect of the entry clock}\label{sec:clockeffect}
 
@@ -617,12 +628,13 @@ The return falls by almost half from the loose to the strict clock. Table~\ref{t
 \begin{table}[H]
 \caption{By call timing, full period. ``Prelim.''\ and ``Final'': share of calls whose preliminary or final
 transcript exists at entry $A$. Lag: median hours from entry $A$ to entry $A_f$. Hold: median hours from entry $A$
-to the end price.}\label{tab:timing}
+to the end price. Returns in bp per day with positions ($t$), before costs. Break-even: under the strict clock, bp per
+position. Quoted cost: mean round-trip quoted cost per position under the strict clock, bp.}\label{tab:timing}
 \footnotesize\centering
 \input{tables/timing}
 \end{table}
 
-At time $A$ the final copy exists for only 24.8\% of all calls: 98.5\% of calls held after the close, 1.0\% of calls during the session and 0.3\% of calls before the open. A preliminary copy exists for 72\% of calls (99.8\% after the close and 63\% otherwise). Calls held after the close are entered the next morning, when the transcript exists under either clock, and earn 84 and 82\bp{} ($t=2.8$). Calls during the session earn 6\bp{} under the strict clock.
+At time $A$ the final copy exists for only 24.8\% of all calls: 98.5\% of calls held after the close, 1.0\% of calls during the session and 0.3\% of calls before the open. A preliminary copy exists for 72\% of calls (99.8\% after the close and 63\% otherwise). Calls held after the close are entered the next morning, when the transcript exists under either clock, and earn 84 and 82\bp{} ($t=2.8$). Calls during the session earn 6\bp{} under the strict clock. Quoted costs differ little by timing: \cBefore\bp{} per position for calls before the open, \cIntra\bp{} during the session and \cAfter\bp{} after the close, whose positions are entered in the first minute of the next session, when spreads are widest.
 
 Figure~\ref{fig:cum} cumulates the daily long-short return under the three clocks.
 
@@ -654,16 +666,16 @@ Under the first-transcript clock the return is positive in six of the seven year
 
 \subsubsection{Sensitivity to trading costs}\label{sec:costs}
 
-Figure~\ref{fig:cost} plots the annualised Sharpe ratio after costs against the assumed cost per position for the three clocks.
+Figure~\ref{fig:cost} shows how the result depends on cost: the annualised Sharpe ratio $\mathrm{SR}_\kappa$ for a hypothetical cost $\kappa$ per position, with the quoted cost of each clock marked.
 
 \begin{figure}[H]
-\caption{Annualised Sharpe ratio after costs as a function of the assumed cost per position, full period. The dots mark the break-even cost, at which the mean return after costs is zero.}\label{fig:cost}
+\caption{Annualised Sharpe ratio $\mathrm{SR}_\kappa$ as a function of a hypothetical cost $\kappa$ per position, full period. Diamonds: the mean quoted cost of each clock. Dots: the break-even cost, at which the mean return after costs is zero.}\label{fig:cost}
 \centering\includegraphics[width=0.9\linewidth]{cost_curve}
 \end{figure}
 
-The Sharpe ratio falls to zero at a cost of 33\bp{} per position under the loose clock, 28\bp{} under the first-transcript clock and 18\bp{} under the strict clock. At 10\bp{} the three Sharpe ratios are 1.23, 1.04 and 0.49, and at 5\bp{} they are 1.50, 1.32 and 0.80.
+The Sharpe ratio falls to zero at a cost of 33\bp{} per position under the loose clock, 28\bp{} under the first-transcript clock and 18\bp{} under the strict clock. The quoted costs, \cStrict\bp{} under the strict clock and \cFirst\bp{} under the first-transcript clock, lie well below these points.
 
-\finding{\textbf{What Section~\ref{sec:clock} shows.} Entered once the final transcript exists, the portfolio earns 35\bp{} per day with positions ($t=2.9$), positive in all seven years, with a break-even cost of 18\bp. Earlier entry would earn up to 66\bp; 46\% of that accrues before the scored transcript exists.}
+\finding{\textbf{What Section~\ref{sec:clock} shows.} Entered once the final transcript exists, the portfolio earns 35\bp{} per day with positions ($t=2.9$), positive in all seven years, and \netStrict\bp{} after paying the quoted spread of \cStrict\bp{} per position; the break-even cost is \beStrict\bp. Earlier entry would earn up to 66\bp; 46\% of that accrues before the scored transcript exists.}
 
 % ============================================================================================
 \FloatBarrier
@@ -672,7 +684,7 @@ The Sharpe ratio falls to zero at a cost of 33\bp{} per position under the loose
 The dictionary is evaluated under the strict clock. The fitted weights and the alternative designs are evaluated under the first-transcript clock, where the signal is strongest and a difference is easiest to detect; they are exploratory comparisons between signals, not estimates of a tradable return. Table~\ref{tab:models} summarises the checks.
 
 \begin{table}[H]
-\caption{Summary of the checks. Returns are long-short portfolio returns in basis points per day with positions ($t$-statistic in parentheses); the last column compares each check with the reported signal on the same calls and days. Details are in Tables~\ref{tab:callreaders}, \ref{tab:ml} and \ref{tab:search}.}\label{tab:models}
+\caption{Summary of the checks. Returns are long-short portfolio returns in basis points per day with positions ($t$-statistic in parentheses), before costs for the second reader and after quoted costs for the fitted weights; Sharpe ratios are after quoted costs; the last column compares each check with the reported signal on the same calls and days. Details are in Tables~\ref{tab:callreaders}, \ref{tab:ml} and \ref{tab:search}.}\label{tab:models}
 \scriptsize\centering\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlll@{}}
 % toprule
@@ -682,12 +694,12 @@ The dictionary is evaluated under the strict clock. The fitted weights and the a
 FinBERT tone change, plain average & 13{,}151 calls, strict & 34\bp{} (2.8) & --- \\
 \rowcolor{band}\multicolumn{4}{l}{\emph{1. A second reader}}\\
 Dictionary tone change & same & 39\bp{} (3.5) & $+10$\bp{} (0.8) \\
-\rowcolor{band}\multicolumn{4}{l}{\emph{2. Fitted weights} (reported signal on this sample: 70\bp{} (3.2), Sharpe 1.41)}\\
-Ridge regression, nine features & 5{,}097 test calls, first transcript & 94\bp{} (4.3), Sharpe 2.12 & $+17$\bp{} (1.2) \\
-Gradient-boosted trees, nine features & same & 68\bp{} (3.5), Sharpe 1.55 & $0$\bp{} (0.0) \\
-Ridge regression, FinBERT embeddings & same & 52\bp{} (2.5), Sharpe 0.95 & $-21$\bp{} ($-0.8$) \\
+\rowcolor{band}\multicolumn{4}{l}{\emph{2. Fitted weights} (reported signal on this sample: \mlAvg\bp{} (\mlAvgT), Sharpe \mlAvgSR)}\\
+Ridge regression, nine features & 5{,}097 test calls, first transcript & \mlRidge\bp{} (\mlRidgeT), Sharpe \mlRidgeSR{} & $+\mlRidgeDiff$\bp{} (\mlRidgeDiffT) \\
+Gradient-boosted trees, nine features & same & \mlGbm\bp{} (\mlGbmT), Sharpe \mlGbmSR{} & \mlGbmDiff\bp{} (\mlGbmDiffT) \\
+Ridge regression, FinBERT embeddings & same & \mlEmb\bp{} (\mlEmbT), Sharpe \mlEmbSR{} & \mlEmbDiff\bp{} (\mlEmbDiffT) \\
 \rowcolor{band}\multicolumn{4}{l}{\emph{3. Alternative designs}}\\
-Best of forty on validation data & test period, first transcript & Sharpe 1.03 & reported: Sharpe 1.47 \\
+Best of forty on validation data & test period, first transcript & Sharpe \dsBestSR{} & reported: Sharpe \dsBaseSR \\
 % bottomrule
 \end{tabularx}
 \end{table}
@@ -711,9 +723,9 @@ The dictionary works alone and is absorbed by FinBERT in the joint regression, s
 
 \subsubsection{Fitted weights}\label{sec:ml}
 
-Fitting the weights does not give a significant improvement. Table~\ref{tab:ml} scores the models once on the 5{,}097 test-period calls for which all four signals exist. On this sample the plain average earns 70\bp, against 72\bp{} in Table~\ref{tab:audit}. The ridge model earns 94\bp{} per day ($t=4.3$), with a Sharpe ratio of 2.12 at 10\bp{} and 2.41 at 5\bp, against 70\bp{} ($t=3.2$) and 1.41 for the plain average. On common days the difference is 17\bp{} ($t=1.2$), and before the test period the two are equal within noise (40 against 37\bp; Sharpe ratio 0.56 against 0.49). Gradient-boosted trees earn 68\bp{} ($t=3.5$) with a Sharpe ratio of 1.55, a difference of 0\bp{} ($t=0.0$) from the plain average; before the test period they earn 19\bp{} ($t=1.0$). The ridge probe on embeddings earns 52\bp{} ($t=2.5$) with a Sharpe ratio of 0.95, a difference of $-21$\bp{} ($t=-0.8$).
+Fitting the weights does not give a significant improvement. Table~\ref{tab:ml} scores the models once on the 5{,}097 test-period calls for which all four signals exist. All returns in the table are after quoted costs. On this sample the plain average earns \mlAvg\bp, against \testNetFirst\bp{} for the test period of the first-transcript clock. The ridge model earns \mlRidge\bp{} per day ($t=\mlRidgeT$) with a Sharpe ratio of \mlRidgeSR, against \mlAvg\bp{} ($t=\mlAvgT$) and \mlAvgSR{} for the plain average. On common days the difference is \mlRidgeDiff\bp{} ($t=\mlRidgeDiffT$), and before the test period the two are equal within noise (\mlRidgePre{} against \mlAvgPre\bp; Sharpe ratio \mlRidgePreSR{} against \mlAvgPreSR). Gradient-boosted trees earn \mlGbm\bp{} ($t=\mlGbmT$) with a Sharpe ratio of \mlGbmSR, a difference of \mlGbmDiff\bp{} ($t=\mlGbmDiffT$) from the plain average; before the test period they earn \mlGbmPre\bp{} ($t=\mlGbmPreT$). The ridge probe on embeddings earns \mlEmb\bp{} ($t=\mlEmbT$) with a Sharpe ratio of \mlEmbSR, a difference of \mlEmbDiff\bp{} ($t=\mlEmbDiffT$).
 
-With each model's forecast and the plain average in one regression, the plain average keeps a slope of $+0.24$ to $+0.29$ and only the embedding forecast is significant ($+0.14$, $t=2.4$). The last ridge fit puts most weight on the FinBERT tone change of prepared remarks. The deflated Sharpe ratio is 0.79 for the ridge model and 0.39 for the plain average.
+With each model's forecast and the plain average in one regression, the plain average keeps a slope of $+0.24$ to $+0.29$ and only the embedding forecast is significant ($+0.14$, $t=2.4$). The last ridge fit puts most weight on the FinBERT tone change of prepared remarks. The deflated Sharpe ratio after costs is \mlRidgeDSR{} for the ridge model and \mlAvgDSR{} for the plain average.
 
 \begin{table}[H]
 \caption{Fitted combinations against the plain average, test period (April 2024 to November 2026), first-transcript clock, the 5{,}097 calls with all four signals. Daily rank IC: mean daily rank correlation with the post-call return ($t$). Slopes: per standard deviation, from one regression of the post-call return on the model's forecast and the plain average, day fixed effects.}\label{tab:ml}
@@ -728,14 +740,14 @@ The ridge model is therefore a re-weighted version of the reported signal, which
 Table~\ref{tab:search} gives the validation Sharpe ratio of each, in the same layout.
 
 \begin{table}[H]
-\caption{Validation Sharpe ratio of each of the forty designs, annualised, after costs of 10\bp{} per position, January 2021 to March 2024, first-transcript clock. Same layout as Table~\ref{tab:designs}. Underlined: the reported design (design 1). Bold: the design ranked first (design 7).}\label{tab:search}
+\caption{Validation Sharpe ratio of each of the forty designs, annualised, after the quoted cost of each position, January 2021 to March 2024, first-transcript clock. Same layout as Table~\ref{tab:designs}. Underlined: the reported design (design 1). Bold: the design ranked first (design \dsBest).}\label{tab:search}
 \scriptsize\centering\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/design_search}}
 \end{table}
 
-Three patterns are visible. First, the reported signal is the best signal under seven of the eight trading rules; the exception is the first column, where signal 2 is slightly higher (0.54 against 0.50). Second, holding five more days lowers the Sharpe ratio in 18 of the 20 comparisons (five signals, four rules each), and makes it negative for signals 2 to 4 under every rule, in line with Section~\ref{sec:assoc}, where the effect ends at the next close. Third, dropping calls held during the session and weighting by inverse volatility raise the validation Sharpe ratio of the reported signal from 0.50 to 0.80; design 7 is therefore ranked first.
+Three patterns are visible. First, the reported signal is the best signal under seven of the eight trading rules; the exception is the first column, where signal 2 is slightly higher (\valAlt{} against \valBase). Second, holding five more days lowers the Sharpe ratio in 18 of the 20 comparisons (five signals, four rules each), and makes it negative for signals 2 to 4 under every rule, in line with Section~\ref{sec:assoc}, where the effect ends at the next close. Third, dropping calls held during the session and weighting by inverse volatility raise the validation Sharpe ratio of the reported signal from \valBase{} to \valBest; design \dsBest{} is therefore ranked first.
 
-In the test period design 7 does worse than design 1: its Sharpe ratio is 1.03 at 10\bp{} and 1.25 at 5\bp, against 1.47 and 1.75 for the reported design. The improvement found on validation data does not carry over, so the differences between trading rules are mostly noise. The reported result is therefore not a product of tuning, and further tuning should not be expected to raise it. With $N=100$, the deflated Sharpe ratio of the reported design in the test period is 0.43 at 10\bp{} and 0.61 at 5\bp.
+In the test period design \dsBest{} does worse than design 1: its Sharpe ratio after costs is \dsBestSR, against \dsBaseSR{} for the reported design. The improvement found on validation data does not carry over, so the differences between trading rules are mostly noise. The reported result is therefore not a product of tuning, and further tuning should not be expected to raise it. With $N=100$, the deflated Sharpe ratio of the reported design in the test period is \dsBaseDSR.
 
 \finding{\textbf{What Section~\ref{sec:models} shows.} No check does significantly better than the plain average of three FinBERT tone changes.}
 
@@ -802,7 +814,7 @@ The slope does not fall when the part related to the surprise and the reaction i
 
 \subsection{Limitations}
 
-\textbf{Trading costs are assumed, not measured.} The call portfolio is evaluated at trade prices, and a cost of 5 or 10\bp{} per position is then subtracted. We do not observe the bid-ask spread at the moment of entry. This matters most for calls held after the close, which are entered in the first minute of the next trading day, when spreads are at their widest. The main result holds only if the true cost per position is below the break-even cost of 18\bp. Short positions also carry a borrow cost that we do not observe, and we do not model market impact or capacity.
+\textbf{Costs beyond the quoted spread are not measured.} Each position pays the quoted half-spread at entry and exit (median half-spread \hsMedian\bp), from the top of the book. An order larger than the quoted size would pay more, short positions carry a borrow cost that we do not observe, and we do not model market impact or capacity. The quote is the one in force at the end of the entry minute, not at the moment of the trade, and positions without a usable quote are charged the median cost of their timing class and year. The main result holds if the full cost per position stays below the break-even cost of \beStrict\bp, about twice the quoted cost.
 
 \textbf{We trade on the first transcript but score the final one.} A transcript is published twice: a preliminary copy within hours of the call and an edited final copy later. Our data contain only the final copy. The first-transcript clock, and the comparisons of Section~\ref{sec:models} that use it, enter as soon as the preliminary copy exists but compute the signal from the final copy. This is valid only if the two copies have nearly the same tone. They record the same call, so this is likely, but we have not tested it. If the assumption fails, the preliminary copy can put different stocks in the portfolio, so the return under this clock is not bounded by the strict result. For this reason the strict clock gives the main result. Calls after the close are not affected, because the final copy already exists at entry for 98.5\% of them; they earn 82\bp{} per day ($t=2.8$).
 
@@ -835,7 +847,7 @@ The slope does not fall when the part related to the surprise and the reaction i
 \FloatBarrier
 \section{Conclusion}\label{sec:conclusion}
 
-Text is associated with the price moves around earnings announcements, but this association does not translate fully into tradable returns. For S\&P~500 announcements from 2018 to 2026 we used the actual time stamps of each event, split the event return into additive pieces, and counted only the piece after the text exists as tradable. Minutes after the press release, a model with a large language model earns no more than the drift of shorting every release. Most of the return variation associated with the surprise and the language occurs before the call starts. The change in management's tone relative to the previous call still predicts the return after the final transcript is published: a backtested long-short portfolio earns 35\bp{} per day with positions before costs ($t=2.9$), about half of what entry before the text existed would have earned. The return comes from the short leg and from prepared remarks, is not explained by the surprise or the reaction so far, is reproduced by a dictionary, and is not improved by fitted weights or alternative designs.
+Text is associated with the price moves around earnings announcements, but this association does not translate fully into tradable returns. For S\&P~500 announcements from 2018 to 2026 we used the actual time stamps of each event, split the event return into additive pieces, and counted only the piece after the text exists as tradable. Minutes after the press release, a model with a large language model earns no more than the drift of shorting every release. Most of the return variation associated with the surprise and the language occurs before the call starts. The change in management's tone relative to the previous call still predicts the return after the final transcript is published: a backtested long-short portfolio earns 35\bp{} per day with positions before costs ($t=2.9$) and \netStrict\bp{} after the quoted spread, about half of what entry before the text existed would have earned. The return comes from the short leg and from prepared remarks, is not explained by the surprise or the reaction so far, is reproduced by a dictionary, and is not improved by fitted weights or alternative designs.
 
 The most direct next step is to measure tone against a consensus expectation instead of the previous call (Section~\ref{sec:future}).
 
